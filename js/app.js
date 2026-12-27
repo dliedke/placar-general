@@ -138,6 +138,11 @@
     ajustarOuvido();
   };
 
+  // A página de frases tira o app da tela cheia. Na volta, isso não conta como a pessoa ter saído dela.
+  let saiuAntes = false;
+  const linkFrases = (texto) => el('a', { class: 'simples', href: 'frases.html', onclick: () => { saiuAntes = saiuDaTelaCheia; } }, texto);
+  addEventListener('pageshow', (e) => { if (e.persisted) saiuDaTelaCheia = saiuAntes; });
+
   const tocarMicrofone = () => {
     if (microfone) { microfone = false; ajustarOuvido(); return; }
     if (preparando) { folhaPreparando(); return; }
@@ -149,6 +154,7 @@
     };
     abrirFolha('Perguntar em voz alta', 'É só perguntar que o placar responde. Ele não grava nada.',
       el('ul', { class: 'exemplos' }, ['O que é bom?', 'O três é bom?', `General é bom para ${outro}?`].map((x) => el('li', {}, x))),
+      linkFrases('Ver todas as frases'),
       opcoes.length > 1
         ? el('fieldset', {}, el('legend', {}, 'Qual microfone?'), el('div', { class: 'opcoes' }, opcoes.map((id) => el('label', { class: 'opcao' },
           el('input', { type: 'radio', name: 'ouvido', value: id, checked: ouvido === id, onchange: () => escolher(id) }),
@@ -169,8 +175,11 @@
     P.calar();
     ajustarOuvido();
     const base = partida;
-    const nomes = Array.from({ length: P.MAX_JOGADORES }, (_, i) => base?.jogadores[i]?.nome ?? '');
-    const escolha = { quantos: base?.jogadores.length ?? 2, cartela: base?.cartela ?? 'classica' };
+    // Na primeira partida, o que já foi preenchido fica no histórico da aba, para quem vai à página de frases e volta.
+    const rascunho = history.state;
+    const nomes = Array.from({ length: P.MAX_JOGADORES }, (_, i) => (base ? base.jogadores[i]?.nome : rascunho?.nomes[i]) ?? '');
+    const escolha = { quantos: base?.jogadores.length ?? rascunho?.quantos ?? 2, cartela: base?.cartela ?? rascunho?.cartela ?? 'classica' };
+    const guardarRascunho = () => history.replaceState({ nomes, ...escolha }, '');
     const emAndamento = Boolean(base) && !P.acabou(base) && base.jogadores.some((j) => P.marcadas(j));
 
     const campos = el('div', { class: 'nomes' });
@@ -179,7 +188,7 @@
       const campo = el('input', {
         type: 'text', maxlength: P.MAX_NOME, placeholder: `Jogador ${i + 1}`, 'aria-label': `Nome do jogador ${i + 1}`,
         autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false', enterkeyhint: i + 1 < escolha.quantos ? 'next' : 'done',
-        oninput: (e) => { nomes[i] = e.target.value; },
+        oninput: (e) => { nomes[i] = e.target.value; guardarRascunho(); },
         onkeydown: (e) => {
           if (e.key !== 'Enter' || i + 1 >= escolha.quantos) return;
           e.preventDefault();
@@ -191,7 +200,7 @@
     }));
 
     const opcao = (grupo, valor, ...conteudo) => el('label', { class: 'opcao' },
-      el('input', { type: 'radio', name: grupo, value: valor, checked: escolha[grupo] === valor, onchange: () => { escolha[grupo] = valor; desenharNomes(); } }),
+      el('input', { type: 'radio', name: grupo, value: valor, checked: escolha[grupo] === valor, onchange: () => { escolha[grupo] = valor; guardarRascunho(); desenharNomes(); } }),
       el('span', {}, ...conteudo));
 
     const comecar = (e) => {
@@ -231,6 +240,7 @@
           el('button', { type: 'submit', class: 'principal' }, 'Começar'),
           emAndamento && el('p', { class: 'cuidado' }, 'Começar apaga a partida em andamento.'),
           base && el('button', { type: 'button', class: 'simples', onclick: telaCartela }, 'Voltar para a cartela'),
+          linkFrases('O que perguntar em voz alta'),
           limpar)),
     );
     scrollTo(0, 0);

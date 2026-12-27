@@ -15,10 +15,12 @@
   const RUIM = '(?:ruim|ruins|mal|pessim[oa]|horrivel|frac[oa])';
   const VERBO_RUIM = '(?:sou|e|somos|to|estou|ta|esta|jogo|joga|jogamos|ando|anda)(?: jogando)?';
 
-  // `frases` são os jeitos mais comuns, que o microfone sem apito espera ouvir. `{nome}` é a pessoa da pergunta, que pode
+  // `titulo`, `ajuda`, `frases` e `exemplos` aparecem na página de frases.
+  // `frases` são os jeitos mais comuns, que o microfone sem apito espera ouvir. As que citam alguém ficam em `exemplos`. `{nome}` é a pessoa da pergunta, que pode
   // ser qualquer uma: não use palavra que dependa de ser homem ou mulher. E nada de dizer quem está ganhando.
   const GRACAS = {
     ganhar: {
+      titulo: 'Ganhar o jogo',
       jeitos: [
         `${COMO} (?:(?:faco|faz|fazemos|consigo|consegue|posso|pode|devo)(?: ${PRA})? )?(?:ganho|ganha|ganhamos|ganhar|venco|vence|vencer)\\b`,
         `\\bo que${QUE}${QUEM} (?:faco|faz|devo fazer|preciso fazer|preciso|(?:tenho|tem) que fazer) ${PRA}${QUEM} (?:ganhar|vencer)\\b`,
@@ -34,6 +36,8 @@
       ],
     },
     ruim: {
+      titulo: 'Perder sempre',
+      exemplos: ['por que o Beto é tão ruim'],
       jeitos: [
         `${POR_QUE} ${VERBO_RUIM} (?:tao|muito) ${RUIM}\\b`,
         `${SO_POR_QUE} ${VERBO_RUIM} ${RUIM}\\b`,
@@ -51,6 +55,7 @@
       ],
     },
     azar: {
+      titulo: 'Azar',
       jeitos: [
         `${POR_QUE} (?:tenho|tem|temos|dou|da)(?: (?:tanto|muito|so))* azar\\b`,
         `${POR_QUE} (?:os|esses|estes|o|esse|este) dados?(?: so)? (?:me |nos )?(?:odeiam?|nao (?:me )?(?:gostam?|ajudam?))\\b`,
@@ -65,6 +70,7 @@
       ],
     },
     viciados: {
+      titulo: 'A culpa é dos dados',
       jeitos: [
         '\\b(?:os|esses|estes|o|esse|este) dados? (?:(?:so|ja|ai|aqui) )?(?:ta|tao|esta|estao|e|sao|(?:so )?pode(?:m)? (?:ta|estar|ser)|parecem?)(?: (?:tudo|todos|muito|meio))? (?:(?:com|de) (?:problemas?|defeitos?|sacanagem)|viciad[oa]s?|estragad[oa]s?|quebrad[oa]s?|bugad[oa]s?|tort[oa]s?|louc[oa]s?|contra mim)\\b',
         '\\b(?:esses|estes|esse|este) dados? nao prestam?\\b',
@@ -79,6 +85,8 @@
       ],
     },
     sorte: {
+      titulo: 'A sorte dos outros',
+      exemplos: ['por que o Beto tem tanta sorte'],
       jeitos: [
         `(?:${POR_QUE}|${COMO}) (?:tenho|tem|temos) (?:tanta|muita) sorte\\b`,
         `${SO_POR_QUE} (?:(?:so|sempre) ganh(?:o|a|amos)|ganh(?:o|a|amos) (?:sempre|tanto|tudo|todas))\\b`,
@@ -92,6 +100,7 @@
       ],
     },
     general: {
+      titulo: 'Tirar um general',
       jeitos: [`${COMO} (?:(?:faco|faz|consigo|consegue)(?: ${PRA})? )?(?:faco|faz|fazer|tiro|tira|tirar|consigo|consegue|conseguir)(?: (?:um|o|esse))? general\\b`],
       frases: ['como eu faço um general', 'como eu faço general', 'como eu tiro um general', 'como faz para tirar general'],
       respostas: [
@@ -102,6 +111,7 @@
       ],
     },
     vencedor: {
+      titulo: 'Quem vai ganhar',
       jeitos: [
         `\\bquem${QUE} (?:vai|pode) (?:ganhar|vencer)\\b`,
         '\\bquem ganha (?:esse|este|o) jogo\\b',
@@ -117,6 +127,7 @@
       ],
     },
     melhor: {
+      titulo: 'Quem é bom',
       jeitos: ['\\bquem (?:e|joga)(?: que joga)?(?: [oa])? melhor\\b'],
       frases: ['quem é o melhor', 'quem joga melhor'],
       respostas: [
@@ -126,6 +137,7 @@
       ],
     },
     pior: {
+      titulo: 'Quem não é',
       jeitos: ['\\bquem (?:e|joga)(?: que joga)?(?: [oa])? pior\\b'],
       frases: ['quem é o pior', 'quem joga pior'],
       respostas: [
@@ -135,6 +147,7 @@
       ],
     },
     bonito: {
+      titulo: 'Beleza',
       jeitos: ['\\bquem e (?:[oa]|a pessoa) mais (?:bonit|lind|gat|charmos)[oa]\\b'],
       frases: ['quem é o mais bonito', 'quem é a mais bonita'],
       respostas: [
@@ -144,6 +157,8 @@
       ],
     },
     roubo: {
+      titulo: 'Roubo',
+      exemplos: ['o Beto tá roubando'],
       jeitos: [
         `\\bquem${QUE} (?:ta|esta|anda) (?:roubando|trapaceando)\\b`,
         `${COMO} (?:(?:faco|faz)(?: ${PRA})? )?(?:roubo|rouba|roubar|trapacei[oa]|trapacear)\\b`,
@@ -159,6 +174,7 @@
       ],
     },
     desistir: {
+      titulo: 'Desistir',
       jeitos: ['\\b(?:posso|pode|devo|vale a pena|e melhor|sera que)(?: (?:eu|a gente|ja|devo|posso))* desist(?:ir|o)\\b'],
       frases: ['posso desistir', 'é melhor eu desistir', 'vale a pena desistir'],
       respostas: [
@@ -168,6 +184,7 @@
       ],
     },
     demora: {
+      titulo: 'Demora',
       jeitos: [
         `(?<!\\bnao )\\bfalta muito(?: ${PRA} (?:acabar|terminar))?$`,
         `\\b(?:quando|que horas)${QUE}(?: (?:esse|este|o) jogo| isso)? (?:vai )?(?:acaba|acabar|termina|terminar)\\b`,
@@ -180,6 +197,7 @@
       ],
     },
     dica: {
+      titulo: 'Dicas',
       jeitos: [
         '\\bme d[ae] (?:uma dica|um conselho|uma forca)\\b',
         '\\btem (?:uma|alguma) dica\\b',
@@ -194,6 +212,7 @@
       ],
     },
     piada: {
+      titulo: 'Piadas',
       jeitos: [`\\b(?:cont[ae]|fal[ae]|diz|sabe|manda|tem|faz)(?: (?:ai|${PRA}|mim|a|gente|nos|alguma|outra|mais|uma))* piada\\b`],
       frases: ['conta uma piada', 'me conta uma piada', 'conta outra piada', 'sabe uma piada'],
       respostas: [
@@ -204,6 +223,7 @@
       ],
     },
     vida: {
+      titulo: 'O sentido da vida',
       jeitos: ['\\bsentido da vida\\b'],
       frases: ['qual é o sentido da vida'],
       respostas: [
@@ -213,6 +233,7 @@
       ],
     },
     identidade: {
+      titulo: 'Quem é o placar',
       jeitos: [
         '\\bquem e voce\\b', '\\bqual(?: e)?(?: o)? seu nome\\b', '\\bcomo voce se chama\\b',
         '\\bvoce e (?:(?:um|uma) )?(?:robo|pessoa|maquina|computador|human[oa]|real|de verdade|inteligencia artificial)\\b',
@@ -225,6 +246,7 @@
       ],
     },
     amor: {
+      titulo: 'Amor',
       jeitos: ['\\bvoce (?:me ama|gosta de mim)\\b', '\\bquer (?:casar|namorar) comigo\\b'],
       frases: ['você gosta de mim', 'você me ama', 'quer casar comigo'],
       respostas: [
@@ -234,6 +256,7 @@
       ],
     },
     jogar: {
+      titulo: 'Chamar para jogar',
       jeitos: ['\\bvoce sabe jogar\\b', '\\bquer jogar (?:comigo|com a gente)\\b'],
       frases: ['você sabe jogar', 'quer jogar com a gente'],
       respostas: [
@@ -242,6 +265,7 @@
       ],
     },
     ouvindo: {
+      titulo: 'Tem alguém aí?',
       jeitos: ['\\b(?:ta|esta) (?:me|nos) (?:ouvindo|escutando)\\b', '\\bvoce (?:me ouve|me escuta|(?:e|ta|esta) surd[oa])\\b'],
       frases: ['você tá me ouvindo', 'você está me ouvindo', 'tá me ouvindo', 'você é surdo'],
       respostas: [
@@ -252,6 +276,9 @@
     },
     // Pergunta que não está aqui, mas começa chamando o placar. Sem chamar, é conversa da mesa.
     qualquer: {
+      titulo: 'Qualquer outra coisa',
+      ajuda: 'Para o que não está na lista, comece chamando o placar.',
+      exemplos: ['placar, qual é a capital da França', 'placar, por que o céu é azul', 'placar, quando vai chover'],
       jeitos: ['^(?:(?:ei|oi|ola|e ai) )?placar (?=(?:\\w+ ){2})(?:.* )?(?:por ?que|como|quem|qual|quais|quando|quant[oa]s?|onde|cade|o que|sera|voce)\\b'],
       frases: ['placar', 'placar por que', 'placar como', 'placar quem', 'placar quando', 'placar você'],
       respostas: [

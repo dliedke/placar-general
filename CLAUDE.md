@@ -6,7 +6,7 @@ Placar para o General, jogado com dados de verdade, só para celular. HTML, CSS 
 
 - Trabalhe direto no `main`, sem feature branch nem pull request.
 - **Push no `main` publica o app**: o GitHub Pages serve a raiz do `main` em https://dliedke.github.io/placar-general/. Rode os testes antes e depois confira se a versão nova entrou no ar.
-- **Mudou arquivo do app? Aumente a versão nos dois lugares**: `VERSAO` no `sw.js` e o `?v=` dos arquivos no `index.html`. Um teste confere se batem. Arquivo novo também entra em `ARQUIVOS` no `sw.js`, senão falta no modo offline.
+- **Mudou arquivo do app? Aumente a versão em todos os lugares**: `VERSAO` no `sw.js` e o `?v=` dos arquivos no `index.html` e no `frases.html`. Um teste confere se batem. Arquivo novo também entra em `ARQUIVOS` no `sw.js`, senão falta no modo offline.
 - Textos, comentários, nomes no código e mensagens de commit são em português.
 
 ## Comandos
@@ -21,6 +21,7 @@ Placar para o General, jogado com dados de verdade, só para celular. HTML, CSS 
 Scripts clássicos, não módulos. Cada arquivo é uma função imediata que pendura o que exporta em `globalThis.Placar` (`P` no código). A ordem das tags `<script>` no `index.html` é a ordem de dependência: `regras` → `gracas` → `perguntas` → `estado` → `voz` → `ouvido` → `vocabulario` → `ouvido-local` → `app`. O `tema.js` vai no `<head>`, antes do CSS, para a tela não piscar na cor errada.
 
 - `regras.js`, `gracas.js`, `perguntas.js`, `estado.js` e `vocabulario.js` não tocam no DOM, porque os testes os carregam no Node. Mantenha assim.
+- `frases.html` é a página com todas as frases, ligada na tela inicial e na folha do microfone. O `frases.js` monta a lista a partir de `P.EXEMPLOS` (`perguntas.js`) e `P.GRACAS`: não escreva frase no HTML.
 - `app.js` monta a cartela uma vez por partida (`telaCartela`) e depois só atualiza o que mudou (`atualizar`).
 
 ## Decisões do dono
@@ -46,7 +47,7 @@ Scripts clássicos, não módulos. Cada arquivo é uma função imediata que pen
 - **Entender as perguntas** (`perguntas.js`): `limpar` tira os acentos, então "é" e "e" ficam iguais. Jeito novo de perguntar entra em `LISTA`, `CASA` ou `JOGADAS`, sempre com frase nos testes, nos que devem responder e nos da conversa da mesa, que não devem. A mesa fala números o tempo todo: depois do verbo, número só vale com artigo ("falta o três", não "falta três").
 - **Microfone sem apito** (`ouvido-local.js`): entende a fala no aparelho, com o Vosk. O do navegador apita no Android cada vez que abre e fecha. Este abre uma vez, fica aberto e recebe silêncio enquanto a voz fala: não feche nem reabra a cada resposta. A biblioteca e o modelo vêm de fora, só para quem escolhe, e não entram em `ARQUIVOS`. A biblioteca fica em um cache à parte (`CACHE_VOSK`, no `sw.js`), com o mesmo endereço nos dois arquivos, e o Vosk guarda o modelo no IndexedDB `/vosk`.
 - **Vocabulário do sem apito** (`vocabulario.js`): ele só ouve as palavras de `P.vocabulario`. Jeito novo de perguntar em `perguntas.js` entra também em `PERGUNTAS` ou `CASAS`. Não tire as palavras de conversa, senão a conversa da mesa vira pergunta. Nome que o modelo não conhece é `duvidoso`: com um só na mesa a resposta é sobre ele, com dois o app fica quieto.
-- **Brincadeira nova** (`gracas.js`): cada tema tem `jeitos` (expressões sobre a frase limpa e já sem o nome da pessoa), `frases` (o que o microfone sem apito espera ouvir) e `respostas`. As respostas servem para qualquer pessoa, homem ou mulher, e não dizem quem está ganhando. Os testes conferem que cada frase cai no tema certo e que nenhuma resposta, nem o fim dela, vira pergunta. Palavra depois de "pra" que não é nome entra em `outraCoisa`, no `vocabulario.js`.
+- **Brincadeira nova** (`gracas.js`): cada tema tem `jeitos` (expressões sobre a frase limpa e já sem o nome da pessoa), `frases` (o que o microfone sem apito espera ouvir), `respostas` e `titulo`, para a página de frases. Frase que cita alguém vai em `exemplos`. As respostas servem para qualquer pessoa, homem ou mulher, e não dizem quem está ganhando. Os testes conferem que cada frase cai no tema certo e que nenhuma resposta, nem o fim dela, vira pergunta. Palavra depois de "pra" que não é nome entra em `outraCoisa`, no `vocabulario.js`.
 - **Eco da própria voz**: a resposta "Ana, o três é bom" também parece pergunta, e o microfone pode pegar o fim dela e entrar em laço. Por isso o `ouvido.js` ignora, por `ECO` milissegundos depois de reabrir, pedido só com casas da última resposta (`P.ehEco`). Um teste confere que toda resposta é eco ou não é pergunta.
 - **Versão antiga no celular**: o GitHub Pages manda guardar cada arquivo por 10 minutos. Por isso o `sw.js` busca com `reload` e `no-cache` e recarrega as páginas abertas ao trocar de versão. Não tire isso. Para testar mudança no `sw.js`, sirva com `cache-control: max-age=600`, senão o problema não aparece.
 - **Mesmo endereço do Letroca**: os dois ficam em `dliedke.github.io` e dividem `localStorage` e caches. Tudo aqui começa com `placar-general`, e a limpeza de cache só apaga esse prefixo.

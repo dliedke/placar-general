@@ -125,6 +125,19 @@
     return qualquer;
   };
 
+  // ---------- Exemplos ----------
+  // Para a página de frases. Só com palavras que o microfone sem apito também espera ouvir: os testes conferem.
+  P.EXEMPLOS = [
+    { titulo: 'O que ainda é bom', ajuda: 'Responde tudo o que está em aberto para quem está na vez.',
+      frases: ['o que é bom', 'o que ainda é bom', 'o que falta', 'o que ainda falta', 'falta o que', 'o que sobrou', 'quais são bons', 'quais faltam', 'quais são as opções',
+        'o que eu posso fazer', 'o que eu posso marcar', 'o que dá para fazer', 'o que ainda vale'] },
+    { titulo: 'Uma casa só', ajuda: 'Vale para qualquer casa da cartela.',
+      frases: ['o três é bom', 'é bom o três', 'o três ainda é bom', 'o três tá livre', 'falta o três', 'posso marcar o três', 'general é bom', 'general ainda dá', 'tem general', 'já foi o general',
+        'a quadra é boa', 'quatro iguais é bom', 'a fula já foi', 'a sequência é boa'] },
+    { titulo: 'Sobre outra pessoa', ajuda: 'É só dizer o nome de quem joga.',
+      frases: ['o que falta pro Beto', 'o que é bom para o Beto', 'o três é bom pro Beto', 'general é bom pro Beto'] },
+  ];
+
   // ---------- Resposta ----------
   const eBom = (casas, nao = '') => {
     const todasFemininas = casas.every(P.feminina);

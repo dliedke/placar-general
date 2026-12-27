@@ -52,6 +52,8 @@ button { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-colo
 .principal, .simples, .desfazer { min-height: 48px; border-radius: var(--raio); font-weight: 700; padding: 0 18px; }
 .principal { width: 100%; min-height: 58px; border: 0; background: var(--forte); color: var(--sobre-forte); font-size: 1.35rem; font-weight: 800; }
 .simples { border: 0; background: none; text-decoration: underline; text-underline-offset: 4px; }
+a.simples { display: inline-flex; align-items: center; color: inherit; }
+a.principal { display: grid; place-items: center; text-decoration: none; }
 
 .tema { flex: none; display: grid; place-items: center; width: 52px; height: 48px; padding: 0; border: 0; background: none; }
 .tema span { position: relative; display: block; width: 48px; height: 28px; padding: 3px; border: 2px solid currentColor; border-radius: 14px; }
@@ -95,6 +97,15 @@ input[type=text] {
 input::placeholder { color: var(--suave); font-weight: 500; opacity: 1; }
 .acoes { display: grid; gap: 6px; justify-items: center; }
 .cuidado { color: var(--risco); font-weight: 700; text-align: center; }
+
+/* ---------- Página de frases ---------- */
+.frases .marca .simples { padding: 0; }
+.frases .marca h1 { margin: 4px 0 10px; }
+.cartao { margin-bottom: 16px; padding: 22px 18px 8px; border-radius: 22px; background: var(--papel); }
+.cartao h2 { font-size: 1.7rem; font-weight: 800; line-height: 1.1; }
+.cartao h3 { margin: 18px 0 8px; font-size: 1.2rem; font-weight: 800; }
+.cartao h3 + p { margin: -6px 0 10px; color: var(--suave); }
+.cartao .cuidado { margin-top: 8px; text-align: left; }
 
 /* ---------- Cartela ---------- */
 .jogo { display: flex; flex-direction: column; height: 100dvh; max-width: 520px; margin: 0 auto; }
@@ -167,6 +178,8 @@ tbody button:active { background: var(--linha); }
 .folha h2 { font-size: 1.55rem; font-weight: 800; line-height: 1.1; overflow-wrap: anywhere; }
 .folha-topo p { color: var(--suave); margin-top: 3px; }
 .exemplos { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; }
+.folha .exemplos { margin-bottom: 4px; }
+.folha a.simples { margin-bottom: 10px; padding: 0; }
 .exemplos li { padding: 7px 13px; border-radius: 99px; background: var(--vez); font-weight: 700; overflow-wrap: anywhere; }
 .recado, .folha fieldset { margin-bottom: 16px; }
 .chave { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 48px; margin-bottom: 16px; padding: 0; border: 0; background: none; color: inherit; text-align: left; }

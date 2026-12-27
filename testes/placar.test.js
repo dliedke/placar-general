@@ -443,11 +443,14 @@ test('dado estragado não derruba o placar', () => {
   assert.deepEqual(p.jogadores[1].marcas, { n2: 4 });
 });
 
-test('todo arquivo do index.html leva o ?v= da versão do sw.js, para o celular não ficar na antiga', () => {
+test('todo arquivo das páginas leva o ?v= da versão do sw.js, para o celular não ficar na antiga', () => {
   const ler = (f) => require('node:fs').readFileSync(require('node:path').join(__dirname, '..', f), 'utf8');
   const versao = ler('sw.js').match(/const VERSAO = (\d+);/)[1];
-  const arquivos = [...ler('index.html').matchAll(/(?:src|href)="([^"]+\.(?:js|css|webmanifest)[^"]*)"/g)].map((m) => m[1]);
-  assert.equal(arquivos.length, 12);
+  const daPagina = (f) => [...ler(f).matchAll(/(?:src|href)="([^"]+\.(?:js|css|webmanifest)[^"]*)"/g)].map((m) => m[1]);
+  assert.equal(daPagina('index.html').length, 12);
+  assert.equal(daPagina('frases.html').length, 6);
+  assert.ok(ler('sw.js').includes("'frases.html'"));
+  const arquivos = [...daPagina('index.html'), ...daPagina('frases.html')];
   for (const a of arquivos) {
     assert.ok(a.endsWith(`?v=${versao}`), a);
     assert.ok(ler('sw.js').includes(`'${a.split('?')[0]}'`), `${a} falta na lista do modo offline`);
@@ -511,6 +514,26 @@ test('o microfone sem apito entende as brincadeiras que espera ouvir', () => {
     }
   }
   assert.deepEqual(ouvir(['Ana', 'Beto'], 'por que o beto é tão ruim'), { j: 1, casas: null, graca: 'ruim' });
+});
+
+test('tudo o que está na página de frases é entendido, nos dois microfones', () => {
+  const p = nova();
+  const palavras = new Set(P.vocabulario(p, CONHECIDAS).frases.flatMap((f) => f.split(' ')));
+  const [lista, casa, pessoa] = P.EXEMPLOS.map((g) => g.frases);
+  const conferir = (frases, certo) => {
+    for (const t of frases) {
+      assert.ok(certo(P.entender(p, t)), t);
+      assert.ok(certo(ouvir(['Ana', 'Beto'], t.toLowerCase())), t);
+      for (const x of t.toLowerCase().split(' ')) assert.ok(palavras.has(x), `${x}, em "${t}"`);
+    }
+  };
+  conferir(lista, (r) => r?.j === 0 && !r.casas && !r.graca);
+  conferir(casa, (r) => r?.j === 0 && r.casas?.length === 1);
+  conferir(pessoa, (r) => r?.j === 1 && !r.graca);
+  for (const [id, g] of Object.entries(P.GRACAS)) {
+    assert.ok(g.titulo, id);
+    for (const t of g.exemplos ?? []) assert.equal(P.entender(p, t)?.graca, id, t);
+  }
 });
 
 test('sem a lista de palavras do modelo, vale o nome como foi escrito', () => {

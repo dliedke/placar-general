@@ -32,6 +32,8 @@ A partida fica guardada só no aparelho, e a tela não apaga durante o jogo, se 
 
 ### O que dá para perguntar
 
+A lista completa está na [página de frases](https://dliedke.github.io/placar-general/frases.html), que também abre pelo app, na tela inicial e na janela do microfone.
+
 | Pergunta | Outros jeitos | Resposta |
 | --- | --- | --- |
 | O que é bom? | o que falta, quais são bons, o que sobrou, falta o quê, o que dá pra fazer, o que ainda vale | "Ana, faltam todos.", "Ana, tudo menos o dois." ou "Ana, ainda é bom: o um, o três…" |
@@ -101,9 +103,10 @@ Testes: `node --test testes/*.test.js`
 | `js/ouvido-local.js` | o microfone sem apito, que entende a fala no aparelho |
 | `js/vocabulario.js` | as palavras e os nomes que o sem apito espera ouvir |
 | `js/app.js` | as telas |
+| `frases.html` e `js/frases.js` | a página com todas as frases |
 | `sw.js` | uso sem internet e troca de versão |
 
-O GitHub Pages publica o `main`. Ao mudar um arquivo do app, aumente `VERSAO` no `sw.js` e o `?v=` dos arquivos no `index.html`, senão o celular pode seguir com a versão antiga. Os testes conferem se os dois batem.
+O GitHub Pages publica o `main`. Ao mudar um arquivo do app, aumente `VERSAO` no `sw.js` e o `?v=` dos arquivos no `index.html` e no `frases.html`, senão o celular pode seguir com a versão antiga. Os testes conferem se todos batem.
 
 O microfone sem apito usa o [Vosk](https://alphacephei.com/vosk/), pelo [vosk-browser](https://github.com/ccoreilly/vosk-browser), e o modelo pequeno de português, os dois com licença Apache 2.0. Eles não ficam no repositório: o celular baixa de fora quando alguém escolhe essa opção.
 
