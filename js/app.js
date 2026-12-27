@@ -360,13 +360,13 @@
     P.falar(P.falaFinal(partida));
   };
 
-  // A lista sai devagar, para dar tempo de acompanhar na cartela. Se uma casa é boa ou não sai no ritmo normal, que é curto, e a brincadeira também.
+  // A lista sai devagar, para dar tempo de acompanhar na cartela. Se uma casa é boa ou não sai no ritmo normal, que é curto, e também a brincadeira e quem está ganhando.
   // E mexe nas casas da resposta, para quem está sem som.
   const responder = (pedido) => {
     const { texto, abertas, usadas } = P.responder(partida, pedido);
     abertas.forEach((c) => animar(partes.casas.get(`${pedido.j}:${c.id}`), 'boa'));
     usadas.forEach((c) => animar(partes.casas.get(`${pedido.j}:${c.id}`), 'nova-marca'));
-    P.falar(texto, pedido.casas || pedido.graca ? 1 : DEVAGAR, ajustarOuvido);
+    P.falar(texto, pedido.casas || pedido.graca || pedido.lider ? 1 : DEVAGAR, ajustarOuvido);
     ajustarOuvido();
   };
   const dizerOQueEBom = () => responder({ j: P.vez(partida), casas: null });

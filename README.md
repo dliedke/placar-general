@@ -38,6 +38,7 @@ A lista completa está na [página de frases](https://dliedke.github.io/placar-g
 | --- | --- | --- |
 | O que é bom? | o que falta, quais são bons, o que sobrou, falta o quê, o que dá pra fazer, o que ainda vale | "Ana, faltam todos.", "Ana, tudo menos o dois." ou "Ana, ainda é bom: o um, o três…" |
 | O três é bom? | general ainda dá, é bom a quadra, posso marcar o quatro, tem general, a fula já foi | "Ana, o três é bom." ou "Ana, o general não é bom." |
+| Quem tá ganhando? | quem está na frente, como tá o jogo, qual é o placar | "Ana está ganhando por 3 pontos." |
 | O que falta pro Beto? | general é bom pro Beto, o que o Beto pode fazer | a mesma resposta, sobre o Beto |
 
 Sem dizer o nome de alguém, a resposta é sobre quem está na vez. Seguida, full e "quatro iguais" também valem para Sequência, Fula e Quadra.

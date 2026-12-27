@@ -33,6 +33,13 @@
     `\\b(?:fal[ae]|diz|diga|mostr[ae]|list[ae])(?: (?:ai|todos|todas|${MIM}))* (?:os|as) (?:que )?(?:${SER} )?(?:${ABERTO}|faltam?)\\b`, // fala os bons
   ].map((r) => new RegExp(r));
 
+  // ---------- Quem está ganhando ----------
+  const LIDER = [
+    '\\bquem(?: e)?(?: que)?(?: (?:ja|ainda|agora))* (?:e|ta|esta|vai|anda|ficou)(?: (?:ja|ainda|agora))* (?:ganhando|vencendo|liderando|na frente|em primeiro|[oa] lider)\\b',
+    '\\b(?:como|quanto)(?: e)?(?: que)? (?:ta|esta|anda) (?:o )?(?:jogo|placar)\\b',
+    '\\bqual(?: e)?(?: o)? placar\\b',
+  ].map((r) => new RegExp(r));
+
   // ---------- Perguntas por uma casa ----------
   // Cada jeito de chamar a casa e os ids que ele pode ser. Vale o que existir na cartela: "sequência" são duas na Completa.
   const JOGADAS = [
@@ -91,12 +98,14 @@
     return { j: P.vez(partida), resto: fala };
   };
 
-  // Entende uma frase. Devolve de quem se pergunta (`j`) e as casas, ou `casas` null quando é a lista toda. Pergunta de
+  // Entende uma frase. Devolve de quem se pergunta (`j`) e as casas, ou `casas` null quando é a lista toda. Quem está ganhando
+  // vem com `lider`. Pergunta de
   // brincadeira vem com o tema em `graca`, e `comGracas` false deixa todas passarem. Sem pergunta, null.
   P.entender = (partida, texto, comGracas = true) => {
     const { j, resto } = acharPessoa(partida, limpar(texto).slice(-200));
     if (j < 0) return null;
     if (LISTA.some((r) => r.test(resto))) return { j, casas: null };
+    if (LIDER.some((r) => r.test(resto))) return { j, casas: null, lider: true };
     const graca = comGracas ? P.acharGraca(resto) : null;
     if (graca && graca !== P.QUALQUER) return { j, casas: null, graca };
     const fala = semEnganos(resto);
@@ -136,6 +145,7 @@
         'a quadra é boa', 'quatro iguais é bom', 'a fula já foi', 'a sequência é boa'] },
     { titulo: 'Sobre outra pessoa', ajuda: 'É só dizer o nome de quem joga.',
       frases: ['o que falta pro Beto', 'o que é bom para o Beto', 'o três é bom pro Beto', 'general é bom pro Beto'] },
+    { titulo: 'Quem está ganhando', frases: ['quem tá ganhando', 'quem está ganhando', 'quem tá na frente', 'quem está vencendo', 'como tá o jogo', 'qual é o placar'] },
   ];
 
   // ---------- Resposta ----------
@@ -150,7 +160,8 @@
   P.ehEco = (pedido, respondido) => Boolean(pedido.casas && respondido?.casas) && pedido.casas.every((id) => respondido.casas.includes(id));
 
   // O texto da resposta, com o nome primeiro, e as casas para piscar na cartela.
-  P.responder = (partida, { j, casas, graca }) => {
+  P.responder = (partida, { j, casas, graca, lider }) => {
+    if (lider) return { texto: `${P.frase(partida, true)}.`, abertas: [], usadas: [] };
     const nome = P.falado(partida, partida.jogadores[j].nome);
     if (graca) return { texto: P.dizerGraca(graca, nome), abertas: [], usadas: [] };
     const abertas = P.abertas(partida, j);

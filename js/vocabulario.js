@@ -8,7 +8,8 @@
   // Com poucas palavras ele erra menos e gasta menos bateria. As de conversa existem para a conversa da mesa ter onde cair:
   // sem elas, tudo o que se fala vira a pergunta mais parecida.
   const PERGUNTAS = ['o que é bom', 'o que ainda é bom', 'o que falta', 'o que ainda falta', 'quais são bons', 'quais faltam', 'quais são as opções',
-    'o que eu posso fazer', 'o que eu posso marcar', 'o que dá para fazer', 'o que sobrou', 'o que ainda vale', 'falta o que'];
+    'o que eu posso fazer', 'o que eu posso marcar', 'o que dá para fazer', 'o que sobrou', 'o que ainda vale', 'falta o que',
+    'quem tá ganhando', 'quem está ganhando', 'quem tá na frente', 'quem está na frente', 'quem está vencendo', 'como tá o jogo', 'como está o jogo', 'qual é o placar'];
   const CASAS = ['um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'general', 'quadra', 'fula', 'sequência', 'seguida', 'trinca', 'livre',
     'sequência menor', 'sequência maior', 'quatro iguais'];
   const CONVERSA = `agora vez sua seu minha meu jogar joga jogo jogou jogada vai vamos vou não sim é foi era está tá eu você ele ela a gente quem quando
@@ -77,7 +78,11 @@
       .reduce((feitas, novas) => feitas.flatMap((a) => novas.map((b) => `${a} ${b}`.trim())).slice(0, MAX_FORMAS * 2), ['']);
   };
 
-  // `frases` é o que ele espera ouvir. `nomes` liga cada forma ao nome de verdade. `duvidosos` são os nomes que o modelo não
+  // Ele engole as palavras curtas: "por que eu só perco" chega como "o que eu só perco", e "você é um robô", sem o "é".
+  // Sem elas, a frase ouvida e a esperada ficam iguais.
+  const semCurtas = (texto) => texto.replace(/(?<!\S)(?:o|a|é|por|esses?)(?!\S)/g, ' ').replace(/ +/g, ' ').trim();
+
+  // `quase` acha a brincadeira esperada pelo que sobra dela sem as palavras curtas. `frases` é o que ele espera ouvir. `nomes` liga cada forma ao nome de verdade. `duvidosos` são os nomes que o modelo não
   // conhece inteiros: podem sair errados ou nem sair.
   P.vocabulario = (partida, conhecidas, comGracas = true) => {
     const nomes = [];
@@ -101,13 +106,25 @@
       ...CASAS.flatMap((c) => [`o ${c} é bom`, `a ${c} é boa`, `${c} é bom`, `${c} ainda dá`, `posso marcar o ${c}`, `falta o ${c}`, `é bom o ${c}`, `o ${c} tá livre`, `a ${c} já foi`]),
       ...CONVERSA, '[unk]',
     ])];
-    return { frases, nomes, duvidosos };
+    return { frases, nomes, duvidosos, quase: new Map(gracas.map((g) => [semCurtas(g), g])) };
+  };
+
+  // A brincadeira esperada que ele ouviu quase inteira. Com conversa antes, só vale a que não pode ser parte dela: "perdi
+  // porque eu sou ruim" é explicação.
+  const completar = (ouvido, quase) => {
+    const palavras = semCurtas(ouvido).split(' ');
+    for (let i = 0; i === 0 || i <= palavras.length - 3; i++) {
+      const frase = quase.get(palavras.slice(i).join(' '));
+      if (frase && (i === 0 || /^(?:você|quem|qual|como|quando|me) /.test(frase))) return frase;
+    }
+    // "falta três" continua de fora: a mesa fala isso contando ponto.
+    return ouvido.replace(/^é bom (?=(?:um|dois|três|quatro|cinco|seis)$)/, 'é bom o ').replace(/^por que (?=(?:ainda )?(?:é bom|falta|sobrou)$)/, 'o que ');
   };
 
   // Troca o que ele ouviu pelo nome de verdade. Um nome que o modelo não conhece some ou vira outra palavra: "pro", "pra tinha".
   // Se só um da mesa é assim, é dele que se fala. Senão devolve null: melhor não responder do que responder sobre a pessoa errada.
-  P.arrumarOuvido = (ouvido, { nomes, duvidosos }) => {
-    let texto = ` ${ouvido} `;
+  P.arrumarOuvido = (ouvido, { nomes, duvidosos, quase }) => {
+    let texto = ` ${completar(ouvido, quase)} `;
     for (const { forma, nome } of nomes) texto = texto.replaceAll(` ${forma} `, ` ${nome} `);
     const certos = [...new Set(nomes.map((x) => x.nome))].map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') || '[]';
     const alguem = new RegExp(` (?:pro|pra|para)(?: [oa])? (?:${certos}) `);

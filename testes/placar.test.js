@@ -5,6 +5,7 @@ require('../js/gracas.js');
 require('../js/perguntas.js');
 require('../js/estado.js');
 require('../js/vocabulario.js');
+require('../js/ouvido-local.js');
 const P = globalThis.Placar;
 
 const nova = (nomes = ['Ana', 'Beto'], mais = {}) => P.novaPartida({ nomes, ...mais });
@@ -375,7 +376,7 @@ test('a brincadeira não responde à conversa da mesa nem toma o lugar da pergun
   const p = nova();
   for (const t of [
     'perdi porque eu jogo mal', 'não quero jogar porque eu sou ruim', 'não falta muito', 'falta muito ponto', 'eu vou ganhar', 'ganhei', 'você ganhou', 'como assim', 'quem é agora', 'quem joga agora',
-    'por que não', 'por que você fez isso', 'você joga mal', 'que azar', 'que sorte', 'quem tá ganhando', 'você vai jogar', 'o placar está vinte a dez', 'placar final', 'olha o placar', 'como foi', 'o que você faz aqui em casa',
+    'por que não', 'por que você fez isso', 'você joga mal', 'que azar', 'que sorte', 'o Beto tá ganhando', 'eu tô na frente', 'você vai jogar', 'o placar está vinte a dez', 'placar final', 'olha o placar', 'como foi', 'o que você faz aqui em casa',
     'me passa os dados', 'os dados estão na mesa', 'esses dados são meus', 'os dados tão aí', 'cadê os dados',
   ]) assert.equal(P.entender(p, t), null, t);
   entendeu(p, ['placar, o que é bom', 'placar, o que falta pra ganhar', 'o que eu posso fazer pra ganhar'], 0, TODAS);
@@ -519,7 +520,7 @@ test('o microfone sem apito entende as brincadeiras que espera ouvir', () => {
 test('tudo o que está na página de frases é entendido, nos dois microfones', () => {
   const p = nova();
   const palavras = new Set(P.vocabulario(p, CONHECIDAS).frases.flatMap((f) => f.split(' ')));
-  const [lista, casa, pessoa] = P.EXEMPLOS.map((g) => g.frases);
+  const [lista, casa, pessoa, lider] = P.EXEMPLOS.map((g) => g.frases);
   const conferir = (frases, certo) => {
     for (const t of frases) {
       assert.ok(certo(P.entender(p, t)), t);
@@ -527,13 +528,53 @@ test('tudo o que está na página de frases é entendido, nos dois microfones', 
       for (const x of t.toLowerCase().split(' ')) assert.ok(palavras.has(x), `${x}, em "${t}"`);
     }
   };
-  conferir(lista, (r) => r?.j === 0 && !r.casas && !r.graca);
+  conferir(lista, (r) => r?.j === 0 && !r.casas && !r.graca && !r.lider);
+  conferir(lider, (r) => r?.lider);
   conferir(casa, (r) => r?.j === 0 && r.casas?.length === 1);
   conferir(pessoa, (r) => r?.j === 1 && !r.graca);
   for (const [id, g] of Object.entries(P.GRACAS)) {
     assert.ok(g.titulo, id);
     for (const t of g.exemplos ?? []) assert.equal(P.entender(p, t)?.graca, id, t);
   }
+});
+
+test('o microfone sem apito completa a palavra curta que engoliu, sem responder à conversa da mesa', () => {
+  const tema = (t) => ouvir(['Ana', 'Beto'], t)?.graca;
+  for (const [t, id] of [['o que eu só perco', 'ruim'], ['o que o beto é tão ruim', 'ruim'], ['o que ela tem tanta sorte', 'sorte'], ['o que os dados me odeiam', 'azar'],
+    ['dados estão viciados', 'viciados'], ['você um robô', 'identidade'], ['quem é mais bonita', 'bonito']]) assert.equal(tema(t), id, t);
+  assert.deepEqual(ouvir(['Ana', 'Beto'], 'é bom três'), { j: 0, casas: ['n3'] });
+  assert.deepEqual(ouvir(['Ana', 'Beto'], 'por que é bom'), { j: 0, casas: null });
+  assert.equal(tema('pega mais uma já você uma pessoa'), 'identidade');
+  for (const t of ['perdi por que eu sou ruim', 'não falta muito para acabar', 'acho que ele tá roubando']) assert.equal(tema(t), undefined, t);
+  for (const t of P.EXEMPLOS.flatMap((g) => g.frases)) assert.equal(tema(t.toLowerCase()), undefined, t);
+  for (const t of ['falta três', 'eu só perco', 'eu não ganho', 'ela tem tanta sorte', 'você', 'melhor', 'o que', 'é bom', 'quem é', 'não sai nada']) assert.equal(ouvir(['Ana', 'Beto'], t), null, t);
+  const p = nova();
+  assert.equal(P.arrumarOuvido('o que eu só perco', P.vocabulario(p, CONHECIDAS, false)), 'o que eu só perco');
+});
+
+test('o porteiro deixa passar a fala, com um pouco antes e depois, e barra o silêncio e o barulho constante', () => {
+  const som = (forca) => Float32Array.from({ length: 4096 }, (_, i) => (i % 2 ? forca : -forca));
+  for (const barulho of [0, 0.001, 0.02]) {
+    const porteiro = P.criarPorteiro(16000);
+    const passar = (forca, vezes) => Array.from({ length: vezes }, () => porteiro(som(forca)).length).reduce((a, b) => a + b);
+    assert.equal(passar(barulho, 10), 0);
+    assert.equal(porteiro(som(0.1)).length, 3); // dois de antes e a fala
+    assert.equal(passar(0.1, 8), 8);
+    assert.equal(passar(barulho, 20), 8); // 2 segundos
+    assert.equal(porteiro(null, 4096).length, 0);
+    assert.equal(porteiro(som(0.1)).length, 1); // nada do tempo em que estava surdo
+    assert.ok(porteiro(null, 4096)[0].every((x) => x === 0));
+  }
+});
+
+test('quem está ganhando também se responde em voz alta', () => {
+  const p = nova();
+  P.marcar(p, 0, 'n1', 3);
+  for (const t of ['quem tá ganhando?', 'quem é que está ganhando', 'placar, quem está na frente', 'quanto tá o jogo', 'qual o placar']) {
+    for (const comGracas of [true, false]) assert.equal(P.responder(p, P.entender(p, t, comGracas)).texto, 'Ana está ganhando por 3 pontos.', t);
+  }
+  assert.equal(P.entender(p, 'Ana está ganhando por 3 pontos'), null);
+  assert.equal(P.entender(p, 'quem vai ganhar').graca, 'vencedor');
 });
 
 test('sem a lista de palavras do modelo, vale o nome como foi escrito', () => {
