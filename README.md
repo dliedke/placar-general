@@ -47,6 +47,6 @@ Testes: `node --test testes/*.test.js`
 - `js/estado.js`: criar a partida, marcar, desfazer e guardar. Não toca no DOM.
 - `js/voz.js`: a voz do aparelho.
 - `js/app.js`: as telas.
-- `sw.js`: uso sem internet, que só funciona em endereço `https` ou `localhost`. Ao mudar um arquivo do app, aumente o número de `CACHE`.
+- `sw.js`: uso sem internet, que só funciona em endereço `https` ou `localhost`. Ao mudar um arquivo do app, aumente `VERSAO` nele e o `?v=` dos arquivos no `index.html`, senão o celular pode seguir com a versão antiga.
 
 A fonte é a Barlow Semi Condensed, com licença em `fontes/OFL.txt`.

@@ -160,3 +160,14 @@ test('dado estragado não derruba o placar', () => {
   assert.deepEqual(p.historico, []);
   assert.deepEqual(p.jogadores[1].marcas, { n2: 4 });
 });
+
+test('todo arquivo do index.html leva o ?v= da versão do sw.js, para o celular não ficar na antiga', () => {
+  const ler = (f) => require('node:fs').readFileSync(require('node:path').join(__dirname, '..', f), 'utf8');
+  const versao = ler('sw.js').match(/const VERSAO = (\d+);/)[1];
+  const arquivos = [...ler('index.html').matchAll(/(?:src|href)="([^"]+\.(?:js|css|webmanifest)[^"]*)"/g)].map((m) => m[1]);
+  assert.equal(arquivos.length, 6);
+  for (const a of arquivos) {
+    assert.ok(a.endsWith(`?v=${versao}`), a);
+    assert.ok(ler('sw.js').includes(`'${a.split('?')[0]}'`), `${a} falta na lista do modo offline`);
+  }
+});

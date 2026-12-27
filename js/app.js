@@ -284,12 +284,17 @@
     if (!naCartela || document.visibilityState !== 'visible' || (trava && !trava.released)) return;
     try { trava = await navigator.wakeLock?.request('screen'); } catch { /* bateria fraca ou sem suporte */ }
   };
+  // Voltar para o app aberto também procura versão nova: no celular ele quase nunca é fechado de verdade.
+  let registro = null;
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') P.calar();
+    else registro?.update().catch(() => {});
     ficarAceso();
   });
 
   if (partida) telaCartela(); else telaNova();
 
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => { registro = r; }).catch(() => {});
+  }
 })();
