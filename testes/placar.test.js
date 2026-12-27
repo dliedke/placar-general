@@ -276,19 +276,19 @@ test('a resposta diz se a casa é boa ou não, com o nome da pessoa', () => {
   P.marcar(p, 1, 'n3', 9);
   P.marcar(p, 0, 'quadra', 40);
   P.marcar(p, 1, 'n1', 2);
-  assert.equal(diz('3 é bom?'), 'O três, Ana, é bom.');
-  assert.equal(diz('general é bom?'), 'O general, Ana, não é bom.');
-  assert.equal(diz('a quadra é boa?'), 'A quadra, Ana, não é boa.');
-  assert.equal(diz('o três é bom pro Beto?'), 'O três, Beto, não é bom.');
-  assert.equal(diz('o um e o três são bons?'), 'O um e o três, Ana, são bons.');
-  assert.equal(diz('o três ou general é bom?'), 'O três, Ana, é bom, mas o general não.');
-  assert.equal(diz('a quadra e a fula são boas?'), 'A fula, Ana, é boa, mas a quadra não.');
-  assert.equal(diz('general e quadra são bons?'), 'O general e a quadra, Ana, não são bons.');
+  assert.equal(diz('3 é bom?'), 'Ana, o três é bom.');
+  assert.equal(diz('general é bom?'), 'Ana, o general não é bom.');
+  assert.equal(diz('a quadra é boa?'), 'Ana, a quadra não é boa.');
+  assert.equal(diz('o três é bom pro Beto?'), 'Beto, o três não é bom.');
+  assert.equal(diz('o um e o três são bons?'), 'Ana, o um e o três são bons.');
+  assert.equal(diz('o três ou general é bom?'), 'Ana, o três é bom, mas o general não.');
+  assert.equal(diz('a quadra e a fula são boas?'), 'Ana, a fula é boa, mas a quadra não.');
+  assert.equal(diz('general e quadra são bons?'), 'Ana, o general e a quadra não são bons.');
   assert.equal(diz('trinca é boa?'), 'Trinca não existe nesta cartela.');
   assert.equal(diz('o que falta?'), 'Ana, tudo menos a quadra e o general.');
   assert.equal(diz('o que falta pro Beto?'), 'Beto, tudo menos o um e o três.');
   P.ensinarFala(p, 'Ana', 'Âna');
-  assert.equal(diz('general é bom?'), 'O general, Âna, não é bom.');
+  assert.equal(diz('general é bom?'), 'Âna, o general não é bom.');
   const r = P.responder(p, P.entender(p, 'o três ou general é bom'));
   assert.deepEqual([r.abertas.map((c) => c.id), r.usadas.map((c) => c.id)], [['n3'], ['general']]);
 });
@@ -309,7 +309,8 @@ test('se o microfone pegar a própria voz, a resposta não vira outra pergunta',
       for (const casas of [null, ...ids.map((id) => [id]), ...ids.flatMap((a) => ids.map((b) => [a, b])).filter(([a, b]) => a !== b)]) {
         for (const j of [0, 1]) {
           const { texto } = P.responder(p, { j, casas });
-          assert.equal(P.entender(p, texto), null, texto);
+          const ouvido = P.entender(p, texto);
+          assert.ok(!ouvido || P.ehEco(ouvido, { j, casas }), texto);
         }
       }
     };
@@ -317,6 +318,17 @@ test('se o microfone pegar a própria voz, a resposta não vira outra pergunta',
     // Vai marcando até sobrar uma casa, para passar por todas as formas da lista.
     ids.slice(0, -1).forEach((id) => { P.marcar(p, 0, id, 0); conferir(); });
   }
+});
+
+test('pergunta por outra casa logo depois da resposta não é eco', () => {
+  const p = nova();
+  const tres = P.entender(p, 'o três é bom');
+  assert.ok(P.ehEco(P.entender(p, 'o três é bom pro Beto'), tres));
+  assert.ok(!P.ehEco(P.entender(p, 'e o general?'), tres));
+  assert.ok(!P.ehEco(P.entender(p, 'três ou general é bom'), tres));
+  assert.ok(!P.ehEco(P.entender(p, 'o que falta'), tres));
+  assert.ok(!P.ehEco(tres, P.entender(p, 'o que falta')));
+  assert.ok(!P.ehEco(tres, null));
 });
 
 test('o ouvido usa o trecho mais novo, as outras alternativas e a pergunta partida em dois', () => {

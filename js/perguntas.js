@@ -123,10 +123,12 @@
     if (casas.length === 1) return `${nao}é ${todasFemininas ? 'boa' : 'bom'}`;
     return `${nao}são ${todasFemininas ? 'boas' : 'bons'}`;
   };
-  const maiuscula = (texto) => texto[0].toUpperCase() + texto.slice(1);
 
-  // O texto da resposta e as casas para piscar na cartela. O nome vai entre a casa e o "é bom" de propósito: assim, se o
-  // microfone pegar a própria voz, a resposta não vira outra pergunta. Os testes conferem.
+  // Se o microfone pegar o fim da própria voz, "Ana, o três é bom" parece outra pergunta. É eco quando só fala de casas que
+  // a resposta acabou de citar. A pessoa não conta, porque o nome solto na resposta não diz de quem se pergunta.
+  P.ehEco = (pedido, respondido) => Boolean(pedido.casas && respondido?.casas) && pedido.casas.every((id) => respondido.casas.includes(id));
+
+  // O texto da resposta, com o nome primeiro, e as casas para piscar na cartela.
   P.responder = (partida, { j, casas }) => {
     const abertas = P.abertas(partida, j);
     if (!casas) return { texto: P.oQueEBom(partida, j), abertas, usadas: [] };
@@ -140,8 +142,8 @@
     const nome = P.falado(partida, partida.jogadores[j].nome);
     const lista = (cs) => P.juntarNomes(cs.map(P.comArtigo));
     const texto = boas.length
-      ? `${lista(boas)}, ${nome}, ${eBom(boas)}${usadas.length ? `, mas ${lista(usadas)} não` : ''}.`
-      : `${lista(usadas)}, ${nome}, ${eBom(usadas, 'não ')}.`;
-    return { texto: maiuscula(texto), abertas: boas, usadas };
+      ? `${nome}, ${lista(boas)} ${eBom(boas)}${usadas.length ? `, mas ${lista(usadas)} não` : ''}.`
+      : `${nome}, ${lista(usadas)} ${eBom(usadas, 'não ')}.`;
+    return { texto, abertas: boas, usadas };
   };
 })();

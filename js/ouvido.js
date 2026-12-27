@@ -5,6 +5,7 @@
   const SEM_JEITO = ['not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported', 'network'];
   const PAUSA = 400;
   const SILENCIO = 500;
+  const ECO = 2000;
   const MAX_CURTAS = 5;
 
   P.temOuvido = Boolean(Reconhecimento);
@@ -16,6 +17,8 @@
     let ativo = null;
     let espera = 0;
     let curtas = 0;
+    let respondido = null; // o último pedido, para não responder ao eco da própria voz
+    let voltou = 0;
 
     const falhar = (erro) => { quer = false; aoFalhar(erro); };
 
@@ -27,12 +30,19 @@
       let pedido = null;
       let silencio = 0;
       let fechando = false;
+      let ignorar = 0;
       Object.assign(r, { lang: 'pt-BR', continuous: true, interimResults: true, maxAlternatives: 5 });
       // Espera um instante sem mudança antes de responder, porque a frase chega aos pedaços: "general é bom" ainda pode
       // virar "general é bom pro Beto". Não dá para confiar no `isFinal`: no Android ele vem ligado em cada pedaço.
       r.onresult = (e) => {
         if (!quer || fechando) return;
-        const novo = entender([...e.results].map((t) => [...t].map((a) => a.transcript)));
+        const novo = entender([...e.results].slice(ignorar).map((t) => [...t].map((a) => a.transcript)));
+        if (novo && Date.now() - voltou < ECO && P.ehEco(novo, respondido)) {
+          ignorar = e.results.length;
+          pedido = null;
+          clearTimeout(silencio);
+          return;
+        }
         if (JSON.stringify(novo) === JSON.stringify(pedido)) return;
         pedido = novo;
         clearTimeout(silencio);
@@ -45,7 +55,7 @@
         ativo = null;
         clearTimeout(silencio);
         if (!quer) return;
-        if (pedido) { curtas = 0; aoPerguntar(pedido); }
+        if (pedido) { curtas = 0; respondido = pedido; aoPerguntar(pedido); }
         else if (SEM_JEITO.includes(erro)) return falhar(erro);
         else {
           curtas = Date.now() - inicio < 1000 ? curtas + 1 : 0;
@@ -64,6 +74,7 @@
       clearTimeout(espera);
       if (!quer) { ativo?.abort(); return; }
       curtas = 0;
+      voltou = Date.now();
       comecar();
     };
   };
