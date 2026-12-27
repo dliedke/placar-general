@@ -17,7 +17,7 @@ Feito para o celular, direto no navegador. Para usar como app, escolha "Adiciona
 3. Não saiu nada? Toque em uma casa e em **Riscar**.
 
 - **Placar ao vivo**: o topo mostra o total de cada um, quem está ganhando e por quanto.
-- **O que é bom?** O botão chama pelo nome quem está na vez e fala devagar tudo o que ainda está em aberto, do um ao seis e depois as jogadas.
+- **O que é bom?** O botão chama pelo nome quem está na vez e fala devagar o que ainda está em aberto. Sem nada preenchido, diz "faltam todos". Com até três casas preenchidas, diz "tudo menos o dois". Depois disso, fala a lista, do um ao seis e depois as jogadas.
 - **Perguntar em voz alta**: ligue o microfone no topo da cartela, pergunte e o placar responde, sem ninguém tocar no celular. Veja [o que dá para perguntar](#o-que-dá-para-perguntar).
 - **Fim do jogo**: a voz diz quem ganhou, por quantos pontos e o total de cada um. Fora isso, ela só fala quando você pede.
 - **A voz fala um nome errado?** Toque no nome, no topo da cartela, ouça e escreva do jeito que soa. Na tela, o nome não muda.
@@ -34,7 +34,7 @@ A partida fica guardada só no aparelho, e a tela não apaga durante o jogo, se 
 
 | Pergunta | Outros jeitos | Resposta |
 | --- | --- | --- |
-| O que é bom? | o que falta, quais são bons, o que sobrou, falta o quê, o que dá pra fazer, o que ainda vale | "Ana, ainda é bom: o um, o três…" |
+| O que é bom? | o que falta, quais são bons, o que sobrou, falta o quê, o que dá pra fazer, o que ainda vale | "Ana, faltam todos.", "Ana, tudo menos o dois." ou "Ana, ainda é bom: o um, o três…" |
 | O três é bom? | general ainda dá, é bom a quadra, posso marcar o quatro, tem general, a fula já foi | "O três, Ana, é bom." ou "O general, Ana, não é bom." |
 | O que falta pro Beto? | general é bom pro Beto, o que o Beto pode fazer | a mesma resposta, sobre o Beto |
 

@@ -119,12 +119,21 @@
   // Todas as casas abertas de um jogador, na ordem da cartela: do um ao seis e depois as jogadas.
   P.abertas = (partida, j) => P.casas(partida).filter((c) => partida.jogadores[j].marcas[c.id] === undefined);
 
-  // O que a voz diz quando pedem a lista: o nome da pessoa, que é quem está na vez se ninguém disser outra, e tudo o que ainda é bom para ela.
+  const FEMININAS = new Set(['fula', 'sequencia', 'quadra', 'trinca', 'menor', 'maior']);
+  P.feminina = (casa) => FEMININAS.has(casa.id);
+  P.comArtigo = (casa) => (casa.tipo === 'numero' ? casa.fala : `${P.feminina(casa) ? 'a' : 'o'} ${(casa.fala ?? casa.nome).toLowerCase()}`);
+
+  // O que a voz diz quando pedem a lista: o nome da pessoa, que é quem está na vez se ninguém disser outra, e o que ainda é bom para ela.
+  // Com poucas casas preenchidas é mais curto dizer o que já foi: "tudo menos o dois".
+  const MAX_MENOS = 3;
   P.oQueEBom = (partida, j = P.vez(partida)) => {
     if (j < 0) return '';
     const nome = P.falado(partida, partida.jogadores[j].nome);
-    const nomes = P.abertas(partida, j).map((c) => c.fala ?? c.nome);
-    if (!nomes.length) return `${nome} já marcou tudo.`;
-    return `${nome}, ${nomes.length === 1 ? 'só falta' : 'ainda é bom'}: ${P.juntarNomes(nomes)}.`;
+    const abertas = P.abertas(partida, j);
+    const feitas = P.casas(partida).filter((c) => !abertas.includes(c));
+    if (!abertas.length) return `${nome} já marcou tudo.`;
+    if (!feitas.length) return `${nome}, faltam todos.`;
+    if (feitas.length <= MAX_MENOS) return `${nome}, tudo menos ${P.juntarNomes(feitas.map(P.comArtigo))}.`;
+    return `${nome}, ${abertas.length === 1 ? 'só falta' : 'ainda é bom'}: ${P.juntarNomes(abertas.map((c) => c.fala ?? c.nome))}.`;
   };
 })();

@@ -155,7 +155,7 @@ test('no fim a voz diz quem venceu e o total de cada um, do primeiro ao último'
 test('a voz fala o nome do jeito ensinado, e a tela continua com o nome escrito', () => {
   const p = nova(['Elisangélica', 'Beto']);
   P.ensinarFala(p, 'Elisangélica', '  Elisan  gélica ');
-  assert.ok(P.oQueEBom(p).startsWith('Elisan gélica, ainda é bom:'));
+  assert.equal(P.oQueEBom(p), 'Elisan gélica, faltam todos.');
   encher(p, 0, 50); encher(p, 1, 0);
   assert.equal(P.frase(p), 'Elisangélica venceu por 50 pontos!');
   assert.equal(P.falaFinal(p), 'Elisan gélica venceu por 50 pontos! Placar final: Elisan gélica, 50 pontos; Beto, 0 pontos.');
@@ -173,22 +173,36 @@ test('a sugestão de fala separa antes da sílaba com acento', () => {
   assert.deepEqual(['Elisangélica', 'Angélica', 'Patrícia', 'Érica', 'Daniel'].map(P.sugerirFala), ['Elisan gélica', 'An gélica', 'Pa trícia', null, null]);
 });
 
-test('o que é bom chama pelo nome e traz tudo em aberto, começando do um', () => {
+test('o que é bom chama pelo nome: tudo em aberto, tudo menos até três, e depois a lista começando do um', () => {
   const p = nova();
-  assert.equal(P.oQueEBom(p), 'Ana, ainda é bom: o um, o dois, o três, o quatro, o cinco, o seis, Fula, Sequência, Quadra e General.');
+  const marcar = (...ids) => ids.forEach((id) => P.marcar(p, 0, id, 0));
+  assert.equal(P.oQueEBom(p, 0), 'Ana, faltam todos.');
+  marcar('n2');
+  assert.equal(P.oQueEBom(p, 0), 'Ana, tudo menos o dois.');
+  marcar('general');
+  assert.equal(P.oQueEBom(p, 0), 'Ana, tudo menos o dois e o general.');
+  marcar('quadra');
+  assert.equal(P.oQueEBom(p, 0), 'Ana, tudo menos o dois, a quadra e o general.');
+  marcar('n5');
+  assert.equal(P.oQueEBom(p, 0), 'Ana, ainda é bom: o um, o três, o quatro, o seis, Fula e Sequência.');
+  marcar('n1', 'n3', 'n4', 'n6', 'sequencia');
+  assert.equal(P.oQueEBom(p, 0), 'Ana, só falta: Fula.');
+  marcar('fula');
+  assert.equal(P.oQueEBom(p, 0), 'Ana já marcou tudo.');
   const c = nova(['Ana', 'Beto'], { cartela: 'completa' });
-  assert.equal(P.oQueEBom(c), 'Ana, ainda é bom: o um, o dois, o três, o quatro, o cinco, o seis, Trinca, Quadra, Fula, sequência menor, sequência maior, General e Livre.');
+  ['menor', 'trinca', 'livre'].forEach((id) => P.marcar(c, 0, id, 0));
+  assert.equal(P.oQueEBom(c, 0), 'Ana, tudo menos a trinca, a sequência menor e o livre.');
+  P.marcar(c, 0, 'n1', 0);
+  assert.equal(P.oQueEBom(c, 0), 'Ana, ainda é bom: o dois, o três, o quatro, o cinco, o seis, Quadra, Fula, sequência maior e General.');
 });
 
-test('o que é bom segue quem está na vez e tira o que já foi usado', () => {
+test('o que é bom segue quem está na vez, e fim de jogo não tem resposta', () => {
   const p = nova();
-  P.marcar(p, 0, 'general', 0);
-  assert.equal(P.oQueEBom(p), 'Beto, ainda é bom: o um, o dois, o três, o quatro, o cinco, o seis, Fula, Sequência, Quadra e General.');
+  P.marcar(p, 0, 'general', 50);
+  assert.equal(P.oQueEBom(p), 'Beto, faltam todos.');
   P.marcar(p, 1, 'n1', 2);
-  assert.equal(P.oQueEBom(p), 'Ana, ainda é bom: o um, o dois, o três, o quatro, o cinco, o seis, Fula, Sequência e Quadra.');
-  P.casas(p).filter((c) => c.id !== 'fula').forEach((c) => { P.marcar(p, 0, c.id, 0); P.marcar(p, 1, c.id, 0); });
-  assert.equal(P.oQueEBom(p), 'Ana, só falta: Fula.');
-  P.marcar(p, 0, 'fula', 20); P.marcar(p, 1, 'fula', 0);
+  assert.equal(P.oQueEBom(p), 'Ana, tudo menos o general.');
+  encher(p, 0, 50); encher(p, 1, 0);
   assert.equal(P.oQueEBom(p), '');
 });
 
@@ -271,8 +285,8 @@ test('a resposta diz se a casa é boa ou não, com o nome da pessoa', () => {
   assert.equal(diz('a quadra e a fula são boas?'), 'A fula, Ana, é boa, mas a quadra não.');
   assert.equal(diz('general e quadra são bons?'), 'O general e a quadra, Ana, não são bons.');
   assert.equal(diz('trinca é boa?'), 'Trinca não existe nesta cartela.');
-  assert.equal(diz('o que falta?'), 'Ana, ainda é bom: o um, o dois, o três, o quatro, o cinco, o seis, Fula e Sequência.');
-  assert.ok(diz('o que falta pro Beto?').startsWith('Beto, ainda é bom: o dois, o quatro'));
+  assert.equal(diz('o que falta?'), 'Ana, tudo menos a quadra e o general.');
+  assert.equal(diz('o que falta pro Beto?'), 'Beto, tudo menos o um e o três.');
   P.ensinarFala(p, 'Ana', 'Âna');
   assert.equal(diz('general é bom?'), 'O general, Âna, não é bom.');
   const r = P.responder(p, P.entender(p, 'o três ou general é bom'));

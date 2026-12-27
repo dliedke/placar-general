@@ -27,7 +27,7 @@ Scripts clássicos, não módulos. Cada arquivo é uma função imediata que pen
 - **De 2 a 4 jogadores**, e só celular: nada pode passar da largura em uma tela de 360 px com 4 jogadores.
 - **Fácil de marcar**: um toque na casa e um no ponto. A folha só mostra valores possíveis (`P.opcoes`).
 - **Quem está ganhando aparece escrito, ao vivo, e não é falado.**
-- **A voz só fala em dois momentos**: quando perguntam, no botão "O que é bom?" ou em voz alta, e no fim do jogo, para dizer quem ganhou, por quantos pontos e o total de cada um (`P.falaFinal`). O botão chama a pessoa pelo nome e fala devagar (`DEVAGAR`) todas as casas em aberto, na ordem da cartela, começando do um.
+- **A voz só fala em dois momentos**: quando perguntam, no botão "O que é bom?" ou em voz alta, e no fim do jogo, para dizer quem ganhou, por quantos pontos e o total de cada um (`P.falaFinal`). A resposta chama a pessoa pelo nome e sai devagar (`DEVAGAR`). Sem nada preenchido: "faltam todos". Com até 3 casas preenchidas, riscadas ou não: "tudo menos o dois". De 4 em diante: todas as casas em aberto, na ordem da cartela, começando do um.
 - **Perguntas em voz alta**: aceite muitos jeitos de perguntar. Pela lista ("o que falta", "quais são bons") responde tudo. Por uma casa ("três é bom?", "general ainda dá?") responde só se ela é boa ou não. Dizer "pro Beto" pergunta pelo Beto; sem isso, vale quem está na vez.
 - **Um toque em qualquer lugar da tela cala a voz.** No botão "O que é bom?", o toque que cala não fala de novo.
 - **Tela cheia durante o jogo**, só no celular. O navegador exige um toque, então entra no "Começar" ou no primeiro toque na cartela (`telaCheia`), e não insiste com quem saiu.

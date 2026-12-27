@@ -2,7 +2,6 @@
 (() => {
   const P = (globalThis.Placar ??= {});
   const POR_EXTENSO = ['', 'um', 'dois', 'tres', 'quatro', 'cinco', 'seis'];
-  const FEMININAS = new Set(['fula', 'sequencia', 'quadra', 'trinca', 'menor', 'maior']);
 
   // Tudo em uma forma só: sem acento, sem pontuação e com o número por extenso. Sem acento, "é" e "e" ficam iguais.
   const limpar = (texto) => texto.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
@@ -119,9 +118,8 @@
   };
 
   // ---------- Resposta ----------
-  const comArtigo = (casa) => (casa.tipo === 'numero' ? casa.fala : `${FEMININAS.has(casa.id) ? 'a' : 'o'} ${(casa.fala ?? casa.nome).toLowerCase()}`);
   const eBom = (casas, nao = '') => {
-    const todasFemininas = casas.every((c) => FEMININAS.has(c.id));
+    const todasFemininas = casas.every(P.feminina);
     if (casas.length === 1) return `${nao}é ${todasFemininas ? 'boa' : 'bom'}`;
     return `${nao}são ${todasFemininas ? 'boas' : 'bons'}`;
   };
@@ -140,7 +138,7 @@
     const boas = daCartela.filter((c) => abertas.includes(c));
     const usadas = daCartela.filter((c) => !abertas.includes(c));
     const nome = P.falado(partida, partida.jogadores[j].nome);
-    const lista = (cs) => P.juntarNomes(cs.map(comArtigo));
+    const lista = (cs) => P.juntarNomes(cs.map(P.comArtigo));
     const texto = boas.length
       ? `${lista(boas)}, ${nome}, ${eBom(boas)}${usadas.length ? `, mas ${lista(usadas)} não` : ''}.`
       : `${lista(usadas)}, ${nome}, ${eBom(usadas, 'não ')}.`;
