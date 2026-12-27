@@ -69,6 +69,8 @@ HTML, CSS e JavaScript puros, sem instalar nada e sem etapa de build. Sirva a pa
 python3 -m http.server 5090
 ```
 
+No Visual Studio 2026, abra `PlacarGeneral.slnx` e tecle F5 (precisa do .NET 11; ele só serve a pasta, o app não usa .NET).
+
 Testes: `node --test testes/*.test.js`
 
 | Arquivo | O que faz |

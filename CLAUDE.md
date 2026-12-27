@@ -12,7 +12,9 @@ Placar para o General, jogado com dados de verdade, só para celular. HTML, CSS 
 ## Comandos
 
 - Testes: `node --test testes/*.test.js`
-- Rodar: `python3 -m http.server 5090` e abrir http://localhost:5090.
+- Rodar: `python3 -m http.server 5090` e abrir http://localhost:5090. Ou abra `PlacarGeneral.slnx` no Visual Studio 2026 e tecle F5, ou `dotnet run`, na mesma porta.
+
+`PlacarGeneral.csproj`, `Program.cs` e `Properties/` são só um servidor de arquivos para desenvolver (.NET 11). Nada do app depende deles, e eles não entram em `ARQUIVOS`.
 
 ## Arquitetura
 
