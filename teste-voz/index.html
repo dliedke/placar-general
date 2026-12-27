@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Teste do microfone sem apito</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<script src="../js/tema.js"></script>
+<link rel="stylesheet" href="../css/placar.css">
+<style>
+  .teste { display: grid; gap: 14px; max-width: 520px; margin: 0 auto; padding: 20px 16px 32px; }
+  .teste h1 { color: var(--sobre-fundo); font-size: 1.9rem; font-weight: 800; line-height: 1.05; }
+  .bloco { display: grid; gap: 10px; background: var(--papel); border-radius: 18px; padding: 16px; overflow-wrap: anywhere; }
+  .bloco h2 { font-size: 1.15rem; font-weight: 800; }
+  .bloco ul { margin: 0; padding-left: 20px; }
+  .suave { color: var(--suave); }
+  .ouvido { font-size: 1.3rem; font-weight: 700; min-height: 1.35em; }
+  .lado { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+  .lado input { width: 24px; height: 24px; flex: none; }
+  progress, meter { width: 100%; height: 18px; }
+  .principal:disabled { opacity: .5; }
+  .registro { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .registro li { border-top: 2px solid var(--linha); padding-top: 8px; }
+</style>
+</head>
+<body>
+<main class="teste">
+  <h1>Teste do microfone sem apito</h1>
+  <section class="bloco">
+    <p>Aqui quem entende a fala é o próprio celular. O som não sai do aparelho e nada do seu placar muda.</p>
+    <button type="button" class="principal" id="preparar">Baixar e preparar</button>
+    <p class="suave" id="estado" aria-live="polite">São uns 38 MB, só na primeira vez. Melhor no Wi-Fi.</p>
+    <progress id="andamento" hidden></progress>
+  </section>
+  <section class="bloco">
+    <button type="button" class="principal" id="ligar" disabled>Ligar o microfone</button>
+    <meter id="nivel" min="0" max="1" value="0" aria-label="Volume que o microfone ouve"></meter>
+    <p class="ouvido" id="ouvido"></p>
+    <p id="resposta" aria-live="polite"></p>
+    <label class="lado"><input type="checkbox" id="eco"> Cancelar eco (ligue só se eu pedir)</label>
+    <button type="button" class="desfazer" id="voz">Ouvir a voz do app</button>
+  </section>
+  <section class="bloco">
+    <h2>Partida de mentira</h2>
+    <p>É a vez da Ana. Ela já marcou o três e a quadra. O Beto já marcou o general.</p>
+    <ul>
+      <li>O que é bom?</li>
+      <li>O que falta pro Beto?</li>
+      <li>O três é bom?</li>
+      <li>General ainda dá?</li>
+    </ul>
+    <p class="suave">Depois conversem normalmente perto do celular, para ver se ele responde sem ninguém perguntar.</p>
+  </section>
+  <section class="bloco">
+    <h2>O que ele ouviu</h2>
+    <ol class="registro" id="registro"></ol>
+    <button type="button" class="desfazer" id="copiar">Copiar o resultado</button>
+    <button type="button" class="simples" id="apagar">Apagar o que foi baixado</button>
+  </section>
+</main>
+<script src="../js/regras.js"></script>
+<script src="../js/perguntas.js"></script>
+<script src="../js/estado.js"></script>
+<script src="../js/voz.js"></script>
+<script src="teste.js"></script>
+</body>
+</html>
