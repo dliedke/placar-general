@@ -18,15 +18,22 @@ Feito para o celular, direto no navegador. Para usar como app, escolha "Adiciona
 
 - **Placar ao vivo**: o topo mostra o total de cada um, quem está ganhando e por quanto.
 - **O que é bom?** O botão chama pelo nome quem está na vez e fala devagar tudo o que ainda está em aberto, do um ao seis e depois as jogadas.
-- **Fim do jogo**: a voz diz quem ganhou e por quantos pontos. Fora isso, ela só fala quando você aperta o botão.
+- **Perguntar em voz alta**: ligue o microfone no topo da cartela e alguém pergunta "O que é bom?". O placar responde sem ninguém tocar no celular.
+- **Fim do jogo**: a voz diz quem ganhou e por quantos pontos. Fora isso, ela só fala quando você pede.
+- **Calar a voz**: toque em qualquer lugar da tela.
+- **Claro ou escuro**: o app segue o tema do aparelho até você mexer no botão do topo. Depois vale a sua escolha.
 - **Errou?** Use **Desfazer**, ou toque na casa para corrigir ou apagar.
 - **Jogar de novo** mantém a turma, soma a vitória e passa o começo para o próximo da mesa.
 
 A partida fica guardada só no aparelho, e a tela não apaga durante o jogo, se o navegador permitir. Quando sai versão nova, o app se atualiza sozinho e a partida continua.
 
+### Sobre o microfone
+
+Ele começa desligado toda vez que o app abre e só ouve com a cartela na tela. Quem entende a fala é o navegador, que pode mandar o som para o serviço de voz dele e costuma precisar de internet. O placar não grava nada. Alguns celulares apitam cada vez que o microfone reabre, e em alguns navegadores, ou com o app na tela inicial do iPhone, pode não funcionar. O botão funciona sem o microfone.
+
 ## Pontos
 
-As regras do General mudam de um lugar para outro. Por isso há duas cartelas, e os valores fixos podem ser trocados em **Mudar os pontos**.
+As regras do General mudam de um lugar para outro. Por isso há duas cartelas.
 
 | Casa | Clássica | Completa |
 | --- | --- | --- |
@@ -55,7 +62,9 @@ Testes: `node --test testes/*.test.js`
 | --- | --- |
 | `js/regras.js` | cartelas, pontos possíveis, soma, vez, frases e o que ainda é bom |
 | `js/estado.js` | criar a partida, marcar, desfazer e guardar |
+| `js/tema.js` | claro ou escuro |
 | `js/voz.js` | a voz do aparelho |
+| `js/ouvido.js` | o microfone, que espera a pergunta |
 | `js/app.js` | as telas |
 | `sw.js` | uso sem internet e troca de versão |
 

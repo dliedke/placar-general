@@ -8,6 +8,7 @@
   let partida = P.carregar();
   const DEVAGAR = 0.75;
   let naCartela = false;
+  let microfone = false; // sempre começa desligado: quem quer liga na hora
 
   // Todo texto entra como texto, nunca como HTML: os nomes são livres.
   const el = (tag, props = {}, ...filhos) => {
@@ -40,6 +41,16 @@
     no.classList.add(classe);
   };
 
+  const botaoTema = () => el('button', {
+    type: 'button', class: 'tema', role: 'switch', 'aria-label': 'Modo escuro', 'aria-checked': String(P.tema() === 'escuro'), onclick: P.trocarTema,
+  }, el('span', {}));
+
+  const desenhoMicrofone = () => {
+    const no = svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+    no.append(svg('rect', { x: 9, y: 2.5, width: 6, height: 11.5, rx: 3 }), svg('path', { d: 'M5 11.5a7 7 0 0 0 14 0M12 18.5v3' }), svg('path', { class: 'corte', d: 'M4 3.5l16 17' }));
+    return no;
+  };
+
   // ---------- Folha que sobe de baixo ----------
   const abrirFolha = (titulo, ajuda, ...corpo) => {
     folha.replaceChildren(
@@ -52,17 +63,55 @@
   };
   folha.addEventListener('click', (e) => { if (e.target === folha) folha.close(); });
 
+  // ---------- Voz e ouvido ----------
+  // Qualquer toque na tela cala a voz. `calou` avisa o botão "O que é bom?" que este toque era só para calar.
+  let calou = false;
+  document.addEventListener('pointerdown', () => { calou = P.calar(); ajustarOuvido(); }, true);
+
+  const ouvir = P.temOuvido ? P.criarOuvido({
+    aoPerguntar: () => dizerOQueEBom(),
+    aoFalhar: (erro) => {
+      microfone = false;
+      ajustarOuvido();
+      abrirFolha('O microfone desligou', {
+        'not-allowed': 'O navegador não deixou usar o microfone. Libere nas permissões do site e ligue de novo.',
+        'service-not-allowed': 'Este navegador não deixa reconhecer a fala aqui. O botão "O que é bom?" continua funcionando.',
+        'audio-capture': 'Não achei o microfone, ou outro app está usando.',
+        network: 'Para ouvir a pergunta precisa de internet.',
+      }[erro] ?? 'O reconhecimento de fala não funcionou neste aparelho. O botão "O que é bom?" continua funcionando.');
+    },
+  }) : null;
+
+  // Só ouve com a cartela na tela, com jogo em andamento e com a voz calada, para não ouvir a si mesmo.
+  const ajustarOuvido = () => {
+    if (!ouvir) return;
+    ouvir(microfone && naCartela && !P.acabou(partida) && !P.falando() && document.visibilityState === 'visible');
+    partes?.microfone.setAttribute('aria-pressed', String(microfone));
+  };
+
+  const tocarMicrofone = () => {
+    if (microfone) { microfone = false; ajustarOuvido(); return; }
+    abrirFolha('Perguntar em voz alta', 'Com o microfone ligado, é só alguém perguntar "O que é bom?" que o placar responde.',
+      el('p', { class: 'recado' }, 'Para entender a fala, o navegador pode mandar o som da mesa para o serviço de voz dele. O placar não grava nada. Alguns celulares apitam quando o microfone abre.'),
+      el('div', { class: 'acoes' }, el('button', { type: 'button', class: 'principal', onclick: () => {
+        folha.close();
+        microfone = true;
+        P.soltarVoz();
+        ajustarOuvido();
+      } }, 'Ligar o microfone')));
+  };
+
   // ---------- Nova partida ----------
   const telaNova = () => {
     naCartela = false;
     P.calar();
+    ajustarOuvido();
     const base = partida;
     const nomes = Array.from({ length: P.MAX_JOGADORES }, (_, i) => base?.jogadores[i]?.nome ?? '');
     const escolha = { quantos: base?.jogadores.length ?? 2, cartela: base?.cartela ?? 'classica' };
     const emAndamento = Boolean(base) && !P.acabou(base) && base.jogadores.some((j) => P.marcadas(j));
 
     const campos = el('div', { class: 'nomes' });
-    const ajustes = el('div', { class: 'ajustes' });
 
     const desenharNomes = () => campos.replaceChildren(...nomes.slice(0, escolha.quantos).map((nome, i) => {
       const campo = el('input', {
@@ -79,47 +128,28 @@
       return campo;
     }));
 
-    const desenharAjustes = () => {
-      const cartela = P.CARTELAS[escolha.cartela];
-      const mesma = base?.cartela === escolha.cartela;
-      const campo = (id, nome, valor, min) => el('label', {}, nome,
-        el('input', { type: 'number', inputmode: 'numeric', name: id, min, max: P.MAX_PONTOS, value: valor, required: true }));
-      ajustes.replaceChildren(
-        ...cartela.casas.filter((c) => c.tipo === 'fixa').map((c) => campo(c.id, c.nome, mesma ? P.valor(base, c) : c.pontos, 1)),
-        campo('boca', 'Prêmio de boca', mesma ? base.boca : cartela.boca, 0),
-        el('p', {}, 'De boca é a jogada pronta no primeiro lance. Deixe 0 se a turma não usa.'),
-      );
-    };
-
-    const opcao = (grupo, valor, mudou, ...conteudo) => el('label', { class: 'opcao' },
-      el('input', { type: 'radio', name: grupo, value: valor, checked: escolha[grupo] === valor, onchange: () => { escolha[grupo] = valor; mudou(); } }),
+    const opcao = (grupo, valor, ...conteudo) => el('label', { class: 'opcao' },
+      el('input', { type: 'radio', name: grupo, value: valor, checked: escolha[grupo] === valor, onchange: () => { escolha[grupo] = valor; desenharNomes(); } }),
       el('span', {}, ...conteudo));
 
     const comecar = (e) => {
       e.preventDefault();
-      const dados = Object.fromEntries([...ajustes.querySelectorAll('input')].map((i) => [i.name, i.value]));
-      const { boca, ...pontos } = dados;
-      partida = P.novaPartida({ nomes: nomes.slice(0, escolha.quantos), cartela: escolha.cartela, pontos, boca }, base);
+      partida = P.novaPartida({ nomes: nomes.slice(0, escolha.quantos), cartela: escolha.cartela }, base);
       P.salvar(partida);
       telaCartela();
     };
 
     desenharNomes();
-    desenharAjustes();
-    const mais = el('details', {}, el('summary', {}, 'Mudar os pontos'), ajustes);
-    // Campo inválido dentro do bloco fechado não mostra o erro do navegador.
-    ajustes.addEventListener('invalid', () => { mais.open = true; }, true);
 
     tela.className = 'nova';
     tela.replaceChildren(
-      el('header', { class: 'marca' }, el('div', { class: 'dados', 'aria-hidden': 'true' }, [5, 5, 5, 5, 5].map(dado)), el('h1', {}, 'Placar do General')),
+      el('header', { class: 'marca' }, botaoTema(), el('div', { class: 'dados', 'aria-hidden': 'true' }, [5, 5, 5, 5, 5].map(dado)), el('h1', {}, 'Placar do General')),
       el('form', { onsubmit: comecar },
         el('fieldset', {}, el('legend', {}, 'Quantos jogam?'),
-          el('div', { class: 'opcoes tres' }, [2, 3, 4].map((n) => opcao('quantos', n, desenharNomes, el('b', {}, String(n)))))),
+          el('div', { class: 'opcoes tres' }, [2, 3, 4].map((n) => opcao('quantos', n, el('b', {}, String(n)))))),
         el('fieldset', {}, el('legend', {}, 'Quem joga, na ordem da mesa'), campos),
         el('fieldset', {}, el('legend', {}, 'Cartela'),
-          el('div', { class: 'opcoes' }, Object.entries(P.CARTELAS).map(([id, c]) => opcao('cartela', id, desenharAjustes, el('b', {}, c.nome), el('small', {}, c.resumo)))),
-          mais),
+          el('div', { class: 'opcoes' }, Object.entries(P.CARTELAS).map(([id, c]) => opcao('cartela', id, el('b', {}, c.nome), el('small', {}, c.resumo))))),
         el('div', { class: 'acoes' },
           el('button', { type: 'submit', class: 'principal' }, 'Começar'),
           emAndamento && el('p', { class: 'cuidado' }, 'Começar apaga a partida em andamento.'),
@@ -157,13 +187,14 @@
 
     partes.vez = el('p', { class: 'vez' });
     partes.rodada = el('td', { class: 'canto' });
-    partes.bom = el('button', { type: 'button', class: 'desfazer cheio', onclick: dizerOQueEBom }, 'O que é bom?');
+    partes.bom = el('button', { type: 'button', class: 'desfazer cheio', onclick: () => { if (!calou) dizerOQueEBom(); } }, 'O que é bom?');
+    partes.microfone = el('button', { type: 'button', class: 'microfone', 'aria-label': 'Ouvir quem pergunta o que é bom', 'aria-pressed': 'false', onclick: tocarMicrofone }, desenhoMicrofone());
     partes.desfazer = el('button', { type: 'button', class: 'desfazer', onclick: desfazer }, 'Desfazer');
     partes.resultado = el('button', { type: 'button', class: 'desfazer cheio', onclick: folhaResultado }, 'Resultado');
 
     tela.className = 'jogo';
     tela.replaceChildren(
-      el('header', { class: 'topo' }, partes.frase, el('button', { type: 'button', class: 'simples', 'aria-label': 'Nova partida', onclick: telaNova }, 'Nova')),
+      el('header', { class: 'topo' }, partes.frase, partes.microfone, botaoTema(), el('button', { type: 'button', class: 'simples', 'aria-label': 'Nova partida', onclick: telaNova }, 'Nova')),
       el('div', { class: 'papel' }, el('table', { style: `--casas:${linhas.length}`, class: `de-${jogadores.length}` },
         el('caption', { class: 'so-leitor' }, 'Cartela do General'),
         el('thead', {}, el('tr', {}, partes.rodada, cabeca)),
@@ -219,6 +250,8 @@
     partes.bom.hidden = fim;
     partes.desfazer.disabled = !partida.historico.length;
     partes.resultado.hidden = !fim;
+    partes.microfone.hidden = fim || !ouvir;
+    ajustarOuvido();
   };
 
   const marcar = (j, casa, pontos) => {
@@ -238,7 +271,8 @@
   const dizerOQueEBom = () => {
     const vez = P.vez(partida);
     P.abertas(partida, vez).forEach((c) => animar(partes.casas.get(`${vez}:${c.id}`), 'boa'));
-    P.falar(P.oQueEBom(partida), DEVAGAR);
+    P.falar(P.oQueEBom(partida), DEVAGAR, ajustarOuvido);
+    ajustarOuvido();
   };
 
   const desfazer = () => {
@@ -289,6 +323,7 @@
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') P.calar();
     else registro?.update().catch(() => {});
+    ajustarOuvido();
     ficarAceso();
   });
 

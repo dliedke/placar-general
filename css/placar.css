@@ -4,7 +4,7 @@
 @font-face { font-family: Barlow; font-weight: 800; font-display: swap; src: url(../fontes/barlow-800.woff2) format('woff2'); }
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --fundo: #ffcb2e;
   --sobre-fundo: #14225f;
   --papel: #ffffff;
@@ -19,20 +19,20 @@
   --destaque: #ffcb2e;
   --raio: 14px;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --fundo: #0d1336;
-    --sobre-fundo: #ffd65c;
-    --papel: #18204f;
-    --texto: #e9edff;
-    --suave: #a8b2e3;
-    --linha: #323d7d;
-    --caneta: #b4c4ff;
-    --risco: #ff8f8a;
-    --vez: #2b3263;
-    --forte: #ffcb2e;
-    --sobre-forte: #14225f;
-  }
+/* js/tema.js põe o data-tema: a escolha da pessoa ou, sem ela, o tema do aparelho. */
+:root[data-tema=escuro] {
+  color-scheme: dark;
+  --fundo: #0d1336;
+  --sobre-fundo: #ffd65c;
+  --papel: #18204f;
+  --texto: #e9edff;
+  --suave: #a8b2e3;
+  --linha: #323d7d;
+  --caneta: #b4c4ff;
+  --risco: #ff8f8a;
+  --vez: #2b3263;
+  --forte: #ffcb2e;
+  --sobre-forte: #14225f;
 }
 
 * { box-sizing: border-box; }
@@ -53,13 +53,22 @@ button { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-colo
 .principal { width: 100%; min-height: 58px; border: 0; background: var(--forte); color: var(--sobre-forte); font-size: 1.35rem; font-weight: 800; }
 .simples { border: 0; background: none; text-decoration: underline; text-underline-offset: 4px; }
 
+.tema { flex: none; display: grid; place-items: center; width: 52px; height: 48px; padding: 0; border: 0; background: none; }
+.tema span { position: relative; display: block; width: 48px; height: 28px; padding: 3px; border: 2px solid currentColor; border-radius: 14px; }
+/* No claro, a bolinha fica à esquerda e a lua espera à direita; no escuro, a bolinha anda e vira a lua. */
+.tema span::before { content: ''; display: block; width: 18px; height: 18px; border-radius: 50%; background: currentColor; }
+.tema span::after { content: ''; position: absolute; right: 5px; top: 5px; width: 14px; height: 14px; border-radius: 50%; box-shadow: inset -4px -2px 0 0 currentColor; }
+.tema[aria-checked=true] span::after { display: none; }
+.tema[aria-checked=true] span::before { translate: 20px 0; background: none; box-shadow: inset -6px -3px 0 1px currentColor; }
+
 .dado { flex: none; width: 1.65em; height: 1.65em; }
 .dado rect { fill: var(--forte); }
 .dado circle { fill: var(--sobre-forte); }
 
 /* ---------- Nova partida ---------- */
 .nova { max-width: 520px; margin: 0 auto; padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); }
-.marca { color: var(--sobre-fundo); margin-bottom: 20px; }
+.marca { position: relative; color: var(--sobre-fundo); margin-bottom: 20px; }
+.marca .tema { position: absolute; top: -10px; right: 0; }
 .marca h1 { font-size: clamp(2.4rem, 12vw, 3.4rem); font-weight: 800; line-height: .95; letter-spacing: -.02em; margin-top: 14px; }
 .marca .dados { display: flex; gap: 6px; font-size: 1.15rem; }
 .marca .dado:nth-child(2) { rotate: -8deg; }
@@ -79,15 +88,11 @@ legend { font-weight: 700; padding: 0; margin-bottom: 10px; }
 .opcao input:checked + span small { color: inherit; }
 .opcao input:focus-visible + span { outline: 3px solid var(--caneta); outline-offset: 2px; }
 .nomes { display: grid; gap: 8px; }
-input[type=text], input[type=number] {
+input[type=text] {
   width: 100%; min-height: 50px; padding: 0 14px; border: 2px solid var(--linha); border-radius: var(--raio);
   background: var(--papel); font-weight: 700; font-size: 1.15rem;
 }
 input::placeholder { color: var(--suave); font-weight: 500; opacity: 1; }
-summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
-summary::-webkit-details-marker { display: none; }
-.ajustes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.ajustes p { grid-column: 1 / -1; color: var(--suave); }
 .acoes { display: grid; gap: 6px; justify-items: center; }
 .cuidado { color: var(--risco); font-weight: 700; text-align: center; }
 
@@ -100,6 +105,11 @@ summary::-webkit-details-marker { display: none; }
 .frase { font-size: clamp(1.1rem, 5.3vw, 1.35rem); font-weight: 800; line-height: 1.1; text-wrap: balance; overflow-wrap: anywhere; }
 .frase { flex: 1; min-width: 0; }
 .topo .simples { flex: none; padding: 0 10px; }
+.microfone { flex: none; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: none; }
+.microfone svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.microfone rect { fill: currentColor; }
+.microfone[aria-pressed=true] { background: var(--sobre-fundo); color: var(--fundo); }
+.microfone[aria-pressed=true] .corte { display: none; }
 
 .papel { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; margin: 0 8px; border-radius: 18px; background: var(--papel); }
 table { width: 100%; height: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
@@ -148,6 +158,7 @@ tbody button:active { background: var(--linha); }
 .folha-topo { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .folha h2 { font-size: 1.55rem; font-weight: 800; line-height: 1.1; overflow-wrap: anywhere; }
 .folha-topo p { color: var(--suave); margin-top: 3px; }
+.recado { margin-bottom: 16px; }
 .fechar { flex: none; width: 48px; height: 48px; margin: -8px -8px 0 0; border: 0; background: none; font-size: 1.2rem; }
 .pontos { display: grid; gap: 8px; grid-template-columns: repeat(5, 1fr); }
 .pontos.fixa { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
@@ -177,6 +188,7 @@ tbody button:active { background: var(--linha); }
   .folha[open] { animation: subir .22s cubic-bezier(.2, .8, .3, 1); }
   .nova-marca { animation: carimbo .3s cubic-bezier(.2, 1.5, .4, 1); }
   .boa::before { animation: pulsar .5s ease-in-out 3; }
+  .tema span::before { transition: translate .18s ease-out; }
   .frase.mudou { animation: chegar .3s ease-out; }
 }
 @keyframes subir { from { translate: 0 40px; opacity: 0; } }

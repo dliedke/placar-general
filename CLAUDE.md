@@ -16,7 +16,7 @@ Placar para o General, jogado com dados de verdade, só para celular. HTML, CSS 
 
 ## Arquitetura
 
-Scripts clássicos, não módulos. Cada arquivo é uma função imediata que pendura o que exporta em `globalThis.Placar` (`P` no código). A ordem das tags `<script>` no `index.html` é a ordem de dependência: `regras` → `estado` → `voz` → `app`.
+Scripts clássicos, não módulos. Cada arquivo é uma função imediata que pendura o que exporta em `globalThis.Placar` (`P` no código). A ordem das tags `<script>` no `index.html` é a ordem de dependência: `regras` → `estado` → `voz` → `ouvido` → `app`. O `tema.js` vai no `<head>`, antes do CSS, para a tela não piscar na cor errada.
 
 - `regras.js` e `estado.js` não tocam no DOM, porque os testes os carregam no Node. Mantenha assim.
 - `app.js` monta a cartela uma vez por partida (`telaCartela`) e depois só atualiza o que mudou (`atualizar`).
@@ -27,15 +27,18 @@ Scripts clássicos, não módulos. Cada arquivo é uma função imediata que pen
 - **De 2 a 4 jogadores**, e só celular: nada pode passar da largura em uma tela de 360 px com 4 jogadores.
 - **Fácil de marcar**: um toque na casa e um no ponto. A folha só mostra valores possíveis (`P.opcoes`).
 - **Quem está ganhando aparece escrito, ao vivo, e não é falado.**
-- **A voz só fala em dois momentos**: no botão "O que é bom?" e no fim do jogo, para dizer quem ganhou e por quantos pontos. O botão chama a pessoa pelo nome e fala devagar (`DEVAGAR`) todas as casas em aberto, na ordem da cartela, começando do um.
+- **A voz só fala em dois momentos**: quando perguntam "O que é bom?", no botão ou em voz alta, e no fim do jogo, para dizer quem ganhou e por quantos pontos. O botão chama a pessoa pelo nome e fala devagar (`DEVAGAR`) todas as casas em aberto, na ordem da cartela, começando do um.
+- **Um toque em qualquer lugar da tela cala a voz.** No botão "O que é bom?", o toque que cala não fala de novo.
+- **Sem opção de mudar os pontos**: os valores são os da cartela.
 
 ## Cuidados
 
-- **Voz**: chame `P.falar` dentro de um toque, senão o celular não fala. Para calar, use `P.calar`, porque cancelar sem fala em andamento faz alguns Androids engolirem a próxima.
+- **Voz**: a primeira fala tem que sair de um toque, senão o celular não fala. A resposta ao microfone sai sem toque, e por isso ligar o microfone chama `P.soltarVoz`. Para calar, use `P.calar`, porque cancelar sem fala em andamento faz alguns Androids engolirem a próxima.
+- **Microfone** (`ouvido.js`): começa sempre desligado, e só `ajustarOuvido` decide quando ouvir. Ele fecha enquanto a voz fala. O navegador para de ouvir sozinho depois de um silêncio, então o `onend` religa, com limite para não entrar em laço.
 - **Versão antiga no celular**: o GitHub Pages manda guardar cada arquivo por 10 minutos. Por isso o `sw.js` busca com `reload` e `no-cache` e recarrega as páginas abertas ao trocar de versão. Não tire isso. Para testar mudança no `sw.js`, sirva com `cache-control: max-age=600`, senão o problema não aparece.
 - **Mesmo endereço do Letroca**: os dois ficam em `dliedke.github.io` e dividem `localStorage` e caches. Tudo aqui começa com `placar-general`, e a limpeza de cache só apaga esse prefixo.
 - **Partida salva** (`localStorage`, chave `placar-general:v1`): não quebre a de quem está jogando. Campo novo entra em `P.novaPartida` e em `P.completar`, que refaz cada campo e descarta o que não vale. Trocar o `id` de uma casa apaga as marcas dela.
-- **Pontos**: os valores fixos e o prêmio de boca são de cada partida. Use `P.valor(partida, casa)`, não `casa.pontos`.
+- **Pontos**: os valores fixos e o prêmio de boca são de cada partida, porque uma partida salva antiga pode ter valores trocados. Use `P.valor(partida, casa)`, não `casa.pontos`.
 - **Segurança**: nome de jogador é texto livre. Monte a tela com `el()`, que só insere texto, e nunca com `innerHTML`.
-- **Cores** ficam nas variáveis do `:root`, com o tema escuro logo abaixo. Mudou uma, confira nos dois temas.
+- **Cores** ficam nas variáveis do `:root`, com o tema escuro logo abaixo, em `data-tema`. `--fundo` se repete em `BARRA`, no `tema.js`. Mudou uma, confira nos dois temas.
 - **Animação**: respeite `prefers-reduced-motion`.

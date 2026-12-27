@@ -135,6 +135,11 @@ test('o que é bom segue quem está na vez e tira o que já foi usado', () => {
   assert.equal(P.oQueEBom(p), '');
 });
 
+test('o ouvido reconhece a pergunta e deixa passar a conversa da mesa', () => {
+  for (const t of ['O que é bom?', 'o que e bom', 'Beto, o que que é bom pra mim', 'o que é que é bom', 'o que ainda é bom', 'o que tá bom', 'Que é bom?']) assert.ok(P.perguntou(t), t);
+  for (const t of ['', 'acho que é bom', 'isso é bom', 'o que é bombeiro', 'o que é isso', 'ainda é bom: o um e o dois']) assert.ok(!P.perguntou(t), t);
+});
+
 test('são sempre de 2 a 4 jogadores', () => {
   assert.deepEqual(P.arrumarNomes(['Ana']), ['Ana', 'Jogador 2']);
   assert.equal(P.arrumarNomes(['a', 'b', 'c', 'd', 'e']).length, 4);
@@ -165,7 +170,7 @@ test('todo arquivo do index.html leva o ?v= da versão do sw.js, para o celular 
   const ler = (f) => require('node:fs').readFileSync(require('node:path').join(__dirname, '..', f), 'utf8');
   const versao = ler('sw.js').match(/const VERSAO = (\d+);/)[1];
   const arquivos = [...ler('index.html').matchAll(/(?:src|href)="([^"]+\.(?:js|css|webmanifest)[^"]*)"/g)].map((m) => m[1]);
-  assert.equal(arquivos.length, 6);
+  assert.equal(arquivos.length, 8);
   for (const a of arquivos) {
     assert.ok(a.endsWith(`?v=${versao}`), a);
     assert.ok(ler('sw.js').includes(`'${a.split('?')[0]}'`), `${a} falta na lista do modo offline`);
