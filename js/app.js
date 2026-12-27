@@ -107,6 +107,7 @@
   // ---------- Nova partida ----------
   const telaNova = () => {
     naCartela = false;
+    sairDaTelaCheia();
     P.calar();
     ajustarOuvido();
     const base = partida;
@@ -329,6 +330,8 @@
     const ouvirNome = () => { P.falar(`${campo.value.trim() || nome}, ainda é bom.`, DEVAGAR, ajustarOuvido); ajustarOuvido(); };
     const tentar = (fala) => el('button', { type: 'button', class: 'tentar', onclick: () => { campo.value = fala; ouvirNome(); } }, fala);
     const sugestao = P.sugerirFala(nome);
+    escrevendo = true;
+    sairDaTelaCheia();
     abrirFolha(`Como a voz fala ${nome}`, 'Saiu errado? Escreva do jeito que soa e ouça. Na tela, o nome continua igual.',
       el('form', { class: 'fala', onsubmit: (e) => {
         e.preventDefault();
@@ -357,13 +360,31 @@
 
   // Tela cheia durante o jogo. O navegador só deixa a partir de um toque, então entra no "Começar" ou no primeiro
   // toque na cartela. Quem sai fica fora até a próxima partida. O iPhone não tem isso, e na tela inicial não precisa.
+  // Em tela cheia, o teclado do Android cobre a página em vez de abrir espaço. Por isso o app sai dela onde tem o que
+  // escrever e volta depois. `saindo` separa essa saída da de quem não quer mais a tela cheia.
   let saiuDaTelaCheia = false;
+  let escrevendo = false;
+  let saindo = false;
   const celularNoNavegador = matchMedia('(display-mode: browser) and (pointer: coarse)');
   const telaCheia = () => {
-    if (!naCartela || saiuDaTelaCheia || document.fullscreenElement || !celularNoNavegador.matches || navigator.userActivation?.isActive === false) return;
+    if (!naCartela || escrevendo || saiuDaTelaCheia || document.fullscreenElement || !celularNoNavegador.matches || navigator.userActivation?.isActive === false) return;
     document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.catch(() => {});
   };
-  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.visibilityState === 'visible') saiuDaTelaCheia = true; });
+  const sairDaTelaCheia = () => {
+    if (!document.fullscreenElement || saindo) return;
+    saindo = true;
+    document.exitFullscreen().catch(() => { saindo = false; });
+  };
+  document.addEventListener('fullscreenchange', () => {
+    if (document.fullscreenElement) return;
+    if (saindo) { saindo = false; telaCheia(); } // só volta já se a folha fechou antes de a saída terminar
+    else if (document.visibilityState === 'visible') saiuDaTelaCheia = true;
+  });
+  folha.addEventListener('close', () => {
+    if (!escrevendo) return;
+    escrevendo = false;
+    telaCheia();
+  });
   document.addEventListener('click', telaCheia);
 
   // A tela não apaga no meio da partida, onde o navegador deixa. O sistema solta a trava ao trocar de aba.
