@@ -68,40 +68,89 @@
   let calou = false;
   document.addEventListener('pointerdown', () => { calou = P.calar(); ajustarOuvido(); }, true);
 
-  const ouvir = P.temOuvido ? P.criarOuvido({
-    entender: (trechos) => P.escutar(partida, trechos),
-    aoPerguntar: (pedido) => responder(pedido),
-    aoFalhar: (erro) => {
-      microfone = false;
-      ajustarOuvido();
-      abrirFolha('O microfone desligou', {
-        'not-allowed': 'O navegador não deixou usar o microfone. Libere nas permissões do site e ligue de novo.',
-        'service-not-allowed': 'Este navegador não deixa reconhecer a fala aqui. O botão "O que é bom?" continua funcionando.',
-        'audio-capture': 'Não achei o microfone, ou outro app está usando.',
-        network: 'Para ouvir as perguntas precisa de internet.',
-      }[erro] ?? 'O reconhecimento de fala não funcionou neste aparelho. O botão "O que é bom?" continua funcionando.');
-    },
-  }) : null;
+  // Dois jeitos de ouvir, e a pessoa escolhe: o do navegador, que apita em alguns celulares, e o que entende no aparelho.
+  const CHAVE_OUVIDO = 'placar-general:ouvido';
+  const entender = (trechos) => P.escutar(partida, trechos);
+  const aoPerguntar = (pedido) => responder(pedido);
+  const aoFalhar = (erro) => {
+    microfone = false;
+    ajustarOuvido();
+    abrirFolha(erro === 'download' ? 'O microfone não ligou' : 'O microfone desligou', {
+      'not-allowed': 'O navegador não deixou usar o microfone. Libere nas permissões do site e ligue de novo.',
+      'service-not-allowed': 'Este navegador não deixa reconhecer a fala aqui. O botão "O que é bom?" continua funcionando.',
+      'audio-capture': 'Não achei o microfone, ou outro app está usando.',
+      network: 'Para ouvir as perguntas pelo navegador precisa de internet.',
+      download: 'Não consegui baixar o que falta para entender a fala. Confira a internet e o espaço no celular e tente de novo.',
+    }[erro] ?? 'O reconhecimento de fala não funcionou neste aparelho. O botão "O que é bom?" continua funcionando.');
+  };
+  const ouvidos = {
+    ...(P.temOuvidoLocal && { local: P.criarOuvidoLocal({ partida: () => partida, entender, aoPerguntar, aoFalhar }) }),
+    ...(P.temOuvido && { navegador: P.criarOuvido({ entender, aoPerguntar, aoFalhar }) }),
+  };
+  const OUVIDOS = {
+    local: ['Sem apito', 'O próprio celular entende, sem internet. Baixa 38 MB na primeira vez.'],
+    navegador: ['Do navegador', 'Não baixa nada, mas alguns celulares apitam, e o som pode ir para a internet.'],
+  };
+  let ouvido = null;
+  try { ouvido = localStorage.getItem(CHAVE_OUVIDO); } catch { /* navegação privada */ }
+  if (!Object.hasOwn(ouvidos, ouvido ?? '')) ouvido = ouvidos.navegador ? 'navegador' : ouvidos.local ? 'local' : null;
+  let preparando = false;
 
-  // Só ouve com a cartela na tela, com jogo em andamento e com a voz calada, para não ouvir a si mesmo.
+  // Só ouve com a cartela na tela e com jogo em andamento. O do navegador também fecha enquanto a voz fala, para não ouvir
+  // a si mesmo. O outro fica aberto e se faz de surdo.
   const ajustarOuvido = () => {
-    if (!ouvir) return;
-    ouvir(microfone && naCartela && !P.acabou(partida) && !P.falando() && document.visibilityState === 'visible');
+    const ouvindo = microfone && naCartela && !P.acabou(partida) && document.visibilityState === 'visible';
+    ouvidos.navegador?.(ouvindo && ouvido === 'navegador' && !P.falando());
+    ouvidos.local?.(ouvindo && ouvido === 'local');
     partes?.microfone.setAttribute('aria-pressed', String(microfone));
+    partes?.microfone.setAttribute('aria-busy', String(preparando));
+  };
+
+  const folhaPreparando = () => {
+    abrirFolha('Preparando o microfone', 'Pode fechar e continuar o jogo: ele liga sozinho quando estiver pronto. Na primeira vez demora mais, porque baixa 38 MB.',
+      el('progress', { 'aria-label': 'Preparando o microfone' }),
+      el('div', { class: 'acoes' }, el('button', { type: 'button', class: 'simples', onclick: () => { ouvidos.local.soltar(); folha.close(); } }, 'Cancelar')));
+  };
+
+  // Chame dentro do toque: sem ele o celular não deixa a voz sair depois, nem abrir o som.
+  const ligarMicrofone = async () => {
+    P.soltarVoz();
+    if (ouvido === 'local') {
+      const pronto = ouvidos.local.pronto();
+      const preparo = ouvidos.local.preparar();
+      if (!pronto) {
+        preparando = true;
+        ajustarOuvido();
+        folhaPreparando();
+        let erro = null;
+        try { await preparo; } catch (e) { erro = e; }
+        preparando = false;
+        if (erro === 'cancelado') { ajustarOuvido(); return; }
+        if (erro) { aoFalhar(erro); return; }
+        if (folha.querySelector('progress')) folha.close();
+      }
+    } else ouvidos.local?.soltar(); // devolve a memória
+    microfone = true;
+    ajustarOuvido();
   };
 
   const tocarMicrofone = () => {
     if (microfone) { microfone = false; ajustarOuvido(); return; }
+    if (preparando) { folhaPreparando(); return; }
     const outro = partida.jogadores[(P.vez(partida) + 1) % partida.jogadores.length].nome;
-    abrirFolha('Perguntar em voz alta', 'Com o microfone ligado, é só perguntar que o placar responde.',
-      el('ul', { class: 'exemplos' }, ['O que é bom?', 'O que falta?', 'O três é bom?', `General é bom para ${outro}?`].map((x) => el('li', {}, x))),
-      el('p', { class: 'recado' }, 'Para entender a fala, o navegador pode mandar o som da mesa para o serviço de voz dele. O placar não grava nada. Alguns celulares apitam quando o microfone abre.'),
-      el('div', { class: 'acoes' }, el('button', { type: 'button', class: 'principal', onclick: () => {
-        folha.close();
-        microfone = true;
-        P.soltarVoz();
-        ajustarOuvido();
-      } }, 'Ligar o microfone')));
+    const opcoes = Object.keys(ouvidos);
+    const escolher = (id) => {
+      ouvido = id;
+      try { localStorage.setItem(CHAVE_OUVIDO, id); } catch { /* vale só até fechar */ }
+    };
+    abrirFolha('Perguntar em voz alta', 'É só perguntar que o placar responde. Ele não grava nada.',
+      el('ul', { class: 'exemplos' }, ['O que é bom?', 'O três é bom?', `General é bom para ${outro}?`].map((x) => el('li', {}, x))),
+      opcoes.length > 1
+        ? el('fieldset', {}, el('legend', {}, 'Qual microfone?'), el('div', { class: 'opcoes' }, opcoes.map((id) => el('label', { class: 'opcao' },
+          el('input', { type: 'radio', name: 'ouvido', value: id, checked: ouvido === id, onchange: () => escolher(id) }),
+          el('span', {}, el('b', {}, OUVIDOS[id][0]), el('small', {}, OUVIDOS[id][1]))))))
+        : el('p', { class: 'recado' }, OUVIDOS[ouvido][1]),
+      el('div', { class: 'acoes' }, el('button', { type: 'button', class: 'principal', onclick: () => { folha.close(); ligarMicrofone(); } }, 'Ligar o microfone')));
   };
 
   // ---------- Nova partida ----------
@@ -272,7 +321,7 @@
     partes.bom.hidden = fim;
     partes.desfazer.disabled = !partida.historico.length;
     partes.resultado.hidden = !fim;
-    partes.microfone.hidden = fim || !ouvir;
+    partes.microfone.hidden = fim || !ouvido;
     ajustarOuvido();
   };
 

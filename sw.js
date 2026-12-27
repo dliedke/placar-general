@@ -2,18 +2,22 @@
 // O GitHub Pages manda o navegador guardar tudo por 10 minutos. Por isso toda busca aqui confere com o
 // servidor ('reload' e 'no-cache'): sem isso, a versão velha continua aparecendo depois de publicar.
 // Ao publicar uma mudança, aumente VERSAO aqui e o ?v= dos arquivos no index.html: os testes conferem se batem.
-const VERSAO = 17;
+const VERSAO = 18;
 const CACHE = `placar-general-${VERSAO}`;
+// O reconhecedor do microfone sem apito vem de fora e não muda. Fica em um cache à parte, para não baixar de novo a cada
+// versão do placar. O mesmo endereço está no js/ouvido-local.js. O modelo, que é o arquivo grande, o próprio Vosk guarda.
+const VOSK = 'https://cdn.jsdelivr.net/npm/vosk-browser@0.0.8/dist/vosk.js';
+const CACHE_VOSK = 'placar-general-vosk-0.0.8';
 const ARQUIVOS = [
   './', 'index.html',
-  ...['manifest.webmanifest', 'css/placar.css', 'js/tema.js', 'js/regras.js', 'js/perguntas.js', 'js/estado.js', 'js/voz.js', 'js/ouvido.js', 'js/app.js'].map((a) => `${a}?v=${VERSAO}`),
+  ...['manifest.webmanifest', 'css/placar.css', 'js/tema.js', 'js/regras.js', 'js/perguntas.js', 'js/estado.js', 'js/voz.js', 'js/ouvido.js', 'js/vocabulario.js', 'js/ouvido-local.js', 'js/app.js'].map((a) => `${a}?v=${VERSAO}`),
   'fontes/barlow-500.woff2', 'fontes/barlow-700.woff2', 'fontes/barlow-800.woff2',
   'icones/icone.svg', 'icones/icone-192.png', 'icones/icone-512.png',
 ];
 
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARQUIVOS.map((a) => new Request(a, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
-  const velhas = (await caches.keys()).filter((k) => k.startsWith('placar-general-') && k !== CACHE);
+  const velhas = (await caches.keys()).filter((k) => k.startsWith('placar-general-') && k !== CACHE && k !== CACHE_VOSK);
   await Promise.all(velhas.map((k) => caches.delete(k)));
   await self.clients.claim();
   if (!velhas.length) return;
@@ -22,6 +26,17 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
   for (const c of await self.clients.matchAll({ type: 'window' })) c.navigate?.(c.url).catch(() => {});
 })()));
 self.addEventListener('fetch', (e) => {
+  if (e.request.url === VOSK) {
+    e.respondWith((async () => {
+      const cache = await caches.open(CACHE_VOSK);
+      const guardado = await cache.match(VOSK);
+      if (guardado) return guardado;
+      const r = await fetch(e.request);
+      if (r.ok) await cache.put(VOSK, r.clone()).catch(() => {});
+      return r;
+    })());
+    return;
+  }
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);

@@ -18,9 +18,9 @@ Placar para o General, jogado com dados de verdade, só para celular. HTML, CSS 
 
 ## Arquitetura
 
-Scripts clássicos, não módulos. Cada arquivo é uma função imediata que pendura o que exporta em `globalThis.Placar` (`P` no código). A ordem das tags `<script>` no `index.html` é a ordem de dependência: `regras` → `perguntas` → `estado` → `voz` → `ouvido` → `app`. O `tema.js` vai no `<head>`, antes do CSS, para a tela não piscar na cor errada.
+Scripts clássicos, não módulos. Cada arquivo é uma função imediata que pendura o que exporta em `globalThis.Placar` (`P` no código). A ordem das tags `<script>` no `index.html` é a ordem de dependência: `regras` → `perguntas` → `estado` → `voz` → `ouvido` → `vocabulario` → `ouvido-local` → `app`. O `tema.js` vai no `<head>`, antes do CSS, para a tela não piscar na cor errada.
 
-- `regras.js`, `perguntas.js` e `estado.js` não tocam no DOM, porque os testes os carregam no Node. Mantenha assim.
+- `regras.js`, `perguntas.js`, `estado.js` e `vocabulario.js` não tocam no DOM, porque os testes os carregam no Node. Mantenha assim.
 - `app.js` monta a cartela uma vez por partida (`telaCartela`) e depois só atualiza o que mudou (`atualizar`).
 
 ## Decisões do dono
@@ -34,15 +34,17 @@ Scripts clássicos, não módulos. Cada arquivo é uma função imediata que pen
 - **Um toque em qualquer lugar da tela cala a voz.** No botão "O que é bom?", o toque que cala não fala de novo.
 - **Tela cheia durante o jogo**, só no celular. O navegador exige um toque, então entra no "Começar" ou no primeiro toque na cartela (`telaCheia`), e não insiste com quem saiu. Onde tem campo de texto (tela inicial e `folhaFala`) o app sai dela, porque em tela cheia o teclado do Android cobre a página, e volta ao fechar.
 - **Dá para ensinar a voz a falar um nome** (toque no nome, no topo da cartela), porque a voz do aparelho erra alguns mesmo com acento. Fica em `partida.falas`. Todo nome falado passa por `P.falado`; na tela vai o nome escrito.
+- **Dois microfones, e a pessoa escolhe** na folha do microfone: "Sem apito" e "Do navegador". A escolha fica em `placar-general:ouvido`, e sem escolha vale o do navegador, que não baixa nada. Mantenha os dois.
 - **Limpar as vitórias de todos** fica na tela inicial, com confirmação. Se a partida já terminou, `contada` impede que a vitória dela volte na próxima.
 - **Sem opção de mudar os pontos**: os valores são os da cartela.
 
 ## Cuidados
 
 - **Voz**: a primeira fala tem que sair de um toque, senão o celular não fala. A resposta ao microfone sai sem toque, e por isso ligar o microfone chama `P.soltarVoz`. Para calar, use `P.calar`, porque cancelar sem fala em andamento faz alguns Androids engolirem a próxima.
-- **Microfone** (`ouvido.js`): começa sempre desligado, e só `ajustarOuvido` decide quando ouvir. Ele fecha enquanto a voz fala. O navegador para de ouvir sozinho depois de um silêncio, então o `onend` religa, com limite para não entrar em laço.
+- **Microfone** (`ouvido.js`, o do navegador): começa sempre desligado, e só `ajustarOuvido` decide quando ouvir, nos dois. Este fecha enquanto a voz fala. O navegador para de ouvir sozinho depois de um silêncio, então o `onend` religa, com limite para não entrar em laço.
 - **Entender as perguntas** (`perguntas.js`): `limpar` tira os acentos, então "é" e "e" ficam iguais. Jeito novo de perguntar entra em `LISTA`, `CASA` ou `JOGADAS`, sempre com frase nos testes, nos que devem responder e nos da conversa da mesa, que não devem. A mesa fala números o tempo todo: depois do verbo, número só vale com artigo ("falta o três", não "falta três").
-- **Teste do microfone sem apito** (`teste-voz/`): página à parte, que entende a fala com o Vosk no próprio aparelho, porque o reconhecimento do navegador apita no Android cada vez que abre e fecha. O placar não depende dela, e ela não entra em `ARQUIVOS`. A biblioteca e o modelo vêm de fora, só para o teste.
+- **Microfone sem apito** (`ouvido-local.js`): entende a fala no aparelho, com o Vosk. O do navegador apita no Android cada vez que abre e fecha. Este abre uma vez, fica aberto e recebe silêncio enquanto a voz fala: não feche nem reabra a cada resposta. A biblioteca e o modelo vêm de fora, só para quem escolhe, e não entram em `ARQUIVOS`. A biblioteca fica em um cache à parte (`CACHE_VOSK`, no `sw.js`), com o mesmo endereço nos dois arquivos, e o Vosk guarda o modelo no IndexedDB `/vosk`.
+- **Vocabulário do sem apito** (`vocabulario.js`): ele só ouve as palavras de `P.vocabulario`. Jeito novo de perguntar em `perguntas.js` entra também em `PERGUNTAS` ou `CASAS`. Não tire as palavras de conversa, senão a conversa da mesa vira pergunta. Nome que o modelo não conhece é `duvidoso`: com um só na mesa a resposta é sobre ele, com dois o app fica quieto.
 - **Eco da própria voz**: a resposta "Ana, o três é bom" também parece pergunta, e o microfone pode pegar o fim dela e entrar em laço. Por isso o `ouvido.js` ignora, por `ECO` milissegundos depois de reabrir, pedido só com casas da última resposta (`P.ehEco`). Um teste confere que toda resposta é eco ou não é pergunta.
 - **Versão antiga no celular**: o GitHub Pages manda guardar cada arquivo por 10 minutos. Por isso o `sw.js` busca com `reload` e `no-cache` e recarrega as páginas abertas ao trocar de versão. Não tire isso. Para testar mudança no `sw.js`, sirva com `cache-control: max-age=600`, senão o problema não aparece.
 - **Mesmo endereço do Letroca**: os dois ficam em `dliedke.github.io` e dividem `localStorage` e caches. Tudo aqui começa com `placar-general`, e a limpeza de cache só apaga esse prefixo.

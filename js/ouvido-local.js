@@ -1,0 +1,188 @@
+// O ouvido sem apito: entende as perguntas no próprio aparelho, com o Vosk. O reconhecimento do navegador abre e fecha o
+// microfone o tempo todo, e o Android apita a cada vez. Aqui ele abre uma vez e fica aberto.
+(() => {
+  const P = (globalThis.Placar ??= {});
+  const VOSK = 'https://cdn.jsdelivr.net/npm/vosk-browser@0.0.8/dist/vosk.js'; // o sw.js guarda este endereço: mude nos dois
+  const CONFERE = 'sha384-nqyY8clHf93uBYFkgkACShMTuvE3U57yXSJaf0Ws+XgzcoUe6OB/1BiOfHqKOWeg';
+  const MODELO = 'https://ccoreilly.github.io/vosk-browser/models/vosk-model-small-pt-0.3.tar.gz';
+  const TAXA = 16000;
+  const FOLGA = 400; // depois que a voz termina, ainda sobra um resto de som na sala
+  const ECO = 2000;
+  const MAX_ATRASO = 5; // segundos de som na fila; em celular lento, passar disso é responder tarde demais
+  const Contexto = globalThis.AudioContext ?? globalThis.webkitAudioContext;
+
+  P.temOuvidoLocal = Boolean(globalThis.WebAssembly && globalThis.indexedDB && Contexto && globalThis.navigator?.mediaDevices?.getUserMedia);
+
+  const erroDoMicrofone = (e) => (['NotAllowedError', 'SecurityError'].includes(e?.name) ? 'not-allowed' : 'audio-capture');
+  const pedirSom = () => navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  const soltarSom = (som) => som?.getTracks().forEach((t) => t.stop());
+
+  const carregarVosk = () => (globalThis.Vosk ? Promise.resolve() : new Promise((ok, erro) => {
+    const s = document.createElement('script');
+    Object.assign(s, { src: VOSK, integrity: CONFERE, crossOrigin: 'anonymous', onload: ok, onerror: () => { s.remove(); erro(new Error('vosk')); } });
+    document.head.append(s);
+  }));
+
+  // O Vosk guarda o modelo aberto no IndexedDB, no banco "/vosk". Daqui sai a lista de palavras que ele conhece.
+  // Sem ela o ouvido funciona do mesmo jeito, só entende menos nomes.
+  const lerConhecidas = () => new Promise((ok) => {
+    const pedido = indexedDB.open('/vosk');
+    pedido.onerror = () => ok(null);
+    pedido.onsuccess = () => {
+      const banco = pedido.result;
+      const terminar = (lista) => { banco.close(); ok(lista); };
+      try {
+        const arquivos = banco.transaction('FILE_DATA').objectStore('FILE_DATA');
+        const chaves = arquivos.getAllKeys();
+        chaves.onerror = () => terminar(null);
+        chaves.onsuccess = () => {
+          const chave = chaves.result.find((k) => String(k).endsWith('/Gr.fst'));
+          if (!chave) { terminar(null); return; }
+          const arquivo = arquivos.get(chave);
+          arquivo.onerror = () => terminar(null);
+          arquivo.onsuccess = () => terminar(arquivo.result?.contents ? P.lerPalavras(arquivo.result.contents) : null);
+        };
+      } catch { terminar(null); }
+    };
+  });
+
+  // Devolve uma função que liga (true) e desliga (false), como a de `P.criarOuvido`. Antes de ligar, chame `preparar` em um
+  // toque: ele baixa o que falta. `soltar` devolve a memória e também cancela o que estiver baixando.
+  P.criarOuvidoLocal = ({ partida, entender, aoPerguntar, aoFalhar }) => {
+    let modelo = null;
+    let conhecidas = null;
+    let contexto = null;
+    let preparando = null;
+    let cancelar = null;
+    let quer = false;
+    let abrindo = false;
+    let aberto = null;
+
+    const falhar = (erro) => { quer = false; fechar(); aoFalhar(erro); };
+    const nomesDe = (p) => JSON.stringify([p.jogadores.map((j) => j.nome), p.falas]);
+
+    const fechar = () => {
+      if (!aberto) return;
+      const { som, fonte, no, ouvinte } = aberto;
+      aberto = null;
+      no.onaudioprocess = null;
+      fonte.disconnect();
+      no.disconnect();
+      soltarSom(som);
+      ouvinte.remove();
+      contexto.suspend().catch(() => {});
+    };
+
+    const montar = (som) => {
+      let fonte;
+      try { fonte = contexto.createMediaStreamSource(som); } catch {
+        // O Firefox só aceita a taxa do próprio microfone.
+        contexto.close().catch(() => {});
+        contexto = new Contexto();
+        fonte = contexto.createMediaStreamSource(som);
+      }
+      const taxa = contexto.sampleRate;
+      const no = contexto.createScriptProcessor(taxa > 24000 ? 8192 : 4096, 1, 1);
+      const jogo = partida();
+      const vocabulario = P.vocabulario(jogo, conhecidas);
+      const ouvinte = new modelo.KaldiRecognizer(taxa, JSON.stringify(vocabulario.frases));
+      const este = { som, fonte, no, ouvinte, nomes: nomesDe(jogo) };
+      let naFila = 0;
+      let calouEm = -Infinity;
+      let respondido = null; // o último pedido, para não responder ao eco da própria voz
+
+      ouvinte.on('partialresult', () => { naFila--; });
+      // Só responde à frase terminada: no meio dela, um pedaço de conversa parece pergunta com mais frequência.
+      ouvinte.on('result', (m) => {
+        naFila--;
+        if (aberto !== este || P.falando()) return;
+        const texto = P.arrumarOuvido(m.result.text ?? '', vocabulario);
+        const pedido = texto && entender([[texto]]);
+        if (!pedido || (performance.now() - calouEm < ECO && P.ehEco(pedido, respondido))) return;
+        respondido = pedido;
+        aoPerguntar(pedido);
+      });
+      ouvinte.on('error', () => { naFila--; });
+      no.onaudioprocess = (e) => {
+        const dados = e.inputBuffer.getChannelData(0);
+        if (P.falando()) calouEm = performance.now();
+        if (naFila * dados.length > MAX_ATRASO * taxa) return;
+        naFila++;
+        // O microfone continua aberto enquanto a voz fala, mas o que entra vira silêncio, para não ouvir a si mesmo.
+        const surdo = performance.now() - calouEm < FOLGA;
+        ouvinte.acceptWaveformFloat(surdo ? new Float32Array(dados.length) : dados, taxa);
+      };
+      fonte.connect(no);
+      no.connect(contexto.destination); // sem isto o Chrome não chama o onaudioprocess; a saída fica muda
+      som.getAudioTracks()[0].onended = () => { if (aberto === este) falhar('audio-capture'); };
+      aberto = este;
+      contexto.resume().catch(() => {});
+    };
+
+    const abrir = async () => {
+      if (abrindo) return;
+      abrindo = true;
+      let som = null;
+      try {
+        som = await pedirSom();
+        if (quer && modelo) montar(som); else soltarSom(som);
+      } catch (e) {
+        soltarSom(som);
+        if (quer) falhar(erroDoMicrofone(e));
+      } finally { abrindo = false; }
+    };
+
+    const ouvir = (novo) => {
+      quer = novo && Boolean(modelo);
+      if (!quer) { fechar(); return; }
+      if (aberto && aberto.nomes !== nomesDe(partida())) fechar(); // mudou um nome ou o jeito de falar: outro vocabulário
+      if (!aberto) abrir();
+      else if (contexto.state !== 'running') contexto.resume().catch(() => {}); // o iPhone para o som ao atender uma ligação
+    };
+
+    // Falha com um dos erros de `aoFalhar`, ou com 'cancelado'.
+    ouvir.preparar = () => {
+      // Dentro do toque, senão o iPhone deixa o som parado.
+      contexto ??= new Contexto({ sampleRate: TAXA });
+      contexto.resume().catch(() => {});
+      if (modelo) return Promise.resolve();
+      return (preparando ??= (async () => {
+        let novo = null;
+        let cancelado = false;
+        const cancelamento = new Promise((_, erro) => { cancelar = () => { cancelado = true; erro('cancelado'); }; });
+        cancelamento.catch(() => {});
+        const ouCancelar = (promessa) => Promise.race([promessa, cancelamento]);
+        try {
+          // A permissão vem antes, para não baixar tudo à toa.
+          await ouCancelar(pedirSom().then(soltarSom, (e) => { throw erroDoMicrofone(e); }));
+          await ouCancelar(carregarVosk().catch(() => { throw 'download'; }));
+          novo = new globalThis.Vosk.Model(MODELO, -1);
+          await ouCancelar(new Promise((ok, erro) => {
+            novo.on('load', (m) => (m.result ? ok() : erro('download')));
+            novo.on('error', () => erro('download'));
+          }));
+          conhecidas ??= await ouCancelar(lerConhecidas());
+          modelo = novo;
+        } catch (e) {
+          novo?.terminate();
+          throw typeof e === 'string' ? e : 'download';
+        } finally {
+          if (!cancelado) { preparando = null; cancelar = null; }
+        }
+      })());
+    };
+
+    ouvir.pronto = () => Boolean(modelo);
+
+    ouvir.soltar = () => {
+      cancelar?.();
+      cancelar = null;
+      preparando = null;
+      quer = false;
+      fechar();
+      modelo?.terminate();
+      modelo = null;
+    };
+    return ouvir;
+  };
+})();

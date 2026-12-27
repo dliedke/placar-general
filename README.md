@@ -42,7 +42,17 @@ Sem dizer o nome de alguém, a resposta é sobre quem está na vez. Seguida, ful
 
 ### Sobre o microfone
 
-Ele começa desligado toda vez que o app abre e só ouve com a cartela na tela. Quem entende a fala é o navegador, que pode mandar o som para o serviço de voz dele e costuma precisar de internet. O placar não grava nada. Alguns celulares apitam cada vez que o microfone reabre, e em alguns navegadores, ou com o app na tela inicial do iPhone, pode não funcionar. O botão funciona sem o microfone.
+Ele começa desligado toda vez que o app abre e só ouve com a cartela na tela. O placar não grava nada, e o botão **O que é bom?** funciona sem ele. Ao ligar, você escolhe, e o app lembra a escolha:
+
+| | Sem apito | Do navegador |
+| --- | --- | --- |
+| Quem entende a fala | o próprio celular, e o som não sai dele | o navegador, que pode mandar o som para o serviço de voz dele |
+| Download | 38 MB, só na primeira vez | nenhum |
+| Internet | só para baixar | quase sempre precisa |
+| Apito | o microfone abre uma vez e fica aberto | alguns celulares apitam cada vez que ele reabre |
+| Nomes diferentes | se dois na mesa têm nomes que ele não conhece, pode não responder sobre eles | depende do navegador |
+
+Na primeira vez, o sem apito demora para ficar pronto. Dá para fechar a janela e continuar jogando: ele liga sozinho. Só aparece o que o aparelho aceita.
 
 ## Pontos
 
@@ -80,10 +90,14 @@ Testes: `node --test testes/*.test.js`
 | `js/tema.js` | claro ou escuro |
 | `js/voz.js` | a voz do aparelho |
 | `js/perguntas.js` | entender as perguntas em voz alta e montar as respostas |
-| `js/ouvido.js` | o microfone, que espera a pergunta |
+| `js/ouvido.js` | o microfone do navegador |
+| `js/ouvido-local.js` | o microfone sem apito, que entende a fala no aparelho |
+| `js/vocabulario.js` | as palavras e os nomes que o sem apito espera ouvir |
 | `js/app.js` | as telas |
 | `sw.js` | uso sem internet e troca de versão |
 
 O GitHub Pages publica o `main`. Ao mudar um arquivo do app, aumente `VERSAO` no `sw.js` e o `?v=` dos arquivos no `index.html`, senão o celular pode seguir com a versão antiga. Os testes conferem se os dois batem.
+
+O microfone sem apito usa o [Vosk](https://alphacephei.com/vosk/), pelo [vosk-browser](https://github.com/ccoreilly/vosk-browser), e o modelo pequeno de português, os dois com licença Apache 2.0. Eles não ficam no repositório: o celular baixa de fora quando alguém escolhe essa opção.
 
 A fonte é a Barlow Semi Condensed, com licença em `fontes/OFL.txt`.

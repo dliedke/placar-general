@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 require('../js/regras.js');
 require('../js/perguntas.js');
 require('../js/estado.js');
+require('../js/vocabulario.js');
 const P = globalThis.Placar;
 
 const nova = (nomes = ['Ana', 'Beto'], mais = {}) => P.novaPartida({ nomes, ...mais });
@@ -371,9 +372,65 @@ test('todo arquivo do index.html leva o ?v= da versão do sw.js, para o celular 
   const ler = (f) => require('node:fs').readFileSync(require('node:path').join(__dirname, '..', f), 'utf8');
   const versao = ler('sw.js').match(/const VERSAO = (\d+);/)[1];
   const arquivos = [...ler('index.html').matchAll(/(?:src|href)="([^"]+\.(?:js|css|webmanifest)[^"]*)"/g)].map((m) => m[1]);
-  assert.equal(arquivos.length, 9);
+  assert.equal(arquivos.length, 11);
   for (const a of arquivos) {
     assert.ok(a.endsWith(`?v=${versao}`), a);
     assert.ok(ler('sw.js').includes(`'${a.split('?')[0]}'`), `${a} falta na lista do modo offline`);
   }
+});
+
+test('o sw.js guarda o mesmo reconhecedor que o ouvido-local.js baixa', () => {
+  const vosk = (f) => require('node:fs').readFileSync(require('node:path').join(__dirname, '..', f), 'utf8').match(/const VOSK = '([^']+)'/)[1];
+  assert.equal(vosk('sw.js'), vosk('js/ouvido-local.js'));
+});
+
+// ---------- Microfone sem apito ----------
+// Uma tabela de palavras no formato do arquivo do modelo, com lixo antes e um começo falso no meio.
+const modeloCom = (palavras) => {
+  const texto = (t) => { const b = Buffer.from(t); const n = Buffer.alloc(4); n.writeInt32LE(b.length); return Buffer.concat([n, b]); };
+  const longo = (v) => { const b = Buffer.alloc(8); b.writeBigInt64LE(BigInt(v)); return b; };
+  const marca = Buffer.alloc(4);
+  marca.writeInt32LE(2125658996);
+  return new Uint8Array(Buffer.concat([Buffer.from([1, marca[0], 2, 3]), marca, texto('palavras'), longo(palavras.length), longo(palavras.length),
+    ...palavras.flatMap((p, i) => [texto(p), longo(i)])]));
+};
+const CONHECIDAS = P.lerPalavras(modeloCom(['<eps>', 'ana', 'anna', 'beto', 'taís', 'natália', 'elisa', 'angélica', 'igor', 'josé']));
+const ouvir = (nomes, texto) => {
+  const p = nova(nomes);
+  const arrumado = P.arrumarOuvido(texto, P.vocabulario(p, CONHECIDAS));
+  return arrumado && P.entender(p, arrumado);
+};
+
+test('lê as palavras do modelo e aguenta arquivo que não é o esperado', () => {
+  assert.deepEqual(CONHECIDAS.get('ana'), ['ana', 'anna']);
+  assert.equal(CONHECIDAS.has('eps'), false);
+  for (const ruim of [new Uint8Array(), new Uint8Array([1, 2, 3]), modeloCom(['ana']).slice(0, 40)]) assert.equal(P.lerPalavras(ruim), null);
+});
+
+test('entende o nome escrito de outro jeito, em dois pedaços ou com número', () => {
+  assert.deepEqual(ouvir(['Ana', 'Thaís'], 'o que falta pra taís'), { j: 1, casas: null });
+  assert.deepEqual(ouvir(['Ana', 'Nathália'], 'o três é bom pra natália'), { j: 1, casas: ['n3'] });
+  assert.deepEqual(ouvir(['Ana', 'Ygor'], 'o que falta pro igor'), { j: 1, casas: null });
+  assert.deepEqual(ouvir(['Ana', 'Elisangélica'], 'general é bom pra elisa angélica'), { j: 1, casas: ['general'] });
+  assert.deepEqual(ouvir(['Ana', 'Ana'], 'o que falta pra ana dois'), { j: 1, casas: null });
+  assert.deepEqual(ouvir(['Beto', 'Zé (tio)'], 'o que é bom'), { j: 0, casas: null });
+});
+
+test('nome que o modelo não conhece: responde se só pode ser um, e senão fica quieto', () => {
+  for (const x of ['pro', 'para o [unk]', 'pra tinha', 'pro ele']) {
+    assert.deepEqual(ouvir(['Ana', 'Xurupita'], `o que falta ${x}`), { j: 1, casas: null }, x);
+    assert.equal(ouvir(['Ana', 'Xurupita', 'Wellington'], `o que falta ${x}`), null, x);
+    assert.equal(ouvir(['Ana', 'Beto'], `o que falta ${x}`), null, x);
+  }
+  assert.deepEqual(ouvir(['Ana', 'Xurupita', 'Wellington'], 'o que falta pra ana'), { j: 0, casas: null });
+  assert.deepEqual(ouvir(['Ana', 'Xurupita'], 'o que é bom para mim'), { j: 0, casas: null });
+  assert.deepEqual(ouvir(['Ana', 'Beto'], 'o que dá para fazer'), { j: 0, casas: null });
+  assert.equal(ouvir(['Ana', 'Beto'], '[unk]'), null);
+});
+
+test('sem a lista de palavras do modelo, vale o nome como foi escrito', () => {
+  const p = nova(['Ana', 'Beto']);
+  const v = P.vocabulario(p, null);
+  assert.ok(v.frases.includes('o que falta pro beto') && v.frases.includes('[unk]'));
+  assert.deepEqual(P.entender(p, P.arrumarOuvido('o que falta pro beto', v)), { j: 1, casas: null });
 });

@@ -109,7 +109,8 @@ input::placeholder { color: var(--suave); font-weight: 500; opacity: 1; }
 .microfone svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
 .microfone rect { fill: currentColor; }
 .microfone[aria-pressed=true] { background: var(--sobre-fundo); color: var(--fundo); }
-.microfone[aria-pressed=true] .corte { display: none; }
+.microfone[aria-pressed=true] .corte, .microfone[aria-busy=true] .corte { display: none; }
+.microfone[aria-busy=true] { border: 3px dotted currentColor; }
 
 .papel { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; margin: 0 8px; border-radius: 18px; background: var(--papel); }
 table { width: 100%; height: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
@@ -167,7 +168,8 @@ tbody button:active { background: var(--linha); }
 .folha-topo p { color: var(--suave); margin-top: 3px; }
 .exemplos { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; }
 .exemplos li { padding: 7px 13px; border-radius: 99px; background: var(--vez); font-weight: 700; overflow-wrap: anywhere; }
-.recado { margin-bottom: 16px; }
+.recado, .folha fieldset { margin-bottom: 16px; }
+progress { display: block; width: 100%; height: 12px; margin-bottom: 10px; accent-color: var(--caneta); }
 .fala { display: grid; gap: 14px; }
 .linha-fala { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .linha-fala input { flex: 1; min-width: 0; }
@@ -201,9 +203,11 @@ tbody button:active { background: var(--linha); }
   .folha[open] { animation: subir .22s cubic-bezier(.2, .8, .3, 1); }
   .nova-marca { animation: carimbo .3s cubic-bezier(.2, 1.5, .4, 1); }
   .boa::before { animation: pulsar .5s ease-in-out 3; }
+  .microfone[aria-busy=true] svg { animation: esperar 1.2s ease-in-out infinite; }
   .tema span::before { transition: translate .18s ease-out; }
   .frase.mudou { animation: chegar .3s ease-out; }
 }
+@keyframes esperar { 50% { opacity: .35; } }
 @keyframes subir { from { translate: 0 40px; opacity: 0; } }
 @keyframes carimbo { from { scale: 1.7; opacity: 0; } }
 @keyframes chegar { from { translate: -10px 0; opacity: 0; } }

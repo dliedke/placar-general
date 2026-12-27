@@ -1,0 +1,117 @@
+// As palavras que o ouvido sem apito espera ouvir e os nomes dos jogadores no meio delas. Não toca no DOM, porque os testes carregam no Node.
+(() => {
+  const P = (globalThis.Placar ??= {});
+  const MARCA = 2125658996; // começo da tabela de palavras, no arquivo do modelo
+  const MAX_FORMAS = 3;
+  const POR_EXTENSO = ['zero', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove'];
+
+  // Com poucas palavras ele erra menos e gasta menos bateria. As de conversa existem para a conversa da mesa ter onde cair:
+  // sem elas, tudo o que se fala vira a pergunta mais parecida.
+  const PERGUNTAS = ['o que é bom', 'o que ainda é bom', 'o que falta', 'o que ainda falta', 'quais são bons', 'quais faltam', 'quais são as opções',
+    'o que eu posso fazer', 'o que eu posso marcar', 'o que dá para fazer', 'o que sobrou', 'o que ainda vale', 'falta o que'];
+  const CASAS = ['um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'general', 'quadra', 'fula', 'sequência', 'seguida', 'trinca', 'livre',
+    'sequência menor', 'sequência maior', 'quatro iguais'];
+  const CONVERSA = `agora vez sua seu minha meu jogar joga jogo jogou jogada vai vamos vou não sim é foi era está tá eu você ele ela a gente quem quando
+    onde como por que porque isso esse essa aqui aí ali lá de do da no na em com sem para mim muito mais menos bem mal novo logo anda hoje ontem amanhã
+    ponto pontos dado dados copo mesa ganhou perdeu quero quer tem tinha deu tirei tirou marca marcar passa pega dá olha nossa caramba só já ainda também
+    tudo nada vinte trinta quarenta cinquenta dez`.split(/\s+/);
+
+  // Como a palavra soa, por alto: "Nathália" e "natália", "Ygor" e "igor", "Wanda" e "vanda" ficam iguais.
+  const som = (palavra) => palavra.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/ph/g, 'f').replace(/([tr])h/g, '$1').replace(/^h|h$/g, '').replace(/y/g, 'i').replace(/^u(?=[aeio])|w/g, 'v').replace(/k/g, 'c').replace(/z$/, 's')
+    .replace(/([a-z])\1/g, '$1').replace(/[^a-z]/g, '');
+
+  // Lê as palavras que o modelo conhece, de dentro do arquivo Gr.fst. Devolve um mapa do som para as palavras, ou null.
+  P.lerPalavras = (bytes) => {
+    const dados = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const texto = new TextDecoder();
+    const marca = [MARCA & 255, (MARCA >> 8) & 255, (MARCA >> 16) & 255, (MARCA >> 24) & 255];
+    try {
+      for (let i = bytes.indexOf(marca[0]); i >= 0; i = bytes.indexOf(marca[0], i + 1)) {
+        if (marca.some((b, k) => bytes[i + k] !== b)) continue;
+        let onde = i + 4;
+        const pular = () => { const n = dados.getInt32(onde, true); onde += 4 + n; return bytes.subarray(onde - n, onde); };
+        pular(); // o nome da tabela
+        onde += 8;
+        const quantas = Number(dados.getBigInt64(onde, true));
+        onde += 8;
+        const mapa = new Map();
+        for (let n = 0; n < quantas; n++) {
+          const palavra = texto.decode(pular());
+          onde += 8;
+          const chave = som(palavra);
+          if (!chave || /[^\p{L}]/u.test(palavra)) continue;
+          if (mapa.has(chave)) mapa.get(chave).push(palavra);
+          else mapa.set(chave, [palavra]);
+        }
+        if (mapa.size) return mapa;
+      }
+    } catch { /* arquivo em outro formato: segue sem a lista */ }
+    return null;
+  };
+
+  // As palavras do modelo que soam como esta. Sem nenhuma, junta duas: "Elisangélica" vira "elis angélica".
+  const formasDaPalavra = (palavra, conhecidas) => {
+    if (/^\d+$/.test(palavra)) return [[...palavra].map((n) => POR_EXTENSO[n]).join(' ')];
+    const chave = som(palavra);
+    const iguais = conhecidas.get(chave);
+    if (iguais) return [...iguais].sort((a, b) => (b === palavra) - (a === palavra)).slice(0, MAX_FORMAS);
+    const pares = [];
+    for (let i = 2; i <= chave.length - 2; i++) {
+      // A vogal do meio pode valer para os dois lados: "elisa angélica".
+      for (const j of /[aeiou]/.test(chave[i - 1]) ? [i, i - 1] : [i]) {
+        const [a, b] = [conhecidas.get(chave.slice(0, i)), conhecidas.get(chave.slice(j))];
+        if (a && b) pares.push({ forma: `${a[0]} ${b[0]}`, menor: Math.min(i, chave.length - j) });
+      }
+    }
+    return pares.sort((a, b) => b.menor - a.menor).slice(0, MAX_FORMAS).map((x) => x.forma);
+  };
+
+  const palavrasDe = (nome) => nome.toLowerCase().replace(/[^\p{L}\d]+/gu, ' ').trim().split(' ').filter(Boolean);
+
+  const formasDoNome = (nome, conhecidas) => {
+    const palavras = palavrasDe(nome);
+    if (!palavras.length) return [];
+    if (!conhecidas) return [palavras.join(' ')];
+    return palavras.map((x) => formasDaPalavra(x, conhecidas))
+      .reduce((feitas, novas) => feitas.flatMap((a) => novas.map((b) => `${a} ${b}`.trim())).slice(0, MAX_FORMAS * 2), ['']);
+  };
+
+  // `frases` é o que ele espera ouvir. `nomes` liga cada forma ao nome de verdade. `duvidosos` são os nomes que o modelo não
+  // conhece inteiros: podem sair errados ou nem sair.
+  P.vocabulario = (partida, conhecidas) => {
+    const nomes = [];
+    const duvidosos = [];
+    const conhece = (texto) => palavrasDe(texto).every((x) => /^\d+$/.test(x) || conhecidas.has(som(x)));
+    for (const { nome } of partida.jogadores) {
+      const jeitos = [nome, P.falado(partida, nome)];
+      const formas = [...new Set(jeitos.flatMap((x) => formasDoNome(x, conhecidas)))];
+      nomes.push(...formas.map((forma) => ({ forma, nome })));
+      if (!formas.length || (conhecidas && !jeitos.some(conhece))) duvidosos.push(nome);
+    }
+    nomes.sort((a, b) => b.forma.length - a.forma.length);
+    const frases = [...new Set([
+      ...PERGUNTAS,
+      ...nomes.flatMap(({ forma }) => ['pro', 'pra', 'para o', 'para a'].flatMap((x) => [`${x} ${forma}`, `o que falta ${x} ${forma}`, `o que é bom ${x} ${forma}`, `é bom ${x} ${forma}`])),
+      ...CASAS.flatMap((c) => [`o ${c} é bom`, `a ${c} é boa`, `${c} é bom`, `${c} ainda dá`, `posso marcar o ${c}`, `falta o ${c}`, `é bom o ${c}`, `o ${c} tá livre`, `a ${c} já foi`]),
+      ...CONVERSA, '[unk]',
+    ])];
+    return { frases, nomes, duvidosos };
+  };
+
+  // Troca o que ele ouviu pelo nome de verdade. Um nome que o modelo não conhece some ou vira outra palavra: "pro", "pra tinha".
+  // Se só um da mesa é assim, é dele que se fala. Senão devolve null: melhor não responder do que responder sobre a pessoa errada.
+  P.arrumarOuvido = (ouvido, { nomes, duvidosos }) => {
+    let texto = ` ${ouvido} `;
+    for (const { forma, nome } of nomes) texto = texto.replaceAll(` ${forma} `, ` ${nome} `);
+    const certos = [...new Set(nomes.map((x) => x.nome))].map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') || '[]';
+    const alguem = new RegExp(` (?:pro|pra|para)(?: [oa])? (?:${certos}) `);
+    const outraCoisa = / (?:pra|para) (?:mim|ela|ele|nós|nos|gente|a gente|eu|que|fazer|marcar|usar|botar|colocar|riscar) /;
+    const perdido = / (pro|(?:pra|para)(?: [oa](?= ))?)(?:(?: \S+){0,3} $| \S+(?= ))/;
+    if (!alguem.test(texto) && !outraCoisa.test(texto) && perdido.test(texto)) {
+      if (duvidosos.length !== 1) return null;
+      texto = texto.replace(perdido, (_, antes) => ` ${antes} ${duvidosos[0]} `);
+    }
+    return texto.replace(/\[unk\]/g, ' ').replace(/ +/g, ' ').trim() || null;
+  };
+})();
