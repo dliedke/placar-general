@@ -203,6 +203,8 @@
     );
     atualizar();
     scrollTo(0, 0);
+    saiuDaTelaCheia = false;
+    telaCheia();
     ficarAceso();
   };
 
@@ -311,6 +313,17 @@
         } }, 'Jogar de novo'),
         el('button', { type: 'button', class: 'simples', onclick: () => folha.close() }, 'Ver a cartela')));
   };
+
+  // Tela cheia durante o jogo. O navegador só deixa a partir de um toque, então entra no "Começar" ou no primeiro
+  // toque na cartela. Quem sai fica fora até a próxima partida. O iPhone não tem isso, e na tela inicial não precisa.
+  let saiuDaTelaCheia = false;
+  const celularNoNavegador = matchMedia('(display-mode: browser) and (pointer: coarse)');
+  const telaCheia = () => {
+    if (!naCartela || saiuDaTelaCheia || document.fullscreenElement || !celularNoNavegador.matches || navigator.userActivation?.isActive === false) return;
+    document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.catch(() => {});
+  };
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.visibilityState === 'visible') saiuDaTelaCheia = true; });
+  document.addEventListener('click', telaCheia);
 
   // A tela não apaga no meio da partida, onde o navegador deixa. O sistema solta a trava ao trocar de aba.
   let trava = null;

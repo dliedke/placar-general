@@ -29,6 +29,7 @@ Scripts clássicos, não módulos. Cada arquivo é uma função imediata que pen
 - **Quem está ganhando aparece escrito, ao vivo, e não é falado.**
 - **A voz só fala em dois momentos**: quando perguntam "O que é bom?", no botão ou em voz alta, e no fim do jogo, para dizer quem ganhou, por quantos pontos e o total de cada um (`P.falaFinal`). O botão chama a pessoa pelo nome e fala devagar (`DEVAGAR`) todas as casas em aberto, na ordem da cartela, começando do um.
 - **Um toque em qualquer lugar da tela cala a voz.** No botão "O que é bom?", o toque que cala não fala de novo.
+- **Tela cheia durante o jogo**, só no celular. O navegador exige um toque, então entra no "Começar" ou no primeiro toque na cartela (`telaCheia`), e não insiste com quem saiu.
 - **Sem opção de mudar os pontos**: os valores são os da cartela.
 
 ## Cuidados
