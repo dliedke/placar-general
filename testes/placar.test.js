@@ -23,8 +23,8 @@ test('casa de número só aceita múltiplos da face', () => {
 });
 
 test('jogada de boca paga a mais e some quando o prêmio é zero', () => {
-  assert.deepEqual(pontosDe(nova(), 'full'), [20, 25]);
-  assert.deepEqual(pontosDe(nova(['Ana'], { boca: 0 }), 'full'), [20]);
+  assert.deepEqual(pontosDe(nova(), 'fula'), [20, 25]);
+  assert.deepEqual(pontosDe(nova(['Ana'], { boca: 0 }), 'fula'), [20]);
   assert.deepEqual(pontosDe(nova(['Ana'], { cartela: 'completa' }), 'general'), [50]);
   assert.deepEqual(pontosDe(nova(['Ana'], { pontos: { general: 100 }, boca: 10 }), 'general'), [100, 110]);
 });
@@ -39,7 +39,7 @@ test('a soma conta as casas marcadas e riscar vale zero', () => {
   const p = nova();
   P.marcar(p, 0, 'n6', 18);
   P.marcar(p, 0, 'general', 55);
-  P.marcar(p, 0, 'full', 0);
+  P.marcar(p, 0, 'fula', 0);
   assert.equal(P.total(p.jogadores[0]), 73);
   assert.equal(P.marcadas(p.jogadores[0]), 3);
 });
@@ -80,11 +80,11 @@ test('no fim ninguém tem a vez, e empate divide o primeiro lugar', () => {
 });
 
 test('a revanche soma a vitória, mantém as regras e passa o começo adiante', () => {
-  const p = nova(['Ana', 'Beto'], { pontos: { full: 22 }, boca: 7 });
+  const p = nova(['Ana', 'Beto'], { pontos: { fula: 22 }, boca: 7 });
   encher(p, 0, 50); encher(p, 1, 0);
   const r = P.revanche(p);
   assert.deepEqual(r.jogadores.map((j) => j.vitorias), [1, 0]);
-  assert.equal(r.pontos.full, 22);
+  assert.equal(r.pontos.fula, 22);
   assert.equal(r.boca, 7);
   assert.equal(P.vez(r), 1);
 });
@@ -118,26 +118,26 @@ test('no fim a frase diz quem venceu', () => {
 
 test('a dica traz as casas abertas que mais valem, e muda quando elas são usadas', () => {
   const p = nova();
-  assert.equal(P.dica(p, 0), 'Ainda é bom: General, Quadra e Seguida');
+  assert.equal(P.dica(p, 0), 'Ainda é bom: General, Quadra e Sequência');
   P.marcar(p, 0, 'general', 0);
-  P.marcar(p, 0, 'seguida', 30);
-  assert.equal(P.dica(p, 0), 'Ainda é bom: Quadra, Full e Seis');
-  assert.equal(P.dica(p, 1), 'Ainda é bom: General, Quadra e Seguida');
-  P.casas(p).filter((c) => !['full', 'n2'].includes(c.id)).forEach((c) => P.marcar(p, 0, c.id, 0));
-  assert.equal(P.dica(p, 0), 'Só faltam: Full e Dois');
-  P.marcar(p, 0, 'full', 0);
+  P.marcar(p, 0, 'sequencia', 30);
+  assert.equal(P.dica(p, 0), 'Ainda é bom: Quadra, Fula e Seis');
+  assert.equal(P.dica(p, 1), 'Ainda é bom: General, Quadra e Sequência');
+  P.casas(p).filter((c) => !['fula', 'n2'].includes(c.id)).forEach((c) => P.marcar(p, 0, c.id, 0));
+  assert.equal(P.dica(p, 0), 'Só faltam: Fula e Dois');
+  P.marcar(p, 0, 'fula', 0);
   assert.equal(P.dica(p, 0), 'Só falta: Dois');
 });
 
 test('a voz diz quem ganha, de quem é a vez e o que ainda é bom', () => {
   const p = nova();
-  assert.equal(P.fala(p), 'Vez de Ana. Ainda é bom: General, Quadra e Seguida.');
-  P.marcar(p, 0, 'full', 25);
+  assert.equal(P.fala(p), 'Vez de Ana. Ainda é bom: General, Quadra e Sequência.');
+  P.marcar(p, 0, 'fula', 25);
   P.marcar(p, 1, 'general', 0);
   P.marcar(p, 0, 'general', 0);
   P.marcar(p, 1, 'quadra', 0);
   P.marcar(p, 0, 'quadra', 0);
-  assert.equal(P.fala(p), 'Ana está ganhando por 25 pontos. Vez de Beto. Ainda é bom: Seguida, Full e os seis.');
+  assert.equal(P.fala(p), 'Ana está ganhando por 25 pontos. Vez de Beto. Ainda é bom: Sequência, Fula e os seis.');
   encher(p, 0, 50); encher(p, 1, 0);
   assert.equal(P.fala(p), 'Ana venceu por 50 pontos!');
 });
@@ -154,16 +154,16 @@ test('nomes vazios e repetidos são arrumados', () => {
 test('a partida guardada volta igual', () => {
   const p = nova(['Ana', 'Ana', 'Um nome comprido', 'Um nome comprido'], { cartela: 'completa', inicio: 1 });
   P.marcar(p, 0, 'trinca', 17);
-  P.marcar(p, 1, 'full', 0);
+  P.marcar(p, 1, 'fula', 0);
   P.marcar(p, 0, 'trinca', null);
   assert.deepEqual(P.completar(JSON.parse(JSON.stringify(p))), p);
 });
 
 test('dado estragado não derruba o placar', () => {
   for (const ruim of [null, 3, {}, { cartela: 'toString', jogadores: [{}] }, { cartela: 'classica', jogadores: [] }]) assert.equal(P.completar(ruim), null);
-  const p = P.completar({ cartela: 'classica', boca: 'x', pontos: { full: -4 }, inicio: 99, historico: [{ j: 9 }, null], jogadores: [null, { nome: 'Beto', marcas: { n1: 7, n2: 4, full: '<b>' } }] });
+  const p = P.completar({ cartela: 'classica', boca: 'x', pontos: { fula: -4 }, inicio: 99, historico: [{ j: 9 }, null], jogadores: [null, { nome: 'Beto', marcas: { n1: 7, n2: 4, fula: '<b>' } }] });
   assert.equal(p.boca, 5);
-  assert.equal(p.pontos.full, 1);
+  assert.equal(p.pontos.fula, 1);
   assert.deepEqual(p.historico, []);
   assert.deepEqual(p.jogadores[1].marcas, { n2: 4 });
 });

@@ -123,7 +123,8 @@ tbody th, tbody td { border-bottom: 1px solid var(--linha); padding: 0; height: 
 tbody tr:last-child > * { border-bottom: 0; }
 tbody th { text-align: left; font-weight: 700; padding-left: 10px; }
 .casa { display: flex; align-items: center; gap: 8px; line-height: 1.05; }
-.casa small { display: inline-block; margin-left: 5px; font-size: .9rem; font-weight: 500; color: var(--suave); }
+.casa > span { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 5px; }
+.casa small { font-size: .9rem; font-weight: 500; color: var(--suave); }
 .casa .dado { font-size: .95rem; }
 tbody td { border-left: 1px solid var(--linha); }
 tbody td.na-vez { background: var(--vez); }

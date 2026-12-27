@@ -3,7 +3,7 @@
   const P = (globalThis.Placar ??= {});
 
   // `fala` é o nome para a voz dizer, quando o da cartela não soa bem falado.
-  const numeros = [['Ás', 'os ases'], ['Dois', 'os dois'], ['Três', 'os três'], ['Quatro', 'os quatros'], ['Cinco', 'os cincos'], ['Seis', 'os seis']]
+  const numeros = [['Um', 'os uns'], ['Dois', 'os dois'], ['Três', 'os três'], ['Quatro', 'os quatros'], ['Cinco', 'os cincos'], ['Seis', 'os seis']]
     .map(([nome, fala], i) => ({ id: `n${i + 1}`, nome, fala, tipo: 'numero', face: i + 1, ajuda: `Quantos dados deram ${i + 1}?` }));
   const fixa = (id, nome, pontos, ajuda, fala) => ({ id, nome, fala, tipo: 'fixa', pontos, ajuda });
   const soma = (id, nome, ajuda) => ({ id, nome, tipo: 'soma', ajuda });
@@ -16,8 +16,8 @@
       boca: 5,
       casas: [
         ...numeros,
-        fixa('full', 'Full', 20, 'Uma trinca e um par'),
-        fixa('seguida', 'Seguida', 30, 'Cinco dados em sequência'),
+        fixa('fula', 'Fula', 20, 'Uma trinca e um par'),
+        fixa('sequencia', 'Sequência', 30, 'Cinco dados em sequência'),
         fixa('quadra', 'Quadra', 40, 'Quatro dados iguais'),
         fixa('general', 'General', 50, 'Cinco dados iguais'),
       ],
@@ -30,9 +30,9 @@
         ...numeros,
         soma('trinca', 'Trinca', 'Três iguais: some os cinco dados'),
         soma('quadra', 'Quadra', 'Quatro iguais: some os cinco dados'),
-        fixa('full', 'Full', 25, 'Uma trinca e um par'),
-        fixa('menor', 'Seg. menor', 30, 'Quatro dados em sequência', 'seguida menor'),
-        fixa('maior', 'Seg. maior', 40, 'Cinco dados em sequência', 'seguida maior'),
+        fixa('fula', 'Fula', 25, 'Uma trinca e um par'),
+        fixa('menor', 'Seq. menor', 30, 'Quatro dados em sequência', 'sequência menor'),
+        fixa('maior', 'Seq. maior', 40, 'Cinco dados em sequência', 'sequência maior'),
         fixa('general', 'General', 50, 'Cinco dados iguais'),
         soma('livre', 'Livre', 'Qualquer jogada: some os cinco dados'),
       ],

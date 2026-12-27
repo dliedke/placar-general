@@ -21,11 +21,11 @@ As regras do General mudam de um lugar para outro. Por isso há duas cartelas, e
 
 | Casa | Clássica | Completa |
 | --- | --- | --- |
-| Ás a Seis | soma dos dados daquele número | soma dos dados daquele número |
+| Um a Seis | soma dos dados daquele número | soma dos dados daquele número |
 | Trinca | não tem | soma dos cinco dados |
 | Quadra | 40 | soma dos cinco dados |
-| Full | 20 | 25 |
-| Seguida | 30 | 30 a menor, 40 a maior |
+| Fula | 20 | 25 |
+| Sequência | 30 | 30 a menor, 40 a maior |
 | General | 50 | 50 |
 | Livre | não tem | soma dos cinco dados |
 | Prêmio de boca | 5 | não tem |
