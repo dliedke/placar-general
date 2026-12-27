@@ -15,8 +15,9 @@
   P.temOuvidoLocal = Boolean(globalThis.WebAssembly && globalThis.indexedDB && Contexto && globalThis.navigator?.mediaDevices?.getUserMedia);
 
   // Entender o silêncio custa tanto quanto entender a fala, e em celular lento o som se acumula até faltar pedaço da pergunta.
-  // O porteiro só deixa passar a fala, com um pouco do som de antes e do silêncio de depois. Recebe um bloco de som, ou null
-  // para o app se fazer de surdo, e devolve os blocos que valem.
+  // O porteiro só deixa passar a fala, com um pouco do som de antes e do silêncio de depois. Ele só vale enquanto houver
+  // atraso, porque também pode barrar voz baixa. Recebe um bloco de som, ou null para o app se fazer de surdo, e devolve os
+  // blocos que valem.
   P.criarPorteiro = (taxa) => {
     let piso = null; // o barulho da sala
     let resta = 0;
@@ -26,8 +27,8 @@
       if (dados) {
         const parte = Math.floor(tamanho / 4);
         const forcas = [0, 1, 2, 3].map((n) => Math.sqrt(dados.subarray(n * parte, (n + 1) * parte).reduce((s, x) => s + x * x, 0) / parte));
-        piso = Math.max(0.0005, Math.min((piso ?? Infinity) * 1.05, ...forcas));
-        fala = Math.max(...forcas) > Math.max(0.002, piso * 1.8);
+        piso = Math.max(0.0002, Math.min((piso ?? Infinity) * 1.05, ...forcas));
+        fala = Math.max(...forcas) > Math.max(0.0006, piso * 1.8);
       }
       const bloco = dados ? dados.slice() : new Float32Array(tamanho); // o navegador reaproveita o original
       if (fala) resta = SILENCIO;
@@ -115,6 +116,7 @@
       const este = { som, fonte, no, ouvinte, nomes: nomesDe(jogo) };
       const porteiro = P.criarPorteiro(taxa);
       let naFila = 0;
+      let lento = false; // com atraso na fila: só passa o que o porteiro deixar
       let atrasado = false;
       let calouEm = -Infinity;
       let respondido = null; // o último pedido, para não responder ao eco da própria voz
@@ -126,6 +128,7 @@
         if (aberto !== este || P.falando()) return;
         const texto = P.arrumarOuvido(m.result.text ?? '', vocabulario);
         const pedido = texto && entender([[texto]]);
+        if (texto) P.espiar?.({ texto, pedido });
         if (!pedido || (performance.now() - calouEm < ECO && P.ehEco(pedido, respondido))) return;
         respondido = pedido;
         aoPerguntar(pedido);
@@ -136,12 +139,14 @@
         if (P.falando()) calouEm = performance.now();
         // O microfone continua aberto enquanto a voz fala, mas o que entra vira silêncio, para não ouvir a si mesmo.
         const surdo = performance.now() - calouEm < FOLGA;
-        const blocos = porteiro(surdo ? null : dados, dados.length);
+        const falas = porteiro(surdo ? null : dados, dados.length);
         // Atrasou demais: perde um trecho só e espera a fila andar. Perder um bloco aqui e outro ali estraga todas as frases.
         const atraso = (naFila * dados.length) / taxa;
+        lento = atraso > (lento ? 0.5 : 1.5);
+        P.espiar?.({ dados, atraso, surdo });
         atrasado = atraso > (atrasado ? 1 : MAX_ATRASO);
         if (atrasado) return;
-        for (const bloco of blocos) { naFila++; ouvinte.acceptWaveformFloat(bloco, taxa); }
+        for (const bloco of lento ? falas : [surdo ? new Float32Array(dados.length) : dados]) { naFila++; ouvinte.acceptWaveformFloat(bloco, taxa); }
       };
       fonte.connect(no);
       no.connect(contexto.destination); // sem isto o Chrome não chama o onaudioprocess; a saída fica muda

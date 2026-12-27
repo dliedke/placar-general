@@ -36,7 +36,9 @@
       // virar "general é bom pro Beto". Não dá para confiar no `isFinal`: no Android ele vem ligado em cada pedaço.
       r.onresult = (e) => {
         if (!quer || fechando) return;
-        const novo = entender([...e.results].slice(ignorar).map((t) => [...t].map((a) => a.transcript)));
+        const trechos = [...e.results].slice(ignorar).map((t) => [...t].map((a) => a.transcript));
+        const novo = entender(trechos);
+        P.espiar?.({ texto: trechos.map((t) => t[0]).join(' '), pedido: novo });
         if (novo && Date.now() - voltou < ECO && P.ehEco(novo, respondido)) {
           ignorar = e.results.length;
           pedido = null;

@@ -100,6 +100,21 @@
   if (!Object.hasOwn(ouvidos, ouvido ?? '')) ouvido = ouvidos.navegador ? 'navegador' : ouvidos.local ? 'local' : null;
   let preparando = false;
 
+  // Para descobrir por que um celular não entende: abrindo o app com ?ouvi, o pé da tela mostra o que o microfone escuta.
+  if (new URLSearchParams(location.search).has('ouvi')) {
+    const painel = document.body.appendChild(el('pre', { class: 'espia' }, 'Ligue o microfone'));
+    const frases = [];
+    let pico = 0;
+    let atraso = 0;
+    let surdo = false;
+    P.espiar = (e) => {
+      if (e.dados) { pico = e.dados.reduce((m, x) => Math.max(m, Math.abs(x)), pico * 0.9); ({ atraso, surdo } = e); }
+      if (e.texto) { frases.push(`${e.pedido ? '✓' : '✗'} ${e.texto}`); frases.splice(0, frases.length - 4); }
+      const som = ouvido === 'local' ? `, som ${(pico * 100).toFixed(1)}, atraso ${atraso.toFixed(1)} s${surdo ? ', falando' : ''}` : '';
+      painel.textContent = [`${OUVIDOS[ouvido][0]}${som}`, ...frases].join('\n');
+    };
+  }
+
   // Só ouve com a cartela na tela e com jogo em andamento. O do navegador também fecha enquanto a voz fala, para não ouvir
   // a si mesmo. O outro fica aberto e se faz de surdo.
   const ajustarOuvido = () => {

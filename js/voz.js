@@ -6,6 +6,20 @@
 
   P.falando = () => Boolean(atual);
 
+  // Alguns navegadores não avisam que a fala acabou, e o microfone ficaria surdo até alguém tocar na tela. Aqui a fala também
+  // acaba quando o navegador não está mais falando, ou quando passa muito do tempo que o texto leva.
+  const vigiar = (fala, terminar) => {
+    const limite = Date.now() + 4000 + (fala.text.length * 150) / fala.rate;
+    let quieto = 0;
+    const relogio = setInterval(() => {
+      if (atual !== fala) { clearInterval(relogio); return; }
+      quieto = speechSynthesis.speaking || speechSynthesis.pending ? 0 : quieto + 1;
+      if (quieto < 4 && Date.now() < limite) return;
+      clearInterval(relogio);
+      terminar();
+    }, 500);
+  };
+
   // Devolve se cortou uma fala. Cancelar sem ter o que cancelar faz alguns Androids engolirem a fala seguinte.
   P.calar = () => {
     if (!tem) return false;
@@ -29,8 +43,16 @@
       if (voz) Object.assign(fala, { voice: voz, lang: voz.lang });
       P.calar();
       atual = fala;
-      fala.onend = fala.onerror = () => { if (atual === fala) atual = null; aoTerminar?.(); };
+      let acabou = false;
+      const terminar = () => {
+        if (acabou) return;
+        acabou = true;
+        if (atual === fala) atual = null;
+        aoTerminar?.();
+      };
+      fala.onend = fala.onerror = terminar;
       speechSynthesis.speak(fala);
+      vigiar(fala, terminar);
     } catch { atual = null; }
   };
 

@@ -9,7 +9,8 @@
   // sem elas, tudo o que se fala vira a pergunta mais parecida.
   const PERGUNTAS = ['o que é bom', 'o que ainda é bom', 'o que falta', 'o que ainda falta', 'quais são bons', 'quais faltam', 'quais são as opções',
     'o que eu posso fazer', 'o que eu posso marcar', 'o que dá para fazer', 'o que sobrou', 'o que ainda vale', 'falta o que',
-    'quem tá ganhando', 'quem está ganhando', 'quem tá na frente', 'quem está na frente', 'quem está vencendo', 'como tá o jogo', 'como está o jogo', 'qual é o placar'];
+    'quem tá ganhando', 'quem está ganhando', 'quem tá na frente', 'quem está na frente', 'quem está vencendo', 'como tá o jogo', 'como está o jogo', 'qual é o placar',
+    'o que tá bom', 'o que que é bom', 'que que é bom', 'o que é bom agora', 'o que é bom para mim', 'o que é bom pra mim', 'o que falta para mim', 'o que falta pra mim'];
   const CASAS = ['um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'general', 'quadra', 'fula', 'sequência', 'seguida', 'trinca', 'livre',
     'sequência menor', 'sequência maior', 'quatro iguais'];
   const CONVERSA = `agora vez sua seu minha meu jogar joga jogo jogou jogada vai vamos vou não sim é foi era está tá eu você ele ela a gente quem quando
@@ -118,7 +119,8 @@
       if (frase && (i === 0 || /^(?:você|quem|qual|como|quando|me) /.test(frase))) return frase;
     }
     // "falta três" continua de fora: a mesa fala isso contando ponto.
-    return ouvido.replace(/^é bom (?=(?:um|dois|três|quatro|cinco|seis)$)/, 'é bom o ').replace(/^por que (?=(?:ainda )?(?:é bom|falta|sobrou)$)/, 'o que ');
+    return ouvido.replace(/ para a mim$/, ' para mim').replace(/^(o que|que|por que)( ainda)?(?: dá)?(?: é)? bom$/, (tudo, _, ainda = '') => (tudo === 'que bom' ? tudo : `o que${ainda} é bom`))
+      .replace(/^ainda é bom$/, 'o que ainda é bom').replace(/^é bom (?=(?:um|dois|três|quatro|cinco|seis)$)/, 'é bom o ').replace(/^por que (?=(?:ainda )?(?:falta|sobrou)$)/, 'o que ');
   };
 
   // Troca o que ele ouviu pelo nome de verdade. Um nome que o modelo não conhece some ou vira outra palavra: "pro", "pra tinha".

@@ -232,3 +232,6 @@ progress { display: block; width: 100%; height: 12px; margin-bottom: 10px; accen
 @keyframes carimbo { from { scale: 1.7; opacity: 0; } }
 @keyframes chegar { from { translate: -10px 0; opacity: 0; } }
 @keyframes pulsar { 50% { scale: 2.1; border-color: var(--caneta); background: var(--caneta); } }
+
+/* O que o microfone escuta, só com ?ouvi no endereço. */
+.espia { position: fixed; inset: auto 0 0; z-index: 2; margin: 0; padding: 8px 12px; background: #000; color: #fff; font: 14px/1.4 monospace; white-space: pre-wrap; pointer-events: none; }

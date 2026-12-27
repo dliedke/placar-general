@@ -544,6 +544,8 @@ test('o microfone sem apito completa a palavra curta que engoliu, sem responder 
     ['dados estão viciados', 'viciados'], ['você um robô', 'identidade'], ['quem é mais bonita', 'bonito']]) assert.equal(tema(t), id, t);
   assert.deepEqual(ouvir(['Ana', 'Beto'], 'é bom três'), { j: 0, casas: ['n3'] });
   assert.deepEqual(ouvir(['Ana', 'Beto'], 'por que é bom'), { j: 0, casas: null });
+  for (const t of ['o que bom', 'que é bom', 'o que dá bom', 'o que ainda dá é bom', 'ainda é bom', 'o que é bom para a mim']) assert.deepEqual(ouvir(['Ana', 'Beto'], t), { j: 0, casas: null }, t);
+  assert.equal(ouvir(['Ana', 'Beto'], 'que bom'), null);
   assert.equal(tema('pega mais uma já você uma pessoa'), 'identidade');
   for (const t of ['perdi por que eu sou ruim', 'não falta muito para acabar', 'acho que ele tá roubando']) assert.equal(tema(t), undefined, t);
   for (const t of P.EXEMPLOS.flatMap((g) => g.frases)) assert.equal(tema(t.toLowerCase()), undefined, t);
@@ -554,7 +556,7 @@ test('o microfone sem apito completa a palavra curta que engoliu, sem responder 
 
 test('o porteiro deixa passar a fala, com um pouco antes e depois, e barra o silêncio e o barulho constante', () => {
   const som = (forca) => Float32Array.from({ length: 4096 }, (_, i) => (i % 2 ? forca : -forca));
-  for (const barulho of [0, 0.001, 0.02]) {
+  for (const barulho of [0, 0.0002, 0.02]) {
     const porteiro = P.criarPorteiro(16000);
     const passar = (forca, vezes) => Array.from({ length: vezes }, () => porteiro(som(forca)).length).reduce((a, b) => a + b);
     assert.equal(passar(barulho, 10), 0);
