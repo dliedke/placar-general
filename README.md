@@ -1,6 +1,14 @@
 # Placar do General
 
-Marca os pontos do General, o jogo de dados, no celular. Você joga com dados de verdade e o app cuida da cartela.
+Marca os pontos do General, o jogo de dados, no celular. Você joga com dados de verdade, e o app cuida da cartela, da soma e da vez de cada um.
+
+## [▶ Abrir o placar](https://dliedke.github.io/placar-general/)
+
+Feito para o celular, direto no navegador. Para usar como app, escolha "Adicionar à tela inicial" no menu do navegador. Depois da primeira visita, ele abre até sem internet.
+
+| A cartela | Marcar um ponto | Fim do jogo |
+| --- | --- | --- |
+| <img src="capturas/cartela.jpg" width="230" alt="Cartela de uma partida com três jogadores e o total de cada um no topo"> | <img src="capturas/marcar.jpg" width="230" alt="Botões com os pontos possíveis para a casa Cinco"> | <img src="capturas/fim.jpg" width="230" alt="Resultado da partida, com a classificação e o botão Jogar de novo"> |
 
 ## Como usar
 
@@ -14,7 +22,7 @@ Marca os pontos do General, o jogo de dados, no celular. Você joga com dados de
 - **Errou?** Use **Desfazer**, ou toque na casa para corrigir ou apagar.
 - **Jogar de novo** mantém a turma, soma a vitória e passa o começo para o próximo da mesa.
 
-A partida fica guardada no aparelho e a tela não apaga durante o jogo, se o navegador permitir.
+A partida fica guardada só no aparelho, e a tela não apaga durante o jogo, se o navegador permitir. Quando sai versão nova, o app se atualiza sozinho e a partida continua.
 
 ## Pontos
 
@@ -35,7 +43,7 @@ De boca é a jogada pronta no primeiro lance.
 
 ## Para desenvolver
 
-HTML, CSS e JavaScript puros, sem instalar nada e sem etapa de build. Abra o `index.html` ou sirva a pasta:
+HTML, CSS e JavaScript puros, sem instalar nada e sem etapa de build. Sirva a pasta e abra http://localhost:5090:
 
 ```
 python3 -m http.server 5090
@@ -43,10 +51,14 @@ python3 -m http.server 5090
 
 Testes: `node --test testes/*.test.js`
 
-- `js/regras.js`: cartelas, pontos possíveis, soma, vez, frases e o que ainda é bom. Não toca no DOM.
-- `js/estado.js`: criar a partida, marcar, desfazer e guardar. Não toca no DOM.
-- `js/voz.js`: a voz do aparelho.
-- `js/app.js`: as telas.
-- `sw.js`: uso sem internet, que só funciona em endereço `https` ou `localhost`. Ao mudar um arquivo do app, aumente `VERSAO` nele e o `?v=` dos arquivos no `index.html`, senão o celular pode seguir com a versão antiga.
+| Arquivo | O que faz |
+| --- | --- |
+| `js/regras.js` | cartelas, pontos possíveis, soma, vez, frases e o que ainda é bom |
+| `js/estado.js` | criar a partida, marcar, desfazer e guardar |
+| `js/voz.js` | a voz do aparelho |
+| `js/app.js` | as telas |
+| `sw.js` | uso sem internet e troca de versão |
+
+O GitHub Pages publica o `main`. Ao mudar um arquivo do app, aumente `VERSAO` no `sw.js` e o `?v=` dos arquivos no `index.html`, senão o celular pode seguir com a versão antiga. Os testes conferem se os dois batem.
 
 A fonte é a Barlow Semi Condensed, com licença em `fontes/OFL.txt`.

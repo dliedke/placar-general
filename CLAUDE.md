@@ -1,0 +1,41 @@
+# Placar do General
+
+Placar para o General, jogado com dados de verdade, só para celular. HTML, CSS e JavaScript puros: sem framework, sem npm e sem etapa de build. As regras e o uso estão no `README.md`.
+
+## Fluxo de trabalho
+
+- Trabalhe direto no `main`, sem feature branch nem pull request.
+- **Push no `main` publica o app**: o GitHub Pages serve a raiz do `main` em https://dliedke.github.io/placar-general/. Rode os testes antes e depois confira se a versão nova entrou no ar.
+- **Mudou arquivo do app? Aumente a versão nos dois lugares**: `VERSAO` no `sw.js` e o `?v=` dos arquivos no `index.html`. Um teste confere se batem. Arquivo novo também entra em `ARQUIVOS` no `sw.js`, senão falta no modo offline.
+- Textos, comentários, nomes no código e mensagens de commit são em português.
+
+## Comandos
+
+- Testes: `node --test testes/*.test.js`
+- Rodar: `python3 -m http.server 5090` e abrir http://localhost:5090.
+
+## Arquitetura
+
+Scripts clássicos, não módulos. Cada arquivo é uma função imediata que pendura o que exporta em `globalThis.Placar` (`P` no código). A ordem das tags `<script>` no `index.html` é a ordem de dependência: `regras` → `estado` → `voz` → `app`.
+
+- `regras.js` e `estado.js` não tocam no DOM, porque os testes os carregam no Node. Mantenha assim.
+- `app.js` monta a cartela uma vez por partida (`telaCartela`) e depois só atualiza o que mudou (`atualizar`).
+
+## Decisões do dono
+
+- **Nomes das casas**: Um (não Ás), Fula (não Full) e Sequência (não Seguida).
+- **De 2 a 4 jogadores**, e só celular: nada pode passar da largura em uma tela de 360 px com 4 jogadores.
+- **Fácil de marcar**: um toque na casa e um no ponto. A folha só mostra valores possíveis (`P.opcoes`).
+- **Quem está ganhando aparece escrito, ao vivo, e não é falado.**
+- **A voz só fala em dois momentos**: no botão "O que é bom?" e no fim do jogo, para dizer quem ganhou e por quantos pontos. O botão chama a pessoa pelo nome e fala devagar (`DEVAGAR`) todas as casas em aberto, na ordem da cartela, começando do um.
+
+## Cuidados
+
+- **Voz**: chame `P.falar` dentro de um toque, senão o celular não fala. Para calar, use `P.calar`, porque cancelar sem fala em andamento faz alguns Androids engolirem a próxima.
+- **Versão antiga no celular**: o GitHub Pages manda guardar cada arquivo por 10 minutos. Por isso o `sw.js` busca com `reload` e `no-cache` e recarrega as páginas abertas ao trocar de versão. Não tire isso. Para testar mudança no `sw.js`, sirva com `cache-control: max-age=600`, senão o problema não aparece.
+- **Mesmo endereço do Letroca**: os dois ficam em `dliedke.github.io` e dividem `localStorage` e caches. Tudo aqui começa com `placar-general`, e a limpeza de cache só apaga esse prefixo.
+- **Partida salva** (`localStorage`, chave `placar-general:v1`): não quebre a de quem está jogando. Campo novo entra em `P.novaPartida` e em `P.completar`, que refaz cada campo e descarta o que não vale. Trocar o `id` de uma casa apaga as marcas dela.
+- **Pontos**: os valores fixos e o prêmio de boca são de cada partida. Use `P.valor(partida, casa)`, não `casa.pontos`.
+- **Segurança**: nome de jogador é texto livre. Monte a tela com `el()`, que só insere texto, e nunca com `innerHTML`.
+- **Cores** ficam nas variáveis do `:root`, com o tema escuro logo abaixo. Mudou uma, confira nos dois temas.
+- **Animação**: respeite `prefers-reduced-motion`.
