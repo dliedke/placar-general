@@ -26,6 +26,7 @@ Feito para o celular, direto no navegador. Para usar como app, escolha "Adiciona
 - **Claro ou escuro**: o app segue o tema do aparelho até você mexer no botão do topo. Depois vale a sua escolha.
 - **Errou?** Use **Desfazer**, ou toque na casa para corrigir ou apagar.
 - **Jogar de novo** mantém a turma, soma a vitória e passa o começo para o próximo da mesa.
+- **Limpar as vitórias de todos**: na tela inicial, que abre em **Nova**. Só aparece quando alguém tem vitória, pede confirmação e não mexe na partida em andamento.
 
 A partida fica guardada só no aparelho, e a tela não apaga durante o jogo, se o navegador permitir. Quando sai versão nova, o app se atualiza sozinho e a partida continua.
 

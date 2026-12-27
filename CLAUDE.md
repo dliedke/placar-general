@@ -31,6 +31,7 @@ Scripts clássicos, não módulos. Cada arquivo é uma função imediata que pen
 - **Um toque em qualquer lugar da tela cala a voz.** No botão "O que é bom?", o toque que cala não fala de novo.
 - **Tela cheia durante o jogo**, só no celular. O navegador exige um toque, então entra no "Começar" ou no primeiro toque na cartela (`telaCheia`), e não insiste com quem saiu.
 - **Dá para ensinar a voz a falar um nome** (toque no nome, no topo da cartela), porque a voz do aparelho erra alguns mesmo com acento. Fica em `partida.falas`. Todo nome falado passa por `P.falado`; na tela vai o nome escrito.
+- **Limpar as vitórias de todos** fica na tela inicial, com confirmação. Se a partida já terminou, `contada` impede que a vitória dela volte na próxima.
 - **Sem opção de mudar os pontos**: os valores são os da cartela.
 
 ## Cuidados

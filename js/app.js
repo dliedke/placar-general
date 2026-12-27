@@ -139,6 +139,21 @@
       telaCartela();
     };
 
+    const temVitorias = () => Boolean(base) && [...P.vitorias(base).values()].some(Boolean);
+    const limpar = temVitorias() && el('button', { type: 'button', class: 'simples', 'aria-haspopup': 'dialog', onclick: () => {
+      const conta = [...P.vitorias(base)].filter(([, n]) => n).map(([nome, n]) => `${nome} ${n}`);
+      abrirFolha('Limpar as vitórias de todos?', `Hoje: ${P.juntarNomes(conta)}. Não dá para desfazer.`,
+        el('div', { class: 'acoes' },
+          el('button', { type: 'button', class: 'principal', onclick: () => {
+            P.limparVitorias(base);
+            P.salvar(base);
+            folha.close();
+            limpar.hidden = true;
+            aviso.textContent = 'Vitórias limpas';
+          } }, 'Limpar'),
+          el('button', { type: 'button', class: 'simples', onclick: () => folha.close() }, 'Deixar como está')));
+    } }, 'Limpar as vitórias de todos');
+
     desenharNomes();
 
     tela.className = 'nova';
@@ -153,7 +168,8 @@
         el('div', { class: 'acoes' },
           el('button', { type: 'submit', class: 'principal' }, 'Começar'),
           emAndamento && el('p', { class: 'cuidado' }, 'Começar apaga a partida em andamento.'),
-          base && el('button', { type: 'button', class: 'simples', onclick: telaCartela }, 'Voltar para a cartela'))),
+          base && el('button', { type: 'button', class: 'simples', onclick: telaCartela }, 'Voltar para a cartela'),
+          limpar)),
     );
     scrollTo(0, 0);
   };

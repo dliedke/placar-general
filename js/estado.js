@@ -39,10 +39,22 @@
     if (limpa && limpa !== nome) p.falas[nome] = limpa;
   };
 
+  // As vitórias de cada um, já com a da partida que terminou e ainda não entrou na conta.
+  P.vitorias = (p) => {
+    const conta = new Map(p.jogadores.map((j) => [j.nome, j.vitorias]));
+    if (P.acabou(p) && !p.contada) P.vencedores(p).forEach((v) => conta.set(v.nome, conta.get(v.nome) + 1));
+    return conta;
+  };
+
+  // Zera as vitórias de todos. A partida que já terminou fica como contada, para não voltar como 1 na próxima.
+  P.limparVitorias = (p) => {
+    p.jogadores.forEach((j) => { j.vitorias = 0; });
+    p.contada = P.acabou(p);
+  };
+
   // As vitórias da turma e o jeito de falar cada nome seguem pelo nome. A da partida anterior só conta se ela terminou.
   P.novaPartida = ({ nomes, cartela = 'classica', pontos, boca, inicio = 0 }, anterior = null) => {
-    const vitorias = new Map((anterior?.jogadores ?? []).map((j) => [j.nome, j.vitorias]));
-    if (anterior && P.acabou(anterior)) P.vencedores(anterior).forEach((v) => vitorias.set(v.nome, vitorias.get(v.nome) + 1));
+    const vitorias = anterior ? P.vitorias(anterior) : new Map();
     const jogadores = P.arrumarNomes(nomes).map((nome) => ({ nome, vitorias: vitorias.get(nome) ?? 0, marcas: {} }));
     return {
       cartela,
@@ -51,6 +63,7 @@
       inicio: inicio % jogadores.length,
       jogadores,
       falas: { ...anterior?.falas },
+      contada: false,
       historico: [],
     };
   };
@@ -70,6 +83,7 @@
     const antes = p.jogadores[j].marcas[id] ?? null;
     if (antes === pontos) return false;
     gravar(p, j, id, pontos);
+    p.contada &&= P.acabou(p);
     p.historico.push({ j, id, antes });
     if (p.historico.length > MAX_HISTORICO) p.historico.shift();
     return true;
@@ -77,7 +91,10 @@
 
   P.desfazer = (p) => {
     const lance = p.historico.pop();
-    if (lance) gravar(p, lance.j, lance.id, lance.antes);
+    if (lance) {
+      gravar(p, lance.j, lance.id, lance.antes);
+      p.contada &&= P.acabou(p);
+    }
     return lance ?? null;
   };
 
@@ -91,6 +108,7 @@
       j.vitorias = inteiro(salvo?.vitorias, 0, 9999, 0);
       P.casas(p).forEach((c) => { if (vale(c, salvo?.marcas?.[c.id])) j.marcas[c.id] = salvo.marcas[c.id]; });
     });
+    p.contada = d.contada === true && P.acabou(p);
     if (d.falas && typeof d.falas === 'object') {
       Object.entries(d.falas).slice(-MAX_FALAS).forEach(([nome, fala]) => { if (typeof fala === 'string') P.ensinarFala(p, nome, fala); });
     }

@@ -95,6 +95,29 @@ test('partida largada no meio não conta vitória', () => {
   assert.deepEqual(P.novaPartida({ nomes: ['Ana', 'Beto'] }, p).jogadores.map((j) => j.vitorias), [0, 0]);
 });
 
+test('limpar as vitórias zera todos, sem trazer de volta a da partida que terminou', () => {
+  const vitorias = (p) => p.jogadores.map((j) => j.vitorias);
+  const p = nova();
+  encher(p, 0, 50); encher(p, 1, 0);
+  const r = P.revanche(p);
+  P.marcar(r, 0, 'n1', 3);
+  P.limparVitorias(r);
+  assert.deepEqual(vitorias(r), [0, 0]);
+  assert.equal(r.jogadores[0].marcas.n1, 3);
+
+  assert.deepEqual([...P.vitorias(p).values()], [1, 0]);
+  P.limparVitorias(p);
+  assert.deepEqual([...P.vitorias(p).values()], [0, 0]);
+  const relida = P.completar(JSON.parse(JSON.stringify(p)));
+  assert.deepEqual(vitorias(P.revanche(relida)), [0, 0]);
+
+  P.marcar(p, 1, 'n1', 1);
+  assert.deepEqual(vitorias(P.revanche(p)), [0, 0]);
+  P.marcar(p, 0, 'n1', null);
+  P.marcar(p, 0, 'n1', 2);
+  assert.deepEqual(vitorias(P.revanche(p)), [1, 0]);
+});
+
 test('a frase diz quem está ganhando e por quanto', () => {
   const p = nova(['Ana', 'Beto', 'Caio']);
   assert.equal(P.frase(p), 'Ninguém pontuou ainda');
