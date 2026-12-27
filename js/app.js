@@ -69,7 +69,8 @@
   document.addEventListener('pointerdown', () => { calou = P.calar(); ajustarOuvido(); }, true);
 
   const ouvir = P.temOuvido ? P.criarOuvido({
-    aoPerguntar: () => dizerOQueEBom(),
+    entender: (trechos) => P.escutar(partida, trechos),
+    aoPerguntar: (pedido) => responder(pedido),
     aoFalhar: (erro) => {
       microfone = false;
       ajustarOuvido();
@@ -77,7 +78,7 @@
         'not-allowed': 'O navegador não deixou usar o microfone. Libere nas permissões do site e ligue de novo.',
         'service-not-allowed': 'Este navegador não deixa reconhecer a fala aqui. O botão "O que é bom?" continua funcionando.',
         'audio-capture': 'Não achei o microfone, ou outro app está usando.',
-        network: 'Para ouvir a pergunta precisa de internet.',
+        network: 'Para ouvir as perguntas precisa de internet.',
       }[erro] ?? 'O reconhecimento de fala não funcionou neste aparelho. O botão "O que é bom?" continua funcionando.');
     },
   }) : null;
@@ -91,7 +92,9 @@
 
   const tocarMicrofone = () => {
     if (microfone) { microfone = false; ajustarOuvido(); return; }
-    abrirFolha('Perguntar em voz alta', 'Com o microfone ligado, é só alguém perguntar "O que é bom?" que o placar responde.',
+    const outro = partida.jogadores[(P.vez(partida) + 1) % partida.jogadores.length].nome;
+    abrirFolha('Perguntar em voz alta', 'Com o microfone ligado, é só perguntar que o placar responde.',
+      el('ul', { class: 'exemplos' }, ['O que é bom?', 'O que falta?', 'O três é bom?', `General é bom para ${outro}?`].map((x) => el('li', {}, x))),
       el('p', { class: 'recado' }, 'Para entender a fala, o navegador pode mandar o som da mesa para o serviço de voz dele. O placar não grava nada. Alguns celulares apitam quando o microfone abre.'),
       el('div', { class: 'acoes' }, el('button', { type: 'button', class: 'principal', onclick: () => {
         folha.close();
@@ -204,7 +207,7 @@
     partes.vez = el('p', { class: 'vez' });
     partes.rodada = el('td', { class: 'canto' });
     partes.bom = el('button', { type: 'button', class: 'desfazer cheio', onclick: () => { if (!calou) dizerOQueEBom(); } }, 'O que é bom?');
-    partes.microfone = el('button', { type: 'button', class: 'microfone', 'aria-label': 'Ouvir quem pergunta o que é bom', 'aria-pressed': 'false', onclick: tocarMicrofone }, desenhoMicrofone());
+    partes.microfone = el('button', { type: 'button', class: 'microfone', 'aria-label': 'Ouvir perguntas em voz alta', 'aria-pressed': 'false', onclick: tocarMicrofone }, desenhoMicrofone());
     partes.desfazer = el('button', { type: 'button', class: 'desfazer', onclick: desfazer }, 'Desfazer');
     partes.resultado = el('button', { type: 'button', class: 'desfazer cheio', onclick: folhaResultado }, 'Resultado');
 
@@ -285,13 +288,15 @@
     P.falar(P.falaFinal(partida));
   };
 
-  // Fala devagar, para dar tempo de acompanhar na cartela, tudo o que está em aberto para quem está na vez. E pisca essas casas, para quem está sem som.
-  const dizerOQueEBom = () => {
-    const vez = P.vez(partida);
-    P.abertas(partida, vez).forEach((c) => animar(partes.casas.get(`${vez}:${c.id}`), 'boa'));
-    P.falar(P.oQueEBom(partida), DEVAGAR, ajustarOuvido);
+  // Fala devagar, para dar tempo de acompanhar na cartela. E mexe nas casas da resposta, para quem está sem som.
+  const responder = (pedido) => {
+    const { texto, abertas, usadas } = P.responder(partida, pedido);
+    abertas.forEach((c) => animar(partes.casas.get(`${pedido.j}:${c.id}`), 'boa'));
+    usadas.forEach((c) => animar(partes.casas.get(`${pedido.j}:${c.id}`), 'nova-marca'));
+    P.falar(texto, DEVAGAR, ajustarOuvido);
     ajustarOuvido();
   };
+  const dizerOQueEBom = () => responder({ j: P.vez(partida), casas: null });
 
   const desfazer = () => {
     const lance = P.desfazer(partida);

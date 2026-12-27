@@ -16,9 +16,9 @@ Placar para o General, jogado com dados de verdade, só para celular. HTML, CSS 
 
 ## Arquitetura
 
-Scripts clássicos, não módulos. Cada arquivo é uma função imediata que pendura o que exporta em `globalThis.Placar` (`P` no código). A ordem das tags `<script>` no `index.html` é a ordem de dependência: `regras` → `estado` → `voz` → `ouvido` → `app`. O `tema.js` vai no `<head>`, antes do CSS, para a tela não piscar na cor errada.
+Scripts clássicos, não módulos. Cada arquivo é uma função imediata que pendura o que exporta em `globalThis.Placar` (`P` no código). A ordem das tags `<script>` no `index.html` é a ordem de dependência: `regras` → `perguntas` → `estado` → `voz` → `ouvido` → `app`. O `tema.js` vai no `<head>`, antes do CSS, para a tela não piscar na cor errada.
 
-- `regras.js` e `estado.js` não tocam no DOM, porque os testes os carregam no Node. Mantenha assim.
+- `regras.js`, `perguntas.js` e `estado.js` não tocam no DOM, porque os testes os carregam no Node. Mantenha assim.
 - `app.js` monta a cartela uma vez por partida (`telaCartela`) e depois só atualiza o que mudou (`atualizar`).
 
 ## Decisões do dono
@@ -27,7 +27,8 @@ Scripts clássicos, não módulos. Cada arquivo é uma função imediata que pen
 - **De 2 a 4 jogadores**, e só celular: nada pode passar da largura em uma tela de 360 px com 4 jogadores.
 - **Fácil de marcar**: um toque na casa e um no ponto. A folha só mostra valores possíveis (`P.opcoes`).
 - **Quem está ganhando aparece escrito, ao vivo, e não é falado.**
-- **A voz só fala em dois momentos**: quando perguntam "O que é bom?", no botão ou em voz alta, e no fim do jogo, para dizer quem ganhou, por quantos pontos e o total de cada um (`P.falaFinal`). O botão chama a pessoa pelo nome e fala devagar (`DEVAGAR`) todas as casas em aberto, na ordem da cartela, começando do um.
+- **A voz só fala em dois momentos**: quando perguntam, no botão "O que é bom?" ou em voz alta, e no fim do jogo, para dizer quem ganhou, por quantos pontos e o total de cada um (`P.falaFinal`). O botão chama a pessoa pelo nome e fala devagar (`DEVAGAR`) todas as casas em aberto, na ordem da cartela, começando do um.
+- **Perguntas em voz alta**: aceite muitos jeitos de perguntar. Pela lista ("o que falta", "quais são bons") responde tudo. Por uma casa ("três é bom?", "general ainda dá?") responde só se ela é boa ou não. Dizer "pro Beto" pergunta pelo Beto; sem isso, vale quem está na vez.
 - **Um toque em qualquer lugar da tela cala a voz.** No botão "O que é bom?", o toque que cala não fala de novo.
 - **Tela cheia durante o jogo**, só no celular. O navegador exige um toque, então entra no "Começar" ou no primeiro toque na cartela (`telaCheia`), e não insiste com quem saiu.
 - **Dá para ensinar a voz a falar um nome** (toque no nome, no topo da cartela), porque a voz do aparelho erra alguns mesmo com acento. Fica em `partida.falas`. Todo nome falado passa por `P.falado`; na tela vai o nome escrito.
@@ -38,6 +39,8 @@ Scripts clássicos, não módulos. Cada arquivo é uma função imediata que pen
 
 - **Voz**: a primeira fala tem que sair de um toque, senão o celular não fala. A resposta ao microfone sai sem toque, e por isso ligar o microfone chama `P.soltarVoz`. Para calar, use `P.calar`, porque cancelar sem fala em andamento faz alguns Androids engolirem a próxima.
 - **Microfone** (`ouvido.js`): começa sempre desligado, e só `ajustarOuvido` decide quando ouvir. Ele fecha enquanto a voz fala. O navegador para de ouvir sozinho depois de um silêncio, então o `onend` religa, com limite para não entrar em laço.
+- **Entender as perguntas** (`perguntas.js`): `limpar` tira os acentos, então "é" e "e" ficam iguais. Jeito novo de perguntar entra em `LISTA`, `CASA` ou `JOGADAS`, sempre com frase nos testes, nos que devem responder e nos da conversa da mesa, que não devem. A mesa fala números o tempo todo: depois do verbo, número só vale com artigo ("falta o três", não "falta três").
+- **A resposta não pode parecer pergunta**: o microfone pode pegar o fim da própria voz e entrar em laço. Por isso o nome vai no meio, "O três, Ana, é bom". Um teste confere todas as respostas.
 - **Versão antiga no celular**: o GitHub Pages manda guardar cada arquivo por 10 minutos. Por isso o `sw.js` busca com `reload` e `no-cache` e recarrega as páginas abertas ao trocar de versão. Não tire isso. Para testar mudança no `sw.js`, sirva com `cache-control: max-age=600`, senão o problema não aparece.
 - **Mesmo endereço do Letroca**: os dois ficam em `dliedke.github.io` e dividem `localStorage` e caches. Tudo aqui começa com `placar-general`, e a limpeza de cache só apaga esse prefixo.
 - **Partida salva** (`localStorage`, chave `placar-general:v1`): não quebre a de quem está jogando. Campo novo entra em `P.novaPartida` e em `P.completar`, que refaz cada campo e descarta o que não vale. Trocar o `id` de uma casa apaga as marcas dela.

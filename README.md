@@ -18,7 +18,7 @@ Feito para o celular, direto no navegador. Para usar como app, escolha "Adiciona
 
 - **Placar ao vivo**: o topo mostra o total de cada um, quem está ganhando e por quanto.
 - **O que é bom?** O botão chama pelo nome quem está na vez e fala devagar tudo o que ainda está em aberto, do um ao seis e depois as jogadas.
-- **Perguntar em voz alta**: ligue o microfone no topo da cartela e alguém pergunta "O que é bom?". O placar responde sem ninguém tocar no celular.
+- **Perguntar em voz alta**: ligue o microfone no topo da cartela, pergunte e o placar responde, sem ninguém tocar no celular. Veja [o que dá para perguntar](#o-que-dá-para-perguntar).
 - **Fim do jogo**: a voz diz quem ganhou, por quantos pontos e o total de cada um. Fora isso, ela só fala quando você pede.
 - **A voz fala um nome errado?** Toque no nome, no topo da cartela, ouça e escreva do jeito que soa. Na tela, o nome não muda.
 - **Calar a voz**: toque em qualquer lugar da tela.
@@ -29,6 +29,16 @@ Feito para o celular, direto no navegador. Para usar como app, escolha "Adiciona
 - **Limpar as vitórias de todos**: na tela inicial, que abre em **Nova**. Só aparece quando alguém tem vitória, pede confirmação e não mexe na partida em andamento.
 
 A partida fica guardada só no aparelho, e a tela não apaga durante o jogo, se o navegador permitir. Quando sai versão nova, o app se atualiza sozinho e a partida continua.
+
+### O que dá para perguntar
+
+| Pergunta | Outros jeitos | Resposta |
+| --- | --- | --- |
+| O que é bom? | o que falta, quais são bons, o que sobrou, falta o quê, o que dá pra fazer, o que ainda vale | "Ana, ainda é bom: o um, o três…" |
+| O três é bom? | general ainda dá, é bom a quadra, posso marcar o quatro, tem general, a fula já foi | "O três, Ana, é bom." ou "O general, Ana, não é bom." |
+| O que falta pro Beto? | general é bom pro Beto, o que o Beto pode fazer | a mesma resposta, sobre o Beto |
+
+Sem dizer o nome de alguém, a resposta é sobre quem está na vez. Seguida, full e "quatro iguais" também valem para Sequência, Fula e Quadra.
 
 ### Sobre o microfone
 
@@ -67,6 +77,7 @@ Testes: `node --test testes/*.test.js`
 | `js/estado.js` | criar a partida, marcar, desfazer e guardar |
 | `js/tema.js` | claro ou escuro |
 | `js/voz.js` | a voz do aparelho |
+| `js/perguntas.js` | entender as perguntas em voz alta e montar as respostas |
 | `js/ouvido.js` | o microfone, que espera a pergunta |
 | `js/app.js` | as telas |
 | `sw.js` | uso sem internet e troca de versão |

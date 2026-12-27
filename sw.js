@@ -2,11 +2,11 @@
 // O GitHub Pages manda o navegador guardar tudo por 10 minutos. Por isso toda busca aqui confere com o
 // servidor ('reload' e 'no-cache'): sem isso, a versão velha continua aparecendo depois de publicar.
 // Ao publicar uma mudança, aumente VERSAO aqui e o ?v= dos arquivos no index.html: os testes conferem se batem.
-const VERSAO = 12;
+const VERSAO = 13;
 const CACHE = `placar-general-${VERSAO}`;
 const ARQUIVOS = [
   './', 'index.html',
-  ...['manifest.webmanifest', 'css/placar.css', 'js/tema.js', 'js/regras.js', 'js/estado.js', 'js/voz.js', 'js/ouvido.js', 'js/app.js'].map((a) => `${a}?v=${VERSAO}`),
+  ...['manifest.webmanifest', 'css/placar.css', 'js/tema.js', 'js/regras.js', 'js/perguntas.js', 'js/estado.js', 'js/voz.js', 'js/ouvido.js', 'js/app.js'].map((a) => `${a}?v=${VERSAO}`),
   'fontes/barlow-500.woff2', 'fontes/barlow-700.woff2', 'fontes/barlow-800.woff2',
   'icones/icone.svg', 'icones/icone-192.png', 'icones/icone-512.png',
 ];

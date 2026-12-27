@@ -119,15 +119,12 @@
   // Todas as casas abertas de um jogador, na ordem da cartela: do um ao seis e depois as jogadas.
   P.abertas = (partida, j) => P.casas(partida).filter((c) => partida.jogadores[j].marcas[c.id] === undefined);
 
-  // Se o que o microfone ouviu tem a pergunta "o que é bom?", com as variações de quem fala: "o que que é bom", "o que ainda tá bom".
-  P.perguntou = (texto) => /(^|\bo )que( e que| que)?( ainda)? (e|eh|ta|esta)( ainda)? bom\b/.test(
-    texto.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim());
-
-  // O que a voz diz quando alguém pergunta: o nome de quem está na vez e tudo o que ainda é bom para essa pessoa.
-  P.oQueEBom = (partida) => {
-    const vez = P.vez(partida);
-    if (vez < 0) return '';
-    const nomes = P.abertas(partida, vez).map((c) => c.fala ?? c.nome);
-    return `${P.falado(partida, partida.jogadores[vez].nome)}, ${nomes.length === 1 ? 'só falta' : 'ainda é bom'}: ${P.juntarNomes(nomes)}.`;
+  // O que a voz diz quando pedem a lista: o nome da pessoa, que é quem está na vez se ninguém disser outra, e tudo o que ainda é bom para ela.
+  P.oQueEBom = (partida, j = P.vez(partida)) => {
+    if (j < 0) return '';
+    const nome = P.falado(partida, partida.jogadores[j].nome);
+    const nomes = P.abertas(partida, j).map((c) => c.fala ?? c.nome);
+    if (!nomes.length) return `${nome} já marcou tudo.`;
+    return `${nome}, ${nomes.length === 1 ? 'só falta' : 'ainda é bom'}: ${P.juntarNomes(nomes)}.`;
   };
 })();

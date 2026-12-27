@@ -1,6 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 require('../js/regras.js');
+require('../js/perguntas.js');
 require('../js/estado.js');
 const P = globalThis.Placar;
 
@@ -191,9 +192,127 @@ test('o que é bom segue quem está na vez e tira o que já foi usado', () => {
   assert.equal(P.oQueEBom(p), '');
 });
 
-test('o ouvido reconhece a pergunta e deixa passar a conversa da mesa', () => {
-  for (const t of ['O que é bom?', 'o que e bom', 'Beto, o que que é bom pra mim', 'o que é que é bom', 'o que ainda é bom', 'o que tá bom', 'Que é bom?']) assert.ok(P.perguntou(t), t);
-  for (const t of ['', 'acho que é bom', 'isso é bom', 'o que é bombeiro', 'o que é isso', 'ainda é bom: o um e o dois']) assert.ok(!P.perguntou(t), t);
+const TODAS = null;
+const entendeu = (p, frases, j, casas) => { for (const t of frases) assert.deepEqual(P.entender(p, t), { j, casas }, t); };
+
+test('o ouvido entende os vários jeitos de pedir a lista', () => {
+  entendeu(nova(), [
+    'O que é bom?', 'o que e bom', 'Beto, o que que é bom pra mim', 'o que é que é bom', 'o que ainda é bom', 'o que tá bom', 'Que é bom?', 'oque é bom',
+    'o que tem de bom', 'quais são bons', 'quais são os bons', 'quais que são bons', 'quais ainda são bons', 'qual é bom', 'qual que é bom', 'quais números são bons', 'quais jogos ainda são bons',
+    'o que falta', 'não sei o que falta', 'o que que falta', 'o que ainda falta', 'o que falta pra mim', 'o que me falta', 'o que tá faltando', 'quais faltam', 'quais que faltam', 'que jogada falta',
+    'falta o quê', 'tá faltando o quê', 'falta quais', 'o que sobrou', 'o que resta', 'quais sobraram', 'o que tá aberto', 'quais estão livres', 'quais casas estão abertas',
+    'o que eu posso fazer', 'o que dá pra fazer', 'o que ainda dá', 'o que eu ainda tenho', 'o que eu posso marcar', 'o que serve', 'o que ainda vale', 'o que eu não fiz', 'o que eu preciso', 'o que eu preciso fazer',
+    'é bom o quê', 'quais são as opções', 'fala os que são bons', 'me fala o que é bom',
+    'o que está em aberto', 'o que tem em aberto', 'faltou o quê', 'o que mais falta', 'quais eu ainda não fiz', 'e aí, o que é bom', 'o que falta marcar',
+  ], 0, TODAS);
+});
+
+test('o ouvido entende a pergunta por uma casa só', () => {
+  const p = nova();
+  entendeu(p, [
+    '3 é bom?', 'três é bom', 'o três é bom', 'o 3 ainda é bom', 'o três tá bom', 'o três tá livre', 'é bom o três', 'ainda é bom o 3', 'falta o três', 'o três falta', 'tem o três',
+    'posso marcar o três', 'dá pra fazer o três', 'o três ainda dá', 'o três serve', 'já foi o três', 'o três já foi', 'já marquei o três', 'o três não é bom', 'os três são bons',
+    'ainda dá o três', 'dá o três', 'pode ser o três', 'o três eu já fiz', 'será que o três é bom', 'dá pra botar no três', 'e o três?', 'e o 3',
+  ], 0, ['n3']);
+  entendeu(p, [
+    'general é bom?', 'o general é bom', 'General ainda é bom?', 'general tá bom', 'é bom general', 'é bom o general pra mim', 'falta general', 'tem general ainda', 'ainda tem general', 'posso fazer general',
+    'dá pra fazer general', 'general ainda dá', 'general serve', 'general vale', 'general já foi', 'já fiz general', 'general tá aberto', 'cinco iguais é bom', 'ainda dá general', 'e o general?',
+  ], 0, ['general']);
+  entendeu(p, ['um é bom', '1 é bom', 'o um é bom', 'é bom o um'], 0, ['n1']);
+  entendeu(p, ['fula é boa', 'a fula é bom', 'full é bom', 'Fulla é bom', 'full house é bom'], 0, ['fula']);
+  entendeu(p, ['quadra é boa', 'a quadra ainda tá boa', 'quatro iguais é bom'], 0, ['quadra']);
+  entendeu(p, ['sequência é bom', 'a sequência é boa', 'seguida é bom', 'sequência maior é boa'], 0, ['sequencia']);
+  entendeu(p, ['o três e o general são bons', 'três ou general é bom'], 0, ['n3', 'general']);
+});
+
+test('na cartela completa, sequência são as duas, e trinca e livre existem', () => {
+  const p = nova(['Ana', 'Beto'], { cartela: 'completa' });
+  entendeu(p, ['sequência é boa'], 0, ['menor', 'maior']);
+  entendeu(p, ['sequência menor é boa', 'a sequência pequena é boa'], 0, ['menor']);
+  entendeu(p, ['a sequência maior já foi'], 0, ['maior']);
+  entendeu(p, ['trinca é boa', 'três iguais é bom'], 0, ['trinca']);
+  entendeu(p, ['livre é bom', 'o livre tá livre'], 0, ['livre']);
+});
+
+test('a pergunta pode ser sobre outra pessoa, e nome solto é só alguém sendo chamado', () => {
+  const p = nova(['Ana', 'Beto', 'Zé Carlos', 'Jogador 4']);
+  entendeu(p, ['o que falta pro Beto', 'o que é bom para o beto', 'o que o Beto pode fazer', 'o que falta do Beto'], 1, TODAS);
+  entendeu(p, ['general é bom pro Beto', 'o Beto ainda tem general', 'é bom pro Beto o general'], 1, ['general']);
+  entendeu(p, ['quais são bons pro Zé Carlos'], 2, TODAS);
+  entendeu(p, ['o três é bom pro jogador 4', 'e o três pro jogador 4?'], 3, ['n3']);
+  entendeu(p, ['Beto, o que é bom', 'Beto o três é bom'].slice(0, 1), 0, TODAS);
+  entendeu(p, ['Beto o três é bom'], 0, ['n3']);
+});
+
+test('o ouvido deixa passar a conversa da mesa', () => {
+  const p = nova(['Ana', 'Beto'], { cartela: 'completa' });
+  for (const t of [
+    '', 'acho que é bom', 'isso é bom', 'que bom', 'o que é bombeiro', 'o que é isso', 'ainda é bom: o um e o dois', 'qual é a boa', 'o que você fez', 'o que que tem',
+    'três quatro cinco', 'deu três cincos', 'tirei general', 'general', 'fiz general', 'falta um ponto', 'faltam três pontos', 'tem três cincos', 'marca vinte no quatro', 'é bom um café',
+    'vinte e três é bom', 'qualquer um serve', 'cada um é bom em alguma coisa', 'vocês dois são bons', 'general vale 50', 'ganhei por três', 'joga os três dados', 'um dois três já',
+    'só falta general', 'a vez é do Beto', 'fulano é bom', 'preciso de um general',
+    'é o três', 'é o general', 'e três', 'quem falta', 'tá bom', 'tá bom o jogo', 'marca no três', 'deu fula', 'quase general', 'são três horas', 'me dá os dados',
+  ]) assert.equal(P.entender(p, t), null, t);
+});
+
+test('a resposta diz se a casa é boa ou não, com o nome da pessoa', () => {
+  const p = nova();
+  const diz = (t) => P.responder(p, P.entender(p, t)).texto;
+  P.marcar(p, 0, 'general', 0);
+  P.marcar(p, 1, 'n3', 9);
+  P.marcar(p, 0, 'quadra', 40);
+  P.marcar(p, 1, 'n1', 2);
+  assert.equal(diz('3 é bom?'), 'O três, Ana, é bom.');
+  assert.equal(diz('general é bom?'), 'O general, Ana, não é bom.');
+  assert.equal(diz('a quadra é boa?'), 'A quadra, Ana, não é boa.');
+  assert.equal(diz('o três é bom pro Beto?'), 'O três, Beto, não é bom.');
+  assert.equal(diz('o um e o três são bons?'), 'O um e o três, Ana, são bons.');
+  assert.equal(diz('o três ou general é bom?'), 'O três, Ana, é bom, mas o general não.');
+  assert.equal(diz('a quadra e a fula são boas?'), 'A fula, Ana, é boa, mas a quadra não.');
+  assert.equal(diz('general e quadra são bons?'), 'O general e a quadra, Ana, não são bons.');
+  assert.equal(diz('trinca é boa?'), 'Trinca não existe nesta cartela.');
+  assert.equal(diz('o que falta?'), 'Ana, ainda é bom: o um, o dois, o três, o quatro, o cinco, o seis, Fula e Sequência.');
+  assert.ok(diz('o que falta pro Beto?').startsWith('Beto, ainda é bom: o dois, o quatro'));
+  P.ensinarFala(p, 'Ana', 'Âna');
+  assert.equal(diz('general é bom?'), 'O general, Âna, não é bom.');
+  const r = P.responder(p, P.entender(p, 'o três ou general é bom'));
+  assert.deepEqual([r.abertas.map((c) => c.id), r.usadas.map((c) => c.id)], [['n3'], ['general']]);
+});
+
+test('quem já marcou tudo não tem mais o que fazer', () => {
+  const p = nova();
+  encher(p, 0, 50);
+  assert.equal(P.responder(p, P.entender(p, 'o que falta pra Ana')).texto, 'Ana já marcou tudo.');
+  encher(p, 1, 0);
+  assert.equal(P.entender(p, 'o que falta'), null);
+});
+
+test('se o microfone pegar a própria voz, a resposta não vira outra pergunta', () => {
+  for (const cartela of ['classica', 'completa']) {
+    const p = nova(['Ana', 'Beto'], { cartela });
+    const ids = P.casas(p).map((c) => c.id);
+    const conferir = () => {
+      for (const casas of [null, ...ids.map((id) => [id]), ...ids.flatMap((a) => ids.map((b) => [a, b])).filter(([a, b]) => a !== b)]) {
+        for (const j of [0, 1]) {
+          const { texto } = P.responder(p, { j, casas });
+          assert.equal(P.entender(p, texto), null, texto);
+        }
+      }
+    };
+    conferir();
+    // Vai marcando até sobrar uma casa, para passar por todas as formas da lista.
+    ids.slice(0, -1).forEach((id) => { P.marcar(p, 0, id, 0); conferir(); });
+  }
+});
+
+test('o ouvido usa o trecho mais novo, as outras alternativas e a pergunta partida em dois', () => {
+  const p = nova();
+  assert.deepEqual(P.escutar(p, [['quatro quatro cinco'], ['general é bom']]), { j: 0, casas: ['general'] });
+  assert.deepEqual(P.escutar(p, [['três é', 'três e bom']]), { j: 0, casas: ['n3'] });
+  assert.deepEqual(P.escutar(p, [['general'], ['é bom']]), { j: 0, casas: ['general'] });
+  assert.deepEqual(P.escutar(p, [['general é bom'], ['general é bom pro Beto']]), { j: 1, casas: ['general'] });
+  assert.equal(P.escutar(p, [['joga aí'], ['três cincos']]), null);
+  assert.equal(P.escutar(p, []), null);
 });
 
 test('são sempre de 2 a 4 jogadores', () => {
@@ -226,7 +345,7 @@ test('todo arquivo do index.html leva o ?v= da versão do sw.js, para o celular 
   const ler = (f) => require('node:fs').readFileSync(require('node:path').join(__dirname, '..', f), 'utf8');
   const versao = ler('sw.js').match(/const VERSAO = (\d+);/)[1];
   const arquivos = [...ler('index.html').matchAll(/(?:src|href)="([^"]+\.(?:js|css|webmanifest)[^"]*)"/g)].map((m) => m[1]);
-  assert.equal(arquivos.length, 8);
+  assert.equal(arquivos.length, 9);
   for (const a of arquivos) {
     assert.ok(a.endsWith(`?v=${versao}`), a);
     assert.ok(ler('sw.js').includes(`'${a.split('?')[0]}'`), `${a} falta na lista do modo offline`);

@@ -1,15 +1,17 @@
-// O ouvido: espera alguém perguntar "o que é bom?". Usa o reconhecimento de fala do navegador, que quase sempre precisa de internet.
+// O ouvido: espera alguém fazer uma pergunta em voz alta. Usa o reconhecimento de fala do navegador, que quase sempre precisa de internet.
 (() => {
   const P = (globalThis.Placar ??= {});
   const Reconhecimento = globalThis.SpeechRecognition ?? globalThis.webkitSpeechRecognition;
   const SEM_JEITO = ['not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported', 'network'];
   const PAUSA = 400;
+  const SILENCIO = 500;
   const MAX_CURTAS = 5;
 
   P.temOuvido = Boolean(Reconhecimento);
 
-  // Devolve uma função que liga (true) e desliga (false). `aoFalhar` recebe o erro, e aí o ouvido já está desligado.
-  P.criarOuvido = ({ aoPerguntar, aoFalhar }) => {
+  // Devolve uma função que liga (true) e desliga (false). `entender` recebe os trechos ouvidos e devolve o pedido ou null.
+  // `aoPerguntar` recebe o pedido. `aoFalhar` recebe o erro, e aí o ouvido já está desligado.
+  P.criarOuvido = ({ entender, aoPerguntar, aoFalhar }) => {
     let quer = false;
     let ativo = null;
     let espera = 0;
@@ -22,23 +24,28 @@
       const r = new Reconhecimento();
       const inicio = Date.now();
       let erro = '';
-      let perguntou = false;
-      Object.assign(r, { lang: 'pt-BR', continuous: true, interimResults: true, maxAlternatives: 3 });
+      let pedido = null;
+      let silencio = 0;
+      let fechando = false;
+      Object.assign(r, { lang: 'pt-BR', continuous: true, interimResults: true, maxAlternatives: 5 });
+      // Espera um instante sem mudança antes de responder, porque a frase chega aos pedaços: "general é bom" ainda pode
+      // virar "general é bom pro Beto". Não dá para confiar no `isFinal`: no Android ele vem ligado em cada pedaço.
       r.onresult = (e) => {
-        if (!quer || perguntou) return;
-        const trechos = [...e.results];
-        // A pergunta pode vir partida em dois resultados, por isso confere também tudo junto.
-        const ouvidos = [trechos.map((t) => t[0].transcript).join(' '), ...trechos.flatMap((t) => [...t].map((a) => a.transcript))];
-        perguntou = ouvidos.some(P.perguntou);
-        if (perguntou) r.abort();
+        if (!quer || fechando) return;
+        const novo = entender([...e.results].map((t) => [...t].map((a) => a.transcript)));
+        if (JSON.stringify(novo) === JSON.stringify(pedido)) return;
+        pedido = novo;
+        clearTimeout(silencio);
+        if (pedido) silencio = setTimeout(() => { fechando = true; r.abort(); }, SILENCIO);
       };
       r.onerror = (e) => { erro = e.error; };
       // O navegador para de ouvir sozinho depois de um silêncio. A resposta também espera o microfone fechar,
       // porque com ele aberto alguns celulares abaixam ou engolem a voz.
       r.onend = () => {
         ativo = null;
+        clearTimeout(silencio);
         if (!quer) return;
-        if (perguntou) { curtas = 0; aoPerguntar(); }
+        if (pedido) { curtas = 0; aoPerguntar(pedido); }
         else if (SEM_JEITO.includes(erro)) return falhar(erro);
         else {
           curtas = Date.now() - inicio < 1000 ? curtas + 1 : 0;
