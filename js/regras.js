@@ -3,8 +3,8 @@
   const P = (globalThis.Placar ??= {});
 
   // `fala` é o nome para a voz dizer, quando o da cartela não soa bem falado.
-  const numeros = [['Um', 'os uns'], ['Dois', 'os dois'], ['Três', 'os três'], ['Quatro', 'os quatros'], ['Cinco', 'os cincos'], ['Seis', 'os seis']]
-    .map(([nome, fala], i) => ({ id: `n${i + 1}`, nome, fala, tipo: 'numero', face: i + 1, ajuda: `Quantos dados deram ${i + 1}?` }));
+  const numeros = ['Um', 'Dois', 'Três', 'Quatro', 'Cinco', 'Seis']
+    .map((nome, i) => ({ id: `n${i + 1}`, nome, fala: `o ${nome.toLowerCase()}`, tipo: 'numero', face: i + 1, ajuda: `Quantos dados deram ${i + 1}?` }));
   const fixa = (id, nome, pontos, ajuda, fala) => ({ id, nome, fala, tipo: 'fixa', pontos, ajuda });
   const soma = (id, nome, ajuda) => ({ id, nome, tipo: 'soma', ajuda });
 
@@ -103,29 +103,18 @@
     return fim ? `${nomes} venceu por ${pontos}!` : `${nomes} está ganhando por ${pontos}`;
   };
 
-  // As casas abertas que mais valem a pena, da melhor para a pior. Número conta como três dados
-  // iguais e soma livre como 20, que é o que costuma sair.
+  // Todas as casas abertas de um jogador, da que mais vale para a que menos vale. Número conta como
+  // três dados iguais e soma livre como 20, que é o que costuma sair.
   const costumaDar = (partida, casa) => (casa.tipo === 'numero' ? casa.face * 3 : casa.tipo === 'soma' ? 20 : P.valor(partida, casa));
   P.abertas = (partida, j) => P.casas(partida)
     .filter((c) => partida.jogadores[j].marcas[c.id] === undefined)
     .sort((a, b) => costumaDar(partida, b) - costumaDar(partida, a));
 
-  const MELHORES = 3;
-  const dica = (partida, j, nomear) => {
-    const abertas = P.abertas(partida, j);
-    const nomes = P.juntarNomes(abertas.slice(0, MELHORES).map(nomear));
-    if (abertas.length > MELHORES) return `Ainda é bom: ${nomes}`;
-    return `Só ${abertas.length === 1 ? 'falta' : 'faltam'}: ${nomes}`;
-  };
-  P.dica = (partida, j) => dica(partida, j, (c) => c.nome);
-
-  // O que a voz diz depois de cada marca: quem está ganhando, de quem é a vez e o que ainda é bom fazer.
-  P.fala = (partida) => {
-    const frase = P.frase(partida);
+  // O que a voz diz quando alguém pergunta: tudo o que ainda é bom para quem está na vez, e só isso.
+  P.oQueEBom = (partida) => {
     const vez = P.vez(partida);
-    if (vez < 0) return frase;
-    const partes = [`Vez de ${partida.jogadores[vez].nome}`, dica(partida, vez, (c) => c.fala ?? c.nome)];
-    if (P.lideranca(partida).lideres.length) partes.unshift(frase);
-    return `${partes.join('. ')}.`;
+    if (vez < 0) return '';
+    const nomes = P.abertas(partida, vez).map((c) => c.fala ?? c.nome);
+    return `${nomes.length === 1 ? 'Só falta' : 'Ainda é bom'}: ${P.juntarNomes(nomes)}.`;
   };
 })();

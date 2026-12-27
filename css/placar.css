@@ -100,11 +100,6 @@ summary::-webkit-details-marker { display: none; }
 .frase { font-size: clamp(1.1rem, 5.3vw, 1.35rem); font-weight: 800; line-height: 1.1; text-wrap: balance; overflow-wrap: anywhere; }
 .frase { flex: 1; min-width: 0; }
 .topo .simples { flex: none; padding: 0 10px; }
-.voz { flex: none; display: flex; align-items: center; flex-direction: column; justify-content: center; gap: 2px; min-height: 48px; padding: 0 6px; border: 0; background: none; font-size: .95rem; font-weight: 700; line-height: 1; }
-.voz i { width: 40px; height: 24px; padding: 3px; border: 2px solid currentColor; border-radius: 99px; }
-.voz i::before { content: ''; display: block; width: 14px; height: 14px; border-radius: 50%; background: currentColor; transition: translate .15s; }
-.voz[aria-checked=true] i { background: var(--sobre-fundo); border-color: var(--sobre-fundo); }
-.voz[aria-checked=true] i::before { translate: 16px 0; background: var(--fundo); }
 
 .papel { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; margin: 0 8px; border-radius: 18px; background: var(--papel); }
 table { width: 100%; height: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
@@ -112,6 +107,8 @@ thead th, .canto { position: sticky; top: 0; z-index: 1; background: var(--papel
 thead th { padding: 8px 3px 6px; text-align: center; vertical-align: top; }
 .canto, tbody th { width: 31%; }
 .de-4 .canto, .de-4 tbody th { width: 28%; }
+.canto { padding: 0 4px 9px 10px; vertical-align: bottom; line-height: 1.15; color: var(--suave); }
+.canto b { display: block; color: var(--texto); }
 .nome { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; line-height: 1.2; }
 .total { display: block; font-size: 2.3rem; font-weight: 800; line-height: 1; padding: 2px 0; }
 .de-4 .total { font-size: 1.95rem; }
@@ -136,10 +133,9 @@ tbody button:active { background: var(--linha); }
 .na-vez .vazia::before { content: ''; display: block; width: 9px; height: 9px; margin: auto; border-radius: 50%; border: 2px solid var(--suave); }
 
 .pe { display: flex; align-items: center; gap: 8px; min-height: 68px; padding: 8px 14px max(8px, env(safe-area-inset-bottom)); color: var(--sobre-fundo); }
-.vez { flex: 1; min-width: 0; min-height: 52px; padding: 0; border: 0; background: none; text-align: left; line-height: 1.2; }
-.vez b { font-weight: 800; font-size: 1.2rem; }
-.vez small { display: block; font-size: 1rem; }
-.desfazer { border: 2px solid currentColor; background: none; }
+.vez { flex: 1; min-width: 0; line-height: 1.15; }
+.vez b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.25rem; font-weight: 800; }
+.desfazer { flex: none; min-height: 52px; padding: 0 12px; border: 2px solid currentColor; background: none; }
 .desfazer:disabled { opacity: .45; cursor: default; }
 .desfazer.cheio { background: var(--sobre-fundo); border-color: var(--sobre-fundo); color: var(--fundo); }
 
@@ -180,8 +176,10 @@ tbody button:active { background: var(--linha); }
 @media (prefers-reduced-motion: no-preference) {
   .folha[open] { animation: subir .22s cubic-bezier(.2, .8, .3, 1); }
   .nova-marca { animation: carimbo .3s cubic-bezier(.2, 1.5, .4, 1); }
+  .boa::before { animation: pulsar .5s ease-in-out 3; }
   .frase.mudou { animation: chegar .3s ease-out; }
 }
 @keyframes subir { from { translate: 0 40px; opacity: 0; } }
 @keyframes carimbo { from { scale: 1.7; opacity: 0; } }
 @keyframes chegar { from { translate: -10px 0; opacity: 0; } }
+@keyframes pulsar { 50% { scale: 2.1; border-color: var(--caneta); background: var(--caneta); } }

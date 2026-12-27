@@ -1,5 +1,5 @@
 // Deixa o placar funcionar sem internet: busca a versão nova na rede e usa a cópia guardada se não houver.
-const CACHE = 'placar-general-2';
+const CACHE = 'placar-general-3';
 const ARQUIVOS = [
   './', 'index.html', 'manifest.webmanifest', 'css/placar.css', 'js/regras.js', 'js/estado.js', 'js/voz.js', 'js/app.js',
   'fontes/barlow-500.woff2', 'fontes/barlow-700.woff2', 'fontes/barlow-800.woff2',

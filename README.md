@@ -9,7 +9,8 @@ Marca os pontos do General, o jogo de dados, no celular. Você joga com dados de
 3. Não saiu nada? Toque em uma casa e em **Riscar**.
 
 - **Placar ao vivo**: o topo mostra o total de cada um, quem está ganhando e por quanto.
-- **Voz**: depois de cada marca, o celular diz quem está ganhando, de quem é a vez e o que ainda é bom fazer. Toque em "Vez de…" para ouvir de novo, ou desligue em **Voz**.
+- **O que é bom?** O botão fala todos os números e todas as jogadas ainda em aberto para quem está na vez, do que mais vale para o que menos vale.
+- **Fim do jogo**: a voz diz quem ganhou e por quantos pontos. Fora isso, ela só fala quando você aperta o botão.
 - **Errou?** Use **Desfazer**, ou toque na casa para corrigir ou apagar.
 - **Jogar de novo** mantém a turma, soma a vitória e passa o começo para o próximo da mesa.
 
@@ -32,7 +33,7 @@ As regras do General mudam de um lugar para outro. Por isso há duas cartelas, e
 
 De boca é a jogada pronta no primeiro lance.
 
-O que "ainda é bom" são as três casas abertas que mais valem. Para comparar, uma casa de número conta como três dados iguais, e uma casa de soma, como 20 pontos.
+Na ordem do que é bom, uma casa de número conta como três dados iguais, e uma casa de soma, como 20 pontos.
 
 ## Para desenvolver
 
@@ -44,7 +45,7 @@ python3 -m http.server 5090
 
 Testes: `node --test testes/*.test.js`
 
-- `js/regras.js`: cartelas, pontos possíveis, soma, vez, frases e dicas. Não toca no DOM.
+- `js/regras.js`: cartelas, pontos possíveis, soma, vez, frases e o que ainda é bom. Não toca no DOM.
 - `js/estado.js`: criar a partida, marcar, desfazer e guardar. Não toca no DOM.
 - `js/voz.js`: a voz do aparelho.
 - `js/app.js`: as telas.

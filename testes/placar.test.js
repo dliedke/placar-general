@@ -116,30 +116,24 @@ test('no fim a frase diz quem venceu', () => {
   assert.equal(P.frase(p), 'Terminou tudo no zero');
 });
 
-test('a dica traz as casas abertas que mais valem, e muda quando elas são usadas', () => {
+test('o que é bom traz todos os números e todas as jogadas em aberto', () => {
   const p = nova();
-  assert.equal(P.dica(p, 0), 'Ainda é bom: General, Quadra e Sequência');
-  P.marcar(p, 0, 'general', 0);
-  P.marcar(p, 0, 'sequencia', 30);
-  assert.equal(P.dica(p, 0), 'Ainda é bom: Quadra, Fula e Seis');
-  assert.equal(P.dica(p, 1), 'Ainda é bom: General, Quadra e Sequência');
-  P.casas(p).filter((c) => !['fula', 'n2'].includes(c.id)).forEach((c) => P.marcar(p, 0, c.id, 0));
-  assert.equal(P.dica(p, 0), 'Só faltam: Fula e Dois');
-  P.marcar(p, 0, 'fula', 0);
-  assert.equal(P.dica(p, 0), 'Só falta: Dois');
+  assert.equal(P.oQueEBom(p), 'Ainda é bom: General, Quadra, Sequência, Fula, o seis, o cinco, o quatro, o três, o dois e o um.');
+  const c = nova(['Ana', 'Beto'], { cartela: 'completa' });
+  assert.equal(P.abertas(c, 0).length, 13);
+  assert.match(P.oQueEBom(c), /^Ainda é bom: General, sequência maior, sequência menor, Fula, Trinca, Quadra, Livre, o seis,/);
 });
 
-test('a voz diz quem ganha, de quem é a vez e o que ainda é bom', () => {
+test('o que é bom segue quem está na vez e tira o que já foi usado', () => {
   const p = nova();
-  assert.equal(P.fala(p), 'Vez de Ana. Ainda é bom: General, Quadra e Sequência.');
-  P.marcar(p, 0, 'fula', 25);
-  P.marcar(p, 1, 'general', 0);
   P.marcar(p, 0, 'general', 0);
-  P.marcar(p, 1, 'quadra', 0);
-  P.marcar(p, 0, 'quadra', 0);
-  assert.equal(P.fala(p), 'Ana está ganhando por 25 pontos. Vez de Beto. Ainda é bom: Sequência, Fula e os seis.');
-  encher(p, 0, 50); encher(p, 1, 0);
-  assert.equal(P.fala(p), 'Ana venceu por 50 pontos!');
+  assert.match(P.oQueEBom(p), /General/);
+  P.marcar(p, 1, 'n6', 18);
+  assert.equal(P.oQueEBom(p), 'Ainda é bom: Quadra, Sequência, Fula, o seis, o cinco, o quatro, o três, o dois e o um.');
+  P.casas(p).filter((c) => c.id !== 'n1').forEach((c) => { P.marcar(p, 0, c.id, 0); P.marcar(p, 1, c.id, 0); });
+  assert.equal(P.oQueEBom(p), 'Só falta: o um.');
+  P.marcar(p, 0, 'n1', 3); P.marcar(p, 1, 'n1', 0);
+  assert.equal(P.oQueEBom(p), '');
 });
 
 test('são sempre de 2 a 4 jogadores', () => {

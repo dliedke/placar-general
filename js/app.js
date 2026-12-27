@@ -54,7 +54,7 @@
   // ---------- Nova partida ----------
   const telaNova = () => {
     naCartela = false;
-    P.voz.calar();
+    P.calar();
     const base = partida;
     const nomes = Array.from({ length: P.MAX_JOGADORES }, (_, i) => base?.jogadores[i]?.nome ?? '');
     const escolha = { quantos: base?.jogadores.length ?? 2, cartela: base?.cartela ?? 'classica' };
@@ -101,7 +101,6 @@
       partida = P.novaPartida({ nomes: nomes.slice(0, escolha.quantos), cartela: escolha.cartela, pontos, boca }, base);
       P.salvar(partida);
       telaCartela();
-      P.voz.falar(P.fala(partida));
     };
 
     desenharNomes();
@@ -155,26 +154,20 @@
         return el('td', {}, botao);
       })));
 
-    partes.vez = el('button', { type: 'button', class: 'vez', onclick: () => P.voz.falar(P.fala(partida)) });
-    const voz = P.voz.tem && el('button', {
-      type: 'button', class: 'voz', role: 'switch', 'aria-checked': String(P.voz.ligada()),
-      onclick: () => {
-        P.voz.ligar(!P.voz.ligada());
-        voz.setAttribute('aria-checked', String(P.voz.ligada()));
-        P.voz.falar(P.fala(partida));
-      },
-    }, el('span', {}, 'Voz'), el('i', { 'aria-hidden': 'true' }));
+    partes.vez = el('p', { class: 'vez' });
+    partes.rodada = el('td', { class: 'canto' });
+    partes.bom = el('button', { type: 'button', class: 'desfazer cheio', onclick: dizerOQueEBom }, 'O que é bom?');
     partes.desfazer = el('button', { type: 'button', class: 'desfazer', onclick: desfazer }, 'Desfazer');
     partes.resultado = el('button', { type: 'button', class: 'desfazer cheio', onclick: folhaResultado }, 'Resultado');
 
     tela.className = 'jogo';
     tela.replaceChildren(
-      el('header', { class: 'topo' }, partes.frase, voz, el('button', { type: 'button', class: 'simples', 'aria-label': 'Nova partida', onclick: telaNova }, 'Nova')),
+      el('header', { class: 'topo' }, partes.frase, el('button', { type: 'button', class: 'simples', 'aria-label': 'Nova partida', onclick: telaNova }, 'Nova')),
       el('div', { class: 'papel' }, el('table', { style: `--casas:${linhas.length}`, class: `de-${jogadores.length}` },
         el('caption', { class: 'so-leitor' }, 'Cartela do General'),
-        el('thead', {}, el('tr', {}, el('td', { class: 'canto' }), cabeca)),
+        el('thead', {}, el('tr', {}, partes.rodada, cabeca)),
         el('tbody', {}, linhas))),
-      el('footer', { class: 'pe' }, partes.vez, partes.desfazer, partes.resultado),
+      el('footer', { class: 'pe' }, partes.vez, partes.desfazer, partes.bom, partes.resultado),
     );
     atualizar();
     scrollTo(0, 0);
@@ -220,9 +213,9 @@
       partes.frase.textContent = frase;
       animar(partes.frase, 'mudou');
     }
-    partes.vez.replaceChildren(...(fim ? [el('b', {}, 'Fim de jogo')] : [
-      el('span', {}, 'Vez de ', el('b', {}, partida.jogadores[vez].nome), ` · rodada ${P.rodada(partida)}`),
-      el('small', {}, P.dica(partida, vez))]));
+    partes.vez.replaceChildren(...(fim ? [el('b', {}, 'Fim de jogo')] : ['Vez de', el('b', {}, partida.jogadores[vez].nome)]));
+    partes.rodada.replaceChildren('Rodada', el('b', {}, `${P.rodada(partida)} de ${P.casas(partida).length}`));
+    partes.bom.hidden = fim;
     partes.desfazer.disabled = !partida.historico.length;
     partes.resultado.hidden = !fim;
   };
@@ -234,8 +227,17 @@
     P.salvar(partida);
     atualizar();
     animar(partes.casas.get(`${j}:${casa.id}`), 'nova-marca');
-    P.voz.falar(P.fala(partida));
-    if (!antes && P.acabou(partida)) folhaResultado();
+    P.calar();
+    if (antes || !P.acabou(partida)) return;
+    folhaResultado();
+    P.falar(P.frase(partida));
+  };
+
+  // Fala tudo o que está em aberto para quem está na vez e pisca essas casas, para quem está sem som.
+  const dizerOQueEBom = () => {
+    const vez = P.vez(partida);
+    P.abertas(partida, vez).forEach((c) => animar(partes.casas.get(`${vez}:${c.id}`), 'boa'));
+    P.falar(P.oQueEBom(partida));
   };
 
   const desfazer = () => {
@@ -244,7 +246,7 @@
     P.salvar(partida);
     atualizar();
     animar(partes.casas.get(`${lance.j}:${lance.id}`), 'nova-marca');
-    P.voz.falar(`Desfeito. ${P.fala(partida)}`);
+    P.calar();
     aviso.textContent = `Desfeito: ${partida.jogadores[lance.j].nome}, ${P.casa(partida, lance.id).nome}`;
   };
 
@@ -271,7 +273,6 @@
           partida = P.revanche(partida);
           P.salvar(partida);
           telaCartela();
-          P.voz.falar(P.fala(partida));
         } }, 'Jogar de novo'),
         el('button', { type: 'button', class: 'simples', onclick: () => folha.close() }, 'Ver a cartela')));
   };
@@ -283,7 +284,7 @@
     try { trava = await navigator.wakeLock?.request('screen'); } catch { /* bateria fraca ou sem suporte */ }
   };
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') P.voz.calar();
+    if (document.visibilityState === 'hidden') P.calar();
     ficarAceso();
   });
 
