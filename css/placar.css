@@ -4,7 +4,7 @@
 @font-face { font-family: Barlow; font-weight: 800; font-display: swap; src: url(../fontes/barlow-800.woff2) format('woff2'); }
 
 :root {
-  color-scheme: light;
+  color-scheme: only light; /* sem o `only`, o modo escuro forçado de alguns celulares repinta o tema claro */
   --fundo: #ffcb2e;
   --sobre-fundo: #14225f;
   --papel: #ffffff;

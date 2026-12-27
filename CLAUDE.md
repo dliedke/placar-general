@@ -41,4 +41,5 @@ Scripts clássicos, não módulos. Cada arquivo é uma função imediata que pen
 - **Pontos**: os valores fixos e o prêmio de boca são de cada partida, porque uma partida salva antiga pode ter valores trocados. Use `P.valor(partida, casa)`, não `casa.pontos`.
 - **Segurança**: nome de jogador é texto livre. Monte a tela com `el()`, que só insere texto, e nunca com `innerHTML`.
 - **Cores** ficam nas variáveis do `:root`, com o tema escuro logo abaixo, em `data-tema`. `--fundo` se repete em `BARRA`, no `tema.js`. Mudou uma, confira nos dois temas.
+- **Modo escuro forçado**: alguns navegadores do Android repintam páginas claras. O `only light` do `:root` impede isso. Para testar, ligue `Emulation.setAutoDarkModeOverride` no Chrome.
 - **Animação**: respeite `prefers-reduced-motion`.
