@@ -128,6 +128,27 @@ test('no fim a voz diz quem venceu e o total de cada um, do primeiro ao último'
   assert.equal(P.falaFinal(zero), 'Terminou tudo no zero.');
 });
 
+test('a voz fala o nome do jeito ensinado, e a tela continua com o nome escrito', () => {
+  const p = nova(['Elisangélica', 'Beto']);
+  P.ensinarFala(p, 'Elisangélica', '  Elisan  gélica ');
+  assert.ok(P.oQueEBom(p).startsWith('Elisan gélica, ainda é bom:'));
+  encher(p, 0, 50); encher(p, 1, 0);
+  assert.equal(P.frase(p), 'Elisangélica venceu por 50 pontos!');
+  assert.equal(P.falaFinal(p), 'Elisan gélica venceu por 50 pontos! Placar final: Elisan gélica, 50 pontos; Beto, 0 pontos.');
+  // Vale nas próximas partidas, mesmo se a pessoa ficar uma de fora.
+  const semEla = P.novaPartida({ nomes: ['Beto', 'Caio'] }, P.completar(JSON.parse(JSON.stringify(p))));
+  assert.equal(P.falado(P.novaPartida({ nomes: ['Elisangélica', 'Beto'] }, semEla), 'Elisangélica'), 'Elisan gélica');
+  P.ensinarFala(p, 'Elisangélica', '');
+  assert.equal(P.falado(p, 'Elisangélica'), 'Elisangélica');
+  assert.deepEqual(P.completar({ ...nova(), falas: { Ana: 3, Beto: 'Bêto' } }).falas, { Beto: 'Bêto' });
+  const { falas, ...antiga } = nova();
+  assert.deepEqual(P.completar(antiga).falas, {});
+});
+
+test('a sugestão de fala separa antes da sílaba com acento', () => {
+  assert.deepEqual(['Elisangélica', 'Angélica', 'Patrícia', 'Érica', 'Daniel'].map(P.sugerirFala), ['Elisan gélica', 'An gélica', 'Pa trícia', null, null]);
+});
+
 test('o que é bom chama pelo nome e traz tudo em aberto, começando do um', () => {
   const p = nova();
   assert.equal(P.oQueEBom(p), 'Ana, ainda é bom: o um, o dois, o três, o quatro, o cinco, o seis, Fula, Sequência, Quadra e General.');

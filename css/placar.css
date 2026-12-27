@@ -119,7 +119,9 @@ thead th { padding: 8px 3px 6px; text-align: center; vertical-align: top; }
 .de-4 .canto, .de-4 tbody th { width: 28%; }
 .canto { padding: 0 4px 9px 10px; vertical-align: bottom; line-height: 1.15; color: var(--suave); }
 .canto b { display: block; color: var(--texto); }
-.nome { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; line-height: 1.2; }
+/* O toque vale na coluna inteira do topo, não só no nome. */
+.nome::after { content: ''; position: absolute; inset: 0; }
+.nome { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; line-height: 1.2; }
 .total { display: block; font-size: 2.3rem; font-weight: 800; line-height: 1; padding: 2px 0; }
 .de-4 .total { font-size: 1.95rem; }
 .extra { display: block; min-height: 1.15em; font-size: .875rem; line-height: 1.15; color: var(--suave); }
@@ -164,6 +166,10 @@ tbody button:active { background: var(--linha); }
 .folha h2 { font-size: 1.55rem; font-weight: 800; line-height: 1.1; overflow-wrap: anywhere; }
 .folha-topo p { color: var(--suave); margin-top: 3px; }
 .recado { margin-bottom: 16px; }
+.fala { display: grid; gap: 14px; }
+.linha-fala { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.linha-fala input { flex: 1; min-width: 0; }
+.tentar { min-height: 48px; padding: 0 14px; border: 2px solid var(--linha); border-radius: var(--raio); background: none; color: var(--caneta); font-weight: 700; }
 .fechar { flex: none; width: 48px; height: 48px; margin: -8px -8px 0 0; border: 0; background: none; font-size: 1.2rem; }
 .pontos { display: grid; gap: 8px; grid-template-columns: repeat(5, 1fr); }
 .pontos.fixa { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }

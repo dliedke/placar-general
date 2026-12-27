@@ -170,7 +170,7 @@
     const cabeca = jogadores.map((j, i) => {
       const total = el('output', { class: 'total' }, '0');
       const coluna = el('th', { scope: 'col' },
-        el('span', { class: 'nome' }, j.nome), total,
+        el('button', { type: 'button', class: 'nome', 'aria-haspopup': 'dialog', onclick: () => folhaFala(j.nome) }, j.nome), total,
         temVitoria && el('span', { class: 'extra' }, j.vitorias ? `${j.vitorias} ${j.vitorias === 1 ? 'vitória' : 'vitórias'}` : ''));
       partes.totais[i] = total;
       partes.colunas[i] = coluna;
@@ -298,6 +298,25 @@
       el('div', { class: 'fim-folha' },
         botao(0, 'Riscar', 'riscar'),
         atual !== undefined && el('button', { type: 'button', class: 'simples', onclick: () => marcar(j, casa, null) }, 'Apagar a marca')));
+  };
+
+  // Para quando a voz do aparelho erra um nome: ouvir, escrever de outro jeito e guardar. O nome na tela não muda.
+  const folhaFala = (nome) => {
+    const campo = el('input', { type: 'text', maxlength: P.MAX_FALA, 'aria-label': `Como a voz fala ${nome}`, autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'done' });
+    campo.value = P.falado(partida, nome);
+    const ouvirNome = () => { P.falar(`${campo.value.trim() || nome}, ainda é bom.`, DEVAGAR, ajustarOuvido); ajustarOuvido(); };
+    const tentar = (fala) => el('button', { type: 'button', class: 'tentar', onclick: () => { campo.value = fala; ouvirNome(); } }, fala);
+    const sugestao = P.sugerirFala(nome);
+    abrirFolha(`Como a voz fala ${nome}`, 'Saiu errado? Escreva do jeito que soa e ouça. Na tela, o nome continua igual.',
+      el('form', { class: 'fala', onsubmit: (e) => {
+        e.preventDefault();
+        P.ensinarFala(partida, nome, campo.value);
+        P.salvar(partida);
+        folha.close();
+      } },
+      el('div', { class: 'linha-fala' }, campo, el('button', { type: 'button', class: 'desfazer', onclick: ouvirNome }, 'Ouvir')),
+      sugestao && el('div', { class: 'linha-fala' }, 'Tente:', tentar(sugestao), tentar(nome)),
+      el('button', { type: 'submit', class: 'principal' }, 'Guardar')));
   };
 
   const folhaResultado = () => {

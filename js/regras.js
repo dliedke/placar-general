@@ -93,9 +93,15 @@
 
   P.juntarNomes = (nomes) => (nomes.length < 2 ? nomes.join('') : `${nomes.slice(0, -1).join(', ')} e ${nomes.at(-1)}`);
 
-  P.frase = (partida) => {
+  // Como a voz diz um nome: do jeito que a pessoa ensinou ou, sem isso, como está escrito.
+  P.falado = (partida, nome) => (Object.hasOwn(partida.falas, nome) ? partida.falas[nome] : nome);
+
+  // Algumas vozes erram a sílaba forte mesmo com acento. Separar antes dela costuma resolver: "Elisan gélica".
+  P.sugerirFala = (nome) => nome.match(/^(.*?[^\s])((?:[bcdfgptv][lr]|[cln]h|[b-df-hj-np-tv-z])?[áéíóúâêôãõ].*)$/i)?.slice(1).join(' ') ?? null;
+
+  P.frase = (partida, falada = false) => {
     const { lideres, vantagem } = P.lideranca(partida);
-    const nomes = P.juntarNomes(lideres.map((x) => x.nome));
+    const nomes = P.juntarNomes(lideres.map((x) => (falada ? P.falado(partida, x.nome) : x.nome)));
     const pontos = `${vantagem} ${vantagem === 1 ? 'ponto' : 'pontos'}`;
     const fim = P.acabou(partida);
     if (!lideres.length) return fim ? 'Terminou tudo no zero' : 'Ninguém pontuou ainda';
@@ -106,8 +112,8 @@
   // O que a voz diz no fim: quem venceu e o total de cada um, do primeiro ao último.
   P.falaFinal = (partida) => {
     const lista = P.classificacao(partida);
-    if (!lista[0].total) return `${P.frase(partida)}.`;
-    return `${P.frase(partida)} Placar final: ${lista.map((x) => `${x.nome}, ${x.total} ${x.total === 1 ? 'ponto' : 'pontos'}`).join('; ')}.`;
+    if (!lista[0].total) return `${P.frase(partida, true)}.`;
+    return `${P.frase(partida, true)} Placar final: ${lista.map((x) => `${P.falado(partida, x.nome)}, ${x.total} ${x.total === 1 ? 'ponto' : 'pontos'}`).join('; ')}.`;
   };
 
   // Todas as casas abertas de um jogador, na ordem da cartela: do um ao seis e depois as jogadas.
@@ -122,6 +128,6 @@
     const vez = P.vez(partida);
     if (vez < 0) return '';
     const nomes = P.abertas(partida, vez).map((c) => c.fala ?? c.nome);
-    return `${partida.jogadores[vez].nome}, ${nomes.length === 1 ? 'só falta' : 'ainda é bom'}: ${P.juntarNomes(nomes)}.`;
+    return `${P.falado(partida, partida.jogadores[vez].nome)}, ${nomes.length === 1 ? 'só falta' : 'ainda é bom'}: ${P.juntarNomes(nomes)}.`;
   };
 })();

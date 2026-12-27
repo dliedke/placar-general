@@ -20,6 +20,7 @@ Feito para o celular, direto no navegador. Para usar como app, escolha "Adiciona
 - **O que é bom?** O botão chama pelo nome quem está na vez e fala devagar tudo o que ainda está em aberto, do um ao seis e depois as jogadas.
 - **Perguntar em voz alta**: ligue o microfone no topo da cartela e alguém pergunta "O que é bom?". O placar responde sem ninguém tocar no celular.
 - **Fim do jogo**: a voz diz quem ganhou, por quantos pontos e o total de cada um. Fora isso, ela só fala quando você pede.
+- **A voz fala um nome errado?** Toque no nome, no topo da cartela, ouça e escreva do jeito que soa. Na tela, o nome não muda.
 - **Calar a voz**: toque em qualquer lugar da tela.
 - **Tela cheia**: no Android, entra sozinha quando você toca em **Começar** ou na cartela. Para sair, use o voltar do celular; ela volta na próxima partida. No iPhone, use pela tela inicial.
 - **Claro ou escuro**: o app segue o tema do aparelho até você mexer no botão do topo. Depois vale a sua escolha.

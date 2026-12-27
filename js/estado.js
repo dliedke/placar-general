@@ -7,6 +7,8 @@
   P.MIN_JOGADORES = 2;
   P.MAX_JOGADORES = 4;
   P.MAX_NOME = 12;
+  P.MAX_FALA = 30;
+  const MAX_FALAS = 50;
 
   const inteiro = (v, min, max, padrao) => {
     const n = v === '' || v === null || v === undefined ? NaN : Math.round(Number(v));
@@ -30,7 +32,14 @@
     P.CARTELAS[cartela].casas.filter((c) => c.tipo === 'fixa').map((c) => [c.id, inteiro(pontos?.[c.id], 1, P.MAX_PONTOS, c.pontos)]),
   );
 
-  // As vitórias da turma seguem pelo nome. A da partida anterior só conta se ela terminou.
+  // Ensina a voz a dizer um nome. Vazio ou igual ao nome volta ao normal.
+  P.ensinarFala = (p, nome, fala) => {
+    const limpa = String(fala ?? '').trim().replace(/\s+/g, ' ').slice(0, P.MAX_FALA);
+    delete p.falas[nome];
+    if (limpa && limpa !== nome) p.falas[nome] = limpa;
+  };
+
+  // As vitórias da turma e o jeito de falar cada nome seguem pelo nome. A da partida anterior só conta se ela terminou.
   P.novaPartida = ({ nomes, cartela = 'classica', pontos, boca, inicio = 0 }, anterior = null) => {
     const vitorias = new Map((anterior?.jogadores ?? []).map((j) => [j.nome, j.vitorias]));
     if (anterior && P.acabou(anterior)) P.vencedores(anterior).forEach((v) => vitorias.set(v.nome, vitorias.get(v.nome) + 1));
@@ -41,6 +50,7 @@
       boca: inteiro(boca, 0, P.MAX_PONTOS, P.CARTELAS[cartela].boca),
       inicio: inicio % jogadores.length,
       jogadores,
+      falas: { ...anterior?.falas },
       historico: [],
     };
   };
@@ -81,6 +91,9 @@
       j.vitorias = inteiro(salvo?.vitorias, 0, 9999, 0);
       P.casas(p).forEach((c) => { if (vale(c, salvo?.marcas?.[c.id])) j.marcas[c.id] = salvo.marcas[c.id]; });
     });
+    if (d.falas && typeof d.falas === 'object') {
+      Object.entries(d.falas).slice(-MAX_FALAS).forEach(([nome, fala]) => { if (typeof fala === 'string') P.ensinarFala(p, nome, fala); });
+    }
     if (Array.isArray(d.historico)) {
       p.historico = d.historico.filter((h) => p.jogadores[h?.j] && P.casa(p, h.id) && (h.antes === null || vale(P.casa(p, h.id), h.antes)))
         .slice(-MAX_HISTORICO).map(({ j, id, antes }) => ({ j, id, antes }));
