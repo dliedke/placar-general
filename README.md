@@ -40,6 +40,12 @@ A partida fica guardada só no aparelho, e a tela não apaga durante o jogo, se 
 
 Sem dizer o nome de alguém, a resposta é sobre quem está na vez. Seguida, full e "quatro iguais" também valem para Sequência, Fula e Quadra.
 
+### Respostas engraçadas
+
+O placar também responde a perguntas como "como eu ganho esse jogo?", "por que eu sempre perco?", "esses dados tão viciados", "por que o Beto tem tanta sorte?", "quem vai ganhar?" e "conta uma piada". Para qualquer outra pergunta, comece com "Placar": "Placar, qual é a capital da França?".
+
+Elas vêm ligadas. Para desligar, toque no microfone e use a chave **Respostas engraçadas**. O app lembra a escolha.
+
 ### Sobre o microfone
 
 Ele começa desligado toda vez que o app abre e só ouve com a cartela na tela. O placar não grava nada, e o botão **O que é bom?** funciona sem ele. Ao ligar, você escolhe, e o app lembra a escolha:
@@ -90,6 +96,7 @@ Testes: `node --test testes/*.test.js`
 | `js/tema.js` | claro ou escuro |
 | `js/voz.js` | a voz do aparelho |
 | `js/perguntas.js` | entender as perguntas em voz alta e montar as respostas |
+| `js/gracas.js` | as perguntas de brincadeira e as respostas engraçadas |
 | `js/ouvido.js` | o microfone do navegador |
 | `js/ouvido-local.js` | o microfone sem apito, que entende a fala no aparelho |
 | `js/vocabulario.js` | as palavras e os nomes que o sem apito espera ouvir |

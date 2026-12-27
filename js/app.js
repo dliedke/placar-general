@@ -70,7 +70,11 @@
 
   // Dois jeitos de ouvir, e a pessoa escolhe: o do navegador, que apita em alguns celulares, e o que entende no aparelho.
   const CHAVE_OUVIDO = 'placar-general:ouvido';
-  const entender = (trechos) => P.escutar(partida, trechos);
+  // As respostas engraçadas vêm ligadas, e quem não quer desliga na folha do microfone.
+  const CHAVE_GRACAS = 'placar-general:gracas';
+  let gracas = true;
+  try { gracas = localStorage.getItem(CHAVE_GRACAS) !== 'nao'; } catch { /* navegação privada */ }
+  const entender = (trechos) => P.escutar(partida, trechos, gracas);
   const aoPerguntar = (pedido) => responder(pedido);
   const aoFalhar = (erro) => {
     microfone = false;
@@ -84,7 +88,7 @@
     }[erro] ?? 'O reconhecimento de fala não funcionou neste aparelho. O botão "O que é bom?" continua funcionando.');
   };
   const ouvidos = {
-    ...(P.temOuvidoLocal && { local: P.criarOuvidoLocal({ partida: () => partida, entender, aoPerguntar, aoFalhar }) }),
+    ...(P.temOuvidoLocal && { local: P.criarOuvidoLocal({ partida: () => partida, comGracas: () => gracas, entender, aoPerguntar, aoFalhar }) }),
     ...(P.temOuvido && { navegador: P.criarOuvido({ entender, aoPerguntar, aoFalhar }) }),
   };
   const OUVIDOS = {
@@ -150,6 +154,11 @@
           el('input', { type: 'radio', name: 'ouvido', value: id, checked: ouvido === id, onchange: () => escolher(id) }),
           el('span', {}, el('b', {}, OUVIDOS[id][0]), el('small', {}, OUVIDOS[id][1]))))))
         : el('p', { class: 'recado' }, OUVIDOS[ouvido][1]),
+      el('button', { type: 'button', class: 'chave', role: 'switch', 'aria-checked': String(gracas), onclick: (e) => {
+        gracas = !gracas;
+        e.currentTarget.setAttribute('aria-checked', String(gracas));
+        try { localStorage.setItem(CHAVE_GRACAS, gracas ? 'sim' : 'nao'); } catch { /* vale só até fechar */ }
+      } }, el('span', {}, el('b', {}, 'Respostas engraçadas'), el('small', {}, 'Para quem pergunta "por que eu sou tão ruim?"')), el('i', { 'aria-hidden': 'true' })),
       el('div', { class: 'acoes' }, el('button', { type: 'button', class: 'principal', onclick: () => { folha.close(); ligarMicrofone(); } }, 'Ligar o microfone')));
   };
 
@@ -338,13 +347,13 @@
     P.falar(P.falaFinal(partida));
   };
 
-  // A lista sai devagar, para dar tempo de acompanhar na cartela. Se uma casa é boa ou não sai no ritmo normal, que é curto.
+  // A lista sai devagar, para dar tempo de acompanhar na cartela. Se uma casa é boa ou não sai no ritmo normal, que é curto, e a brincadeira também.
   // E mexe nas casas da resposta, para quem está sem som.
   const responder = (pedido) => {
     const { texto, abertas, usadas } = P.responder(partida, pedido);
     abertas.forEach((c) => animar(partes.casas.get(`${pedido.j}:${c.id}`), 'boa'));
     usadas.forEach((c) => animar(partes.casas.get(`${pedido.j}:${c.id}`), 'nova-marca'));
-    P.falar(texto, pedido.casas ? 1 : DEVAGAR, ajustarOuvido);
+    P.falar(texto, pedido.casas || pedido.graca ? 1 : DEVAGAR, ajustarOuvido);
     ajustarOuvido();
   };
   const dizerOQueEBom = () => responder({ j: P.vez(partida), casas: null });

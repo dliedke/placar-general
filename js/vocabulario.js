@@ -79,7 +79,7 @@
 
   // `frases` é o que ele espera ouvir. `nomes` liga cada forma ao nome de verdade. `duvidosos` são os nomes que o modelo não
   // conhece inteiros: podem sair errados ou nem sair.
-  P.vocabulario = (partida, conhecidas) => {
+  P.vocabulario = (partida, conhecidas, comGracas = true) => {
     const nomes = [];
     const duvidosos = [];
     const conhece = (texto) => palavrasDe(texto).every((x) => /^\d+$/.test(x) || conhecidas.has(som(x)));
@@ -90,8 +90,13 @@
       if (!formas.length || (conhecidas && !jeitos.some(conhece))) duvidosos.push(nome);
     }
     nomes.sort((a, b) => b.forma.length - a.forma.length);
+    const gracas = !comGracas ? [] : [
+      ...Object.values(P.GRACAS).flatMap((g) => g.frases),
+      ...nomes.flatMap(({ forma }) => ['o', 'a'].flatMap((x) => [`por que ${x} ${forma} é tão ruim`, `por que ${x} ${forma} tem tanta sorte`, `${x} ${forma} tá roubando`])),
+    ];
     const frases = [...new Set([
       ...PERGUNTAS,
+      ...gracas,
       ...nomes.flatMap(({ forma }) => ['pro', 'pra', 'para o', 'para a'].flatMap((x) => [`${x} ${forma}`, `o que falta ${x} ${forma}`, `o que é bom ${x} ${forma}`, `é bom ${x} ${forma}`])),
       ...CASAS.flatMap((c) => [`o ${c} é bom`, `a ${c} é boa`, `${c} é bom`, `${c} ainda dá`, `posso marcar o ${c}`, `falta o ${c}`, `é bom o ${c}`, `o ${c} tá livre`, `a ${c} já foi`]),
       ...CONVERSA, '[unk]',
@@ -106,7 +111,7 @@
     for (const { forma, nome } of nomes) texto = texto.replaceAll(` ${forma} `, ` ${nome} `);
     const certos = [...new Set(nomes.map((x) => x.nome))].map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') || '[]';
     const alguem = new RegExp(` (?:pro|pra|para)(?: [oa])? (?:${certos}) `);
-    const outraCoisa = / (?:pra|para) (?:mim|ela|ele|nós|nos|gente|a gente|eu|que|fazer|marcar|usar|botar|colocar|riscar) /;
+    const outraCoisa = / (?:pra|para) (?:mim|ela|ele|nós|nos|gente|a gente|eu|que|fazer|marcar|usar|botar|colocar|riscar|ganhar|vencer|tirar|roubar|acabar|terminar) /;
     const perdido = / (pro|(?:pra|para)(?: [oa](?= ))?)(?:(?: \S+){0,3} $| \S+(?= ))/;
     if (!alguem.test(texto) && !outraCoisa.test(texto) && perdido.test(texto)) {
       if (duvidosos.length !== 1) return null;

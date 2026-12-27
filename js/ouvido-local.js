@@ -48,7 +48,7 @@
 
   // Devolve uma função que liga (true) e desliga (false), como a de `P.criarOuvido`. Antes de ligar, chame `preparar` em um
   // toque: ele baixa o que falta. `soltar` devolve a memória e também cancela o que estiver baixando.
-  P.criarOuvidoLocal = ({ partida, entender, aoPerguntar, aoFalhar }) => {
+  P.criarOuvidoLocal = ({ partida, comGracas, entender, aoPerguntar, aoFalhar }) => {
     let modelo = null;
     let conhecidas = null;
     let contexto = null;
@@ -84,7 +84,7 @@
       const taxa = contexto.sampleRate;
       const no = contexto.createScriptProcessor(taxa > 24000 ? 8192 : 4096, 1, 1);
       const jogo = partida();
-      const vocabulario = P.vocabulario(jogo, conhecidas);
+      const vocabulario = P.vocabulario(jogo, conhecidas, comGracas());
       const ouvinte = new modelo.KaldiRecognizer(taxa, JSON.stringify(vocabulario.frases));
       const este = { som, fonte, no, ouvinte, nomes: nomesDe(jogo) };
       let naFila = 0;

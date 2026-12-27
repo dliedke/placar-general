@@ -91,15 +91,18 @@
     return { j: P.vez(partida), resto: fala };
   };
 
-  // Entende uma frase. Devolve de quem se pergunta (`j`) e as casas, ou `casas` null quando é a lista toda. Sem pergunta, null.
-  P.entender = (partida, texto) => {
+  // Entende uma frase. Devolve de quem se pergunta (`j`) e as casas, ou `casas` null quando é a lista toda. Pergunta de
+  // brincadeira vem com o tema em `graca`, e `comGracas` false deixa todas passarem. Sem pergunta, null.
+  P.entender = (partida, texto, comGracas = true) => {
     const { j, resto } = acharPessoa(partida, limpar(texto).slice(-200));
     if (j < 0) return null;
     if (LISTA.some((r) => r.test(resto))) return { j, casas: null };
+    const graca = comGracas ? P.acharGraca(resto) : null;
+    if (graca && graca !== P.QUALQUER) return { j, casas: null, graca };
     const fala = semEnganos(resto);
     // O acento separa "e o três?" de "é o três", que é só alguém respondendo.
     const citadas = CASA.map((r) => fala.match(r)?.[1]).find(Boolean) ?? (/^\s*e\s/i.test(texto) ? fala.match(E_TAMBEM)?.[1] : null);
-    if (!citadas) return null;
+    if (!citadas) return graca && { j, casas: null, graca };
     return { j, casas: [...new Set([...citadas.matchAll(UMA_CASA)].flatMap((m) => {
       const ids = idsDe(m[1]);
       const daCartela = ids.filter((id) => P.casa(partida, id));
@@ -108,13 +111,18 @@
   };
 
   // Entende o que o microfone já ouviu: uma lista de trechos, cada um com as alternativas, da mais provável à menos.
-  // Começa pelo trecho mais novo. A pergunta também pode vir partida em dois.
-  P.escutar = (partida, trechos) => {
-    for (const frase of [...trechos].reverse().flat()) {
-      const pedido = P.entender(partida, frase);
-      if (pedido) return pedido;
+  // Começa pelo trecho mais novo. A pergunta também pode vir partida em dois. A brincadeira que serve para qualquer pergunta
+  // só vale se nada mais serviu.
+  P.escutar = (partida, trechos, comGracas = true) => {
+    const frases = [...trechos].reverse().flat();
+    if (trechos.length > 1) frases.push(trechos.slice(-2).map((t) => t[0]).join(' '));
+    let qualquer = null;
+    for (const frase of frases) {
+      const pedido = P.entender(partida, frase, comGracas);
+      if (pedido && pedido.graca !== P.QUALQUER) return pedido;
+      qualquer ??= pedido;
     }
-    return trechos.length > 1 ? P.entender(partida, trechos.slice(-2).map((t) => t[0]).join(' ')) : null;
+    return qualquer;
   };
 
   // ---------- Resposta ----------
@@ -129,7 +137,9 @@
   P.ehEco = (pedido, respondido) => Boolean(pedido.casas && respondido?.casas) && pedido.casas.every((id) => respondido.casas.includes(id));
 
   // O texto da resposta, com o nome primeiro, e as casas para piscar na cartela.
-  P.responder = (partida, { j, casas }) => {
+  P.responder = (partida, { j, casas, graca }) => {
+    const nome = P.falado(partida, partida.jogadores[j].nome);
+    if (graca) return { texto: P.dizerGraca(graca, nome), abertas: [], usadas: [] };
     const abertas = P.abertas(partida, j);
     if (!casas) return { texto: P.oQueEBom(partida, j), abertas, usadas: [] };
     const daCartela = casas.map((id) => P.casa(partida, id)).filter(Boolean);
@@ -139,7 +149,6 @@
     }
     const boas = daCartela.filter((c) => abertas.includes(c));
     const usadas = daCartela.filter((c) => !abertas.includes(c));
-    const nome = P.falado(partida, partida.jogadores[j].nome);
     const lista = (cs) => P.juntarNomes(cs.map(P.comArtigo));
     const texto = boas.length
       ? `${nome}, ${lista(boas)} ${eBom(boas)}${usadas.length ? `, mas ${lista(usadas)} não` : ''}.`

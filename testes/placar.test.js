@@ -1,6 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 require('../js/regras.js');
+require('../js/gracas.js');
 require('../js/perguntas.js');
 require('../js/estado.js');
 require('../js/vocabulario.js');
@@ -342,6 +343,80 @@ test('o ouvido usa o trecho mais novo, as outras alternativas e a pergunta parti
   assert.equal(P.escutar(p, []), null);
 });
 
+// ---------- Perguntas de brincadeira ----------
+const graca = (p, t) => { const r = P.entender(p, t); return r && [r.j, r.graca]; };
+
+test('o ouvido entende as perguntas de brincadeira', () => {
+  const p = nova();
+  for (const [id, frases] of Object.entries({
+    ganhar: ['Como eu ganho esse jogo?', 'como é que eu ganho', 'como que ganha esse jogo', 'como eu faço pra ganhar', 'como ganhar', 'o que eu faço pra ganhar', 'o que eu preciso fazer pra ganhar', 'qual o segredo'],
+    ruim: ['Porque eu sou tão ruim?', 'por que eu sou tão ruim', 'por que é que eu sou tão ruim', 'por que eu jogo tão mal', 'Porque eu sempre perco?', 'nossa, por que eu só perco', 'por que eu nunca ganho', 'por que eu não ganho', 'será que eu sou ruim'],
+    azar: ['por que eu tenho tanto azar', 'por que os dados me odeiam', 'por que não sai nada', 'por que só sai um'],
+    viciados: ['esses dados tão com problema', 'esses dados tão viciados', 'esses dados estão viciados', 'esse dado tá viciado', 'os dados estão com defeito', 'esses dados só podem estar viciados', 'será que esses dados são viciados', 'esses dados não prestam'],
+    general: ['como eu faço um general', 'como eu consigo general', 'como é que tira general'],
+    vencedor: ['quem vai ganhar', 'será que eu ganho', 'será que eu vou ganhar', 'eu ainda tenho chance'],
+    melhor: ['quem é o melhor', 'quem joga melhor'],
+    pior: ['quem é o pior jogador'],
+    roubo: ['quem tá roubando', 'posso roubar', 'como eu faço pra roubar'],
+    desistir: ['posso desistir', 'é melhor eu desistir'],
+    demora: ['falta muito?', 'falta muito pra acabar', 'quando esse jogo acaba', 'quando é que acaba'],
+    dica: ['me dá uma dica', 'o que eu faço agora'],
+    piada: ['me conta uma piada', 'conta outra piada', 'conta pra gente uma piada'],
+    identidade: ['quem é você', 'você é um robô'],
+    ouvindo: ['você tá me ouvindo'],
+    qualquer: ['Placar, qual é a capital da França?', 'ei placar, por que o céu é azul'],
+  })) for (const t of frases) assert.deepEqual(graca(p, t), [0, id], t);
+  assert.deepEqual(graca(p, 'por que o Beto é tão ruim'), [1, 'ruim']);
+  assert.deepEqual(graca(p, 'por que o Beto tem tanta sorte'), [1, 'sorte']);
+  assert.deepEqual(graca(p, 'o Beto tá roubando?'), [1, 'roubo']);
+});
+
+test('a brincadeira não responde à conversa da mesa nem toma o lugar da pergunta de verdade', () => {
+  const p = nova();
+  for (const t of [
+    'perdi porque eu jogo mal', 'não quero jogar porque eu sou ruim', 'não falta muito', 'falta muito ponto', 'eu vou ganhar', 'ganhei', 'você ganhou', 'como assim', 'quem é agora', 'quem joga agora',
+    'por que não', 'por que você fez isso', 'você joga mal', 'que azar', 'que sorte', 'quem tá ganhando', 'você vai jogar', 'o placar está vinte a dez', 'placar final', 'olha o placar', 'como foi', 'o que você faz aqui em casa',
+    'me passa os dados', 'os dados estão na mesa', 'esses dados são meus', 'os dados tão aí', 'cadê os dados',
+  ]) assert.equal(P.entender(p, t), null, t);
+  entendeu(p, ['placar, o que é bom', 'placar, o que falta pra ganhar', 'o que eu posso fazer pra ganhar'], 0, TODAS);
+  entendeu(p, ['placar, o três é bom', 'placar, será que o três é bom'], 0, ['n3']);
+  // A que serve para qualquer pergunta perde para outra alternativa do microfone, que é uma pergunta de verdade.
+  assert.deepEqual(P.escutar(p, [['placar o que é bombom mesmo', 'placar o que é bom']]), { j: 0, casas: null });
+  assert.equal(P.escutar(p, [['placar qual é a capital'], ['da França']]).graca, 'qualquer');
+  assert.equal(P.escutar(p, [['por que eu sou'], ['tão ruim']]).graca, 'ruim');
+});
+
+test('com as respostas engraçadas desligadas, só vale pergunta de verdade', () => {
+  const p = nova();
+  const frases = Object.values(P.GRACAS).flatMap((g) => g.frases);
+  for (const t of [...frases, 'placar qual é a capital da França']) assert.equal(P.escutar(p, [[t]], false), null, t);
+  assert.deepEqual(P.escutar(p, [['o que é bom']], false), { j: 0, casas: null });
+  assert.deepEqual(P.escutar(p, [['o três é bom']], false), { j: 0, casas: ['n3'] });
+  assert.ok(P.vocabulario(p, null).frases.includes('por que eu sou tão ruim'));
+  assert.ok(!P.vocabulario(p, null, false).frases.some((f) => frases.includes(f)));
+});
+
+test('a resposta engraçada usa o nome falado, não repete em seguida e não vira outra pergunta', () => {
+  const p = nova();
+  P.ensinarFala(p, 'Ana', 'Âna $&');
+  assert.match(P.responder(p, { j: 0, casas: null, graca: 'ruim' }).texto, /^Âna \$&, /);
+  for (const [id, { respostas }] of Object.entries(P.GRACAS)) {
+    assert.equal(new Set(respostas).size, respostas.length, id);
+    assert.ok(respostas.length > 1, id);
+    let antes = '';
+    for (let i = 0; i < 30; i++) {
+      const texto = P.dizerGraca(id, 'Ana');
+      assert.notEqual(texto, antes);
+      antes = texto;
+    }
+    // O microfone pode pegar só o fim da resposta.
+    for (const r of respostas) {
+      const palavras = r.replaceAll('{nome}', 'Ana').split(' ');
+      palavras.forEach((_, i) => { const fim = palavras.slice(i).join(' '); assert.equal(P.entender(p, fim), null, fim); });
+    }
+  }
+});
+
 test('são sempre de 2 a 4 jogadores', () => {
   assert.deepEqual(P.arrumarNomes(['Ana']), ['Ana', 'Jogador 2']);
   assert.equal(P.arrumarNomes(['a', 'b', 'c', 'd', 'e']).length, 4);
@@ -372,7 +447,7 @@ test('todo arquivo do index.html leva o ?v= da versão do sw.js, para o celular 
   const ler = (f) => require('node:fs').readFileSync(require('node:path').join(__dirname, '..', f), 'utf8');
   const versao = ler('sw.js').match(/const VERSAO = (\d+);/)[1];
   const arquivos = [...ler('index.html').matchAll(/(?:src|href)="([^"]+\.(?:js|css|webmanifest)[^"]*)"/g)].map((m) => m[1]);
-  assert.equal(arquivos.length, 11);
+  assert.equal(arquivos.length, 12);
   for (const a of arquivos) {
     assert.ok(a.endsWith(`?v=${versao}`), a);
     assert.ok(ler('sw.js').includes(`'${a.split('?')[0]}'`), `${a} falta na lista do modo offline`);
@@ -426,6 +501,16 @@ test('nome que o modelo não conhece: responde se só pode ser um, e senão fica
   assert.deepEqual(ouvir(['Ana', 'Xurupita'], 'o que é bom para mim'), { j: 0, casas: null });
   assert.deepEqual(ouvir(['Ana', 'Beto'], 'o que dá para fazer'), { j: 0, casas: null });
   assert.equal(ouvir(['Ana', 'Beto'], '[unk]'), null);
+});
+
+test('o microfone sem apito entende as brincadeiras que espera ouvir', () => {
+  for (const nomes of [['Ana', 'Beto'], ['Ana', 'Xurupita'], ['Xurupita', 'Wellington']]) {
+    for (const [id, { frases }] of Object.entries(P.GRACAS)) {
+      if (id === P.QUALQUER) continue; // aqui são só começos de frase
+      for (const t of frases) assert.deepEqual(ouvir(nomes, t), { j: 0, casas: null, graca: id }, t);
+    }
+  }
+  assert.deepEqual(ouvir(['Ana', 'Beto'], 'por que o beto é tão ruim'), { j: 1, casas: null, graca: 'ruim' });
 });
 
 test('sem a lista de palavras do modelo, vale o nome como foi escrito', () => {
