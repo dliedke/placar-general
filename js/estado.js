@@ -1,0 +1,93 @@
+// A partida: criar, marcar, desfazer e guardar no aparelho. Não toca no DOM, porque os testes carregam no Node.
+(() => {
+  const P = (globalThis.Placar ??= {});
+  const CHAVE = 'placar-general:v1';
+  const MAX_HISTORICO = 300;
+
+  P.MIN_JOGADORES = 2;
+  P.MAX_JOGADORES = 4;
+  P.MAX_NOME = 12;
+
+  const inteiro = (v, min, max, padrao) => {
+    const n = v === '' || v === null || v === undefined ? NaN : Math.round(Number(v));
+    return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : padrao;
+  };
+
+  // De 2 a 4 jogadores. Nome vazio vira "Jogador 1", e nome repetido ganha um número.
+  P.arrumarNomes = (nomes) => {
+    const prontos = [];
+    const quantos = Math.min(P.MAX_JOGADORES, Math.max(P.MIN_JOGADORES, nomes.length));
+    Array.from({ length: quantos }, (_, i) => nomes[i]).forEach((bruto, i) => {
+      const nome = String(bruto ?? '').trim().replace(/\s+/g, ' ').slice(0, P.MAX_NOME) || `Jogador ${i + 1}`;
+      let livre = nome;
+      for (let n = 2; prontos.includes(livre); n++) livre = `${nome} ${n}`;
+      prontos.push(livre);
+    });
+    return prontos;
+  };
+
+  const arrumarPontos = (cartela, pontos) => Object.fromEntries(
+    P.CARTELAS[cartela].casas.filter((c) => c.tipo === 'fixa').map((c) => [c.id, inteiro(pontos?.[c.id], 1, P.MAX_PONTOS, c.pontos)]),
+  );
+
+  // As vitórias da turma seguem pelo nome. A da partida anterior só conta se ela terminou.
+  P.novaPartida = ({ nomes, cartela = 'classica', pontos, boca, inicio = 0 }, anterior = null) => {
+    const vitorias = new Map((anterior?.jogadores ?? []).map((j) => [j.nome, j.vitorias]));
+    if (anterior && P.acabou(anterior)) P.vencedores(anterior).forEach((v) => vitorias.set(v.nome, vitorias.get(v.nome) + 1));
+    const jogadores = P.arrumarNomes(nomes).map((nome) => ({ nome, vitorias: vitorias.get(nome) ?? 0, marcas: {} }));
+    return {
+      cartela,
+      pontos: arrumarPontos(cartela, pontos),
+      boca: inteiro(boca, 0, P.MAX_PONTOS, P.CARTELAS[cartela].boca),
+      inicio: inicio % jogadores.length,
+      jogadores,
+      historico: [],
+    };
+  };
+
+  // Mesma turma e mesmas regras; começa o próximo da mesa.
+  P.revanche = (p) => P.novaPartida({ nomes: p.jogadores.map((j) => j.nome), cartela: p.cartela, pontos: p.pontos, boca: p.boca, inicio: p.inicio + 1 }, p);
+
+  const gravar = (p, j, id, pontos) => {
+    if (pontos === null) delete p.jogadores[j].marcas[id];
+    else p.jogadores[j].marcas[id] = pontos;
+  };
+
+  // `pontos` null apaga a casa. Devolve se mudou alguma coisa.
+  P.marcar = (p, j, id, pontos) => {
+    const casa = P.casa(p, id);
+    if (!casa || !p.jogadores[j] || (pontos !== null && !P.podeMarcar(p, casa, pontos))) return false;
+    const antes = p.jogadores[j].marcas[id] ?? null;
+    if (antes === pontos) return false;
+    gravar(p, j, id, pontos);
+    p.historico.push({ j, id, antes });
+    if (p.historico.length > MAX_HISTORICO) p.historico.shift();
+    return true;
+  };
+
+  P.desfazer = (p) => {
+    const lance = p.historico.pop();
+    if (lance) gravar(p, lance.j, lance.id, lance.antes);
+    return lance ?? null;
+  };
+
+  // Refaz a partida guardada campo por campo, para um dado estragado não derrubar o placar.
+  P.completar = (d) => {
+    if (!d || typeof d !== 'object' || !Object.hasOwn(P.CARTELAS, d.cartela) || !Array.isArray(d.jogadores) || d.jogadores.length < P.MIN_JOGADORES) return null;
+    const p = P.novaPartida({ nomes: d.jogadores.map((j) => j?.nome), cartela: d.cartela, pontos: d.pontos, boca: d.boca, inicio: inteiro(d.inicio, 0, P.MAX_JOGADORES, 0) });
+    const vale = (casa, n) => Number.isInteger(n) && P.podeMarcar(p, casa, n);
+    p.jogadores.forEach((j, i) => {
+      const salvo = d.jogadores[i];
+      j.vitorias = inteiro(salvo?.vitorias, 0, 9999, 0);
+      P.casas(p).forEach((c) => { if (vale(c, salvo?.marcas?.[c.id])) j.marcas[c.id] = salvo.marcas[c.id]; });
+    });
+    if (Array.isArray(d.historico)) {
+      p.historico = d.historico.filter((h) => p.jogadores[h?.j] && P.casa(p, h.id) && (h.antes === null || vale(P.casa(p, h.id), h.antes)))
+        .slice(-MAX_HISTORICO).map(({ j, id, antes }) => ({ j, id, antes }));
+    }
+    return p;
+  };
+
+  P.salvar = (p) => { try { localStorage.setItem(CHAVE, JSON.stringify(p)); } catch { /* sem espaço ou navegação privada: segue só na memória */ } };
+  P.carregar = () => { try { return P.completar(JSON.parse(localStorage.getItem(CHAVE))); } catch { return null; } };
+})();

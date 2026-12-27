@@ -1,0 +1,293 @@
+// As telas: montar a mesa, a cartela com o placar ao vivo e a folha de marcar.
+(() => {
+  const P = globalThis.Placar;
+  const tela = document.getElementById('tela');
+  const folha = document.getElementById('folha');
+  const aviso = document.getElementById('aviso');
+  const calmo = matchMedia('(prefers-reduced-motion: reduce)');
+  let partida = P.carregar();
+  let naCartela = false;
+
+  // Todo texto entra como texto, nunca como HTML: os nomes são livres.
+  const el = (tag, props = {}, ...filhos) => {
+    const no = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (v === false || v === null || v === undefined) continue;
+      if (k.startsWith('on')) no.addEventListener(k.slice(2), v);
+      else no.setAttribute(k, v === true ? '' : v);
+    }
+    no.append(...filhos.flat().filter((f) => f !== null && f !== undefined && f !== false));
+    return no;
+  };
+
+  // Cada pino é uma casa de uma grade 3 por 3, contada da esquerda para a direita.
+  const PINOS = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+  const svg = (tag, props) => {
+    const no = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [k, v] of Object.entries(props)) no.setAttribute(k, v);
+    return no;
+  };
+  const dado = (face) => {
+    const no = svg('svg', { class: 'dado', viewBox: '0 0 40 40', 'aria-hidden': 'true' });
+    no.append(svg('rect', { width: 40, height: 40, rx: 9 }), ...PINOS[face].map((i) => svg('circle', { cx: 10 + (i % 3) * 10, cy: 10 + Math.floor(i / 3) * 10, r: 4 })));
+    return no;
+  };
+
+  const animar = (no, classe) => {
+    no.classList.remove(classe);
+    void no.offsetWidth;
+    no.classList.add(classe);
+  };
+
+  // ---------- Folha que sobe de baixo ----------
+  const abrirFolha = (titulo, ajuda, ...corpo) => {
+    folha.replaceChildren(
+      el('div', { class: 'folha-topo' },
+        el('div', {}, el('h2', { id: 'folha-titulo' }, titulo), ajuda && el('p', {}, ajuda)),
+        el('button', { type: 'button', class: 'fechar', 'aria-label': 'Fechar', onclick: () => folha.close() }, '✕')),
+      ...corpo,
+    );
+    if (!folha.open) folha.showModal();
+  };
+  folha.addEventListener('click', (e) => { if (e.target === folha) folha.close(); });
+
+  // ---------- Nova partida ----------
+  const telaNova = () => {
+    naCartela = false;
+    P.voz.calar();
+    const base = partida;
+    const nomes = Array.from({ length: P.MAX_JOGADORES }, (_, i) => base?.jogadores[i]?.nome ?? '');
+    const escolha = { quantos: base?.jogadores.length ?? 2, cartela: base?.cartela ?? 'classica' };
+    const emAndamento = Boolean(base) && !P.acabou(base) && base.jogadores.some((j) => P.marcadas(j));
+
+    const campos = el('div', { class: 'nomes' });
+    const ajustes = el('div', { class: 'ajustes' });
+
+    const desenharNomes = () => campos.replaceChildren(...nomes.slice(0, escolha.quantos).map((nome, i) => {
+      const campo = el('input', {
+        type: 'text', maxlength: P.MAX_NOME, placeholder: `Jogador ${i + 1}`, 'aria-label': `Nome do jogador ${i + 1}`,
+        autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false', enterkeyhint: i + 1 < escolha.quantos ? 'next' : 'done',
+        oninput: (e) => { nomes[i] = e.target.value; },
+        onkeydown: (e) => {
+          if (e.key !== 'Enter' || i + 1 >= escolha.quantos) return;
+          e.preventDefault();
+          campos.querySelectorAll('input')[i + 1].focus();
+        },
+      });
+      campo.value = nome;
+      return campo;
+    }));
+
+    const desenharAjustes = () => {
+      const cartela = P.CARTELAS[escolha.cartela];
+      const mesma = base?.cartela === escolha.cartela;
+      const campo = (id, nome, valor, min) => el('label', {}, nome,
+        el('input', { type: 'number', inputmode: 'numeric', name: id, min, max: P.MAX_PONTOS, value: valor, required: true }));
+      ajustes.replaceChildren(
+        ...cartela.casas.filter((c) => c.tipo === 'fixa').map((c) => campo(c.id, c.nome, mesma ? P.valor(base, c) : c.pontos, 1)),
+        campo('boca', 'Prêmio de boca', mesma ? base.boca : cartela.boca, 0),
+        el('p', {}, 'De boca é a jogada pronta no primeiro lance. Deixe 0 se a turma não usa.'),
+      );
+    };
+
+    const opcao = (grupo, valor, mudou, ...conteudo) => el('label', { class: 'opcao' },
+      el('input', { type: 'radio', name: grupo, value: valor, checked: escolha[grupo] === valor, onchange: () => { escolha[grupo] = valor; mudou(); } }),
+      el('span', {}, ...conteudo));
+
+    const comecar = (e) => {
+      e.preventDefault();
+      const dados = Object.fromEntries([...ajustes.querySelectorAll('input')].map((i) => [i.name, i.value]));
+      const { boca, ...pontos } = dados;
+      partida = P.novaPartida({ nomes: nomes.slice(0, escolha.quantos), cartela: escolha.cartela, pontos, boca }, base);
+      P.salvar(partida);
+      telaCartela();
+      P.voz.falar(P.fala(partida));
+    };
+
+    desenharNomes();
+    desenharAjustes();
+    const mais = el('details', {}, el('summary', {}, 'Mudar os pontos'), ajustes);
+    // Campo inválido dentro do bloco fechado não mostra o erro do navegador.
+    ajustes.addEventListener('invalid', () => { mais.open = true; }, true);
+
+    tela.className = 'nova';
+    tela.replaceChildren(
+      el('header', { class: 'marca' }, el('div', { class: 'dados', 'aria-hidden': 'true' }, [5, 5, 5, 5, 5].map(dado)), el('h1', {}, 'Placar do General')),
+      el('form', { onsubmit: comecar },
+        el('fieldset', {}, el('legend', {}, 'Quantos jogam?'),
+          el('div', { class: 'opcoes tres' }, [2, 3, 4].map((n) => opcao('quantos', n, desenharNomes, el('b', {}, String(n)))))),
+        el('fieldset', {}, el('legend', {}, 'Quem joga, na ordem da mesa'), campos),
+        el('fieldset', {}, el('legend', {}, 'Cartela'),
+          el('div', { class: 'opcoes' }, Object.entries(P.CARTELAS).map(([id, c]) => opcao('cartela', id, desenharAjustes, el('b', {}, c.nome), el('small', {}, c.resumo)))),
+          mais),
+        el('div', { class: 'acoes' },
+          el('button', { type: 'submit', class: 'principal' }, 'Começar'),
+          emAndamento && el('p', { class: 'cuidado' }, 'Começar apaga a partida em andamento.'),
+          base && el('button', { type: 'button', class: 'simples', onclick: telaCartela }, 'Voltar para a cartela'))),
+    );
+    scrollTo(0, 0);
+  };
+
+  // ---------- Cartela ----------
+  let partes = null;
+
+  const telaCartela = () => {
+    naCartela = true;
+    const { jogadores } = partida;
+    partes = { frase: el('p', { class: 'frase', 'aria-live': 'polite' }), totais: [], colunas: [], casas: new Map() };
+
+    const temVitoria = jogadores.some((j) => j.vitorias);
+    const cabeca = jogadores.map((j, i) => {
+      const total = el('output', { class: 'total' }, '0');
+      const coluna = el('th', { scope: 'col' },
+        el('span', { class: 'nome' }, j.nome), total,
+        temVitoria && el('span', { class: 'extra' }, j.vitorias ? `${j.vitorias} ${j.vitorias === 1 ? 'vitória' : 'vitórias'}` : ''));
+      partes.totais[i] = total;
+      partes.colunas[i] = coluna;
+      return coluna;
+    });
+
+    const linhas = P.casas(partida).map((c) => el('tr', {},
+      el('th', { scope: 'row' }, el('span', { class: 'casa' }, c.tipo === 'numero' && dado(c.face), el('span', {}, c.nome, c.tipo === 'fixa' && el('small', {}, String(P.valor(partida, c)))))),
+      jogadores.map((_, j) => {
+        const botao = el('button', { type: 'button', onclick: () => folhaMarcar(j, c) });
+        partes.casas.set(`${j}:${c.id}`, botao);
+        return el('td', {}, botao);
+      })));
+
+    partes.vez = el('button', { type: 'button', class: 'vez', onclick: () => P.voz.falar(P.fala(partida)) });
+    const voz = P.voz.tem && el('button', {
+      type: 'button', class: 'voz', role: 'switch', 'aria-checked': String(P.voz.ligada()),
+      onclick: () => {
+        P.voz.ligar(!P.voz.ligada());
+        voz.setAttribute('aria-checked', String(P.voz.ligada()));
+        P.voz.falar(P.fala(partida));
+      },
+    }, el('span', {}, 'Voz'), el('i', { 'aria-hidden': 'true' }));
+    partes.desfazer = el('button', { type: 'button', class: 'desfazer', onclick: desfazer }, 'Desfazer');
+    partes.resultado = el('button', { type: 'button', class: 'desfazer cheio', onclick: folhaResultado }, 'Resultado');
+
+    tela.className = 'jogo';
+    tela.replaceChildren(
+      el('header', { class: 'topo' }, partes.frase, voz, el('button', { type: 'button', class: 'simples', 'aria-label': 'Nova partida', onclick: telaNova }, 'Nova')),
+      el('div', { class: 'papel' }, el('table', { style: `--casas:${linhas.length}`, class: `de-${jogadores.length}` },
+        el('caption', { class: 'so-leitor' }, 'Cartela do General'),
+        el('thead', {}, el('tr', {}, el('td', { class: 'canto' }), cabeca)),
+        el('tbody', {}, linhas))),
+      el('footer', { class: 'pe' }, partes.vez, partes.desfazer, partes.resultado),
+    );
+    atualizar();
+    scrollTo(0, 0);
+    ficarAceso();
+  };
+
+  // O total sobe contando, para a mesa perceber a mudança.
+  const contar = (no, ate) => {
+    const de = Number(no.textContent) || 0;
+    no.dataset.alvo = ate;
+    if (de === ate || calmo.matches) { no.textContent = ate; return; }
+    const inicio = performance.now();
+    const passo = (agora) => {
+      if (Number(no.dataset.alvo) !== ate) return;
+      const t = Math.min(1, Math.max(0, (agora - inicio) / 450));
+      no.textContent = Math.round(de + (ate - de) * (1 - (1 - t) ** 3));
+      if (t < 1) requestAnimationFrame(passo);
+    };
+    requestAnimationFrame(passo);
+  };
+
+  const atualizar = () => {
+    const vez = P.vez(partida);
+    const fim = P.acabou(partida);
+    const frente = new Set(P.lideranca(partida).lideres.map((x) => x.i));
+
+    partida.jogadores.forEach((j, i) => {
+      contar(partes.totais[i], P.total(j));
+      partes.colunas[i].classList.toggle('na-vez', i === vez);
+      partes.colunas[i].classList.toggle('na-frente', frente.has(i));
+      for (const c of P.casas(partida)) {
+        const botao = partes.casas.get(`${i}:${c.id}`);
+        const pontos = j.marcas[c.id];
+        botao.textContent = pontos === undefined ? '' : pontos === 0 ? '✕' : pontos;
+        botao.className = pontos === undefined ? 'vazia' : pontos === 0 ? 'riscada' : 'marcada';
+        botao.parentElement.classList.toggle('na-vez', i === vez);
+        botao.setAttribute('aria-label', `${j.nome}, ${c.nome}: ${pontos === undefined ? 'marcar' : pontos === 0 ? 'riscada' : `${pontos} pontos`}`);
+      }
+    });
+
+    const frase = P.frase(partida);
+    if (partes.frase.textContent !== frase) {
+      partes.frase.textContent = frase;
+      animar(partes.frase, 'mudou');
+    }
+    partes.vez.replaceChildren(...(fim ? [el('b', {}, 'Fim de jogo')] : [
+      el('span', {}, 'Vez de ', el('b', {}, partida.jogadores[vez].nome), ` · rodada ${P.rodada(partida)}`),
+      el('small', {}, P.dica(partida, vez))]));
+    partes.desfazer.disabled = !partida.historico.length;
+    partes.resultado.hidden = !fim;
+  };
+
+  const marcar = (j, casa, pontos) => {
+    const antes = P.acabou(partida);
+    folha.close();
+    if (!P.marcar(partida, j, casa.id, pontos)) return;
+    P.salvar(partida);
+    atualizar();
+    animar(partes.casas.get(`${j}:${casa.id}`), 'nova-marca');
+    P.voz.falar(P.fala(partida));
+    if (!antes && P.acabou(partida)) folhaResultado();
+  };
+
+  const desfazer = () => {
+    const lance = P.desfazer(partida);
+    if (!lance) return;
+    P.salvar(partida);
+    atualizar();
+    animar(partes.casas.get(`${lance.j}:${lance.id}`), 'nova-marca');
+    P.voz.falar(`Desfeito. ${P.fala(partida)}`);
+    aviso.textContent = `Desfeito: ${partida.jogadores[lance.j].nome}, ${P.casa(partida, lance.id).nome}`;
+  };
+
+  const folhaMarcar = (j, casa) => {
+    const atual = partida.jogadores[j].marcas[casa.id];
+    const botao = (pontos, rotulo, classe = '') => el('button', {
+      type: 'button', class: `ponto ${classe}`, 'aria-pressed': atual === undefined ? null : String(atual === pontos), onclick: () => marcar(j, casa, pontos),
+    }, el('b', {}, String(pontos)), rotulo && el('small', {}, rotulo));
+
+    abrirFolha(`${partida.jogadores[j].nome} · ${casa.nome}`, casa.ajuda,
+      el('div', { class: `pontos ${casa.tipo}` }, P.opcoes(partida, casa).map((o) => botao(o.pontos, o.rotulo))),
+      el('div', { class: 'fim-folha' },
+        botao(0, 'Riscar', 'riscar'),
+        atual !== undefined && el('button', { type: 'button', class: 'simples', onclick: () => marcar(j, casa, null) }, 'Apagar a marca')));
+  };
+
+  const folhaResultado = () => {
+    abrirFolha(P.frase(partida), null,
+      el('ol', { class: 'lugares' }, P.classificacao(partida).map((x) => el('li', { class: x.lugar === 1 && 'primeiro' },
+        el('span', {}, `${x.lugar}º`), el('b', {}, x.nome), el('strong', {}, String(x.total))))),
+      el('div', { class: 'acoes' },
+        el('button', { type: 'button', class: 'principal', onclick: () => {
+          folha.close();
+          partida = P.revanche(partida);
+          P.salvar(partida);
+          telaCartela();
+          P.voz.falar(P.fala(partida));
+        } }, 'Jogar de novo'),
+        el('button', { type: 'button', class: 'simples', onclick: () => folha.close() }, 'Ver a cartela')));
+  };
+
+  // A tela não apaga no meio da partida, onde o navegador deixa. O sistema solta a trava ao trocar de aba.
+  let trava = null;
+  const ficarAceso = async () => {
+    if (!naCartela || document.visibilityState !== 'visible' || (trava && !trava.released)) return;
+    try { trava = await navigator.wakeLock?.request('screen'); } catch { /* bateria fraca ou sem suporte */ }
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') P.voz.calar();
+    ficarAceso();
+  });
+
+  if (partida) telaCartela(); else telaNova();
+
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
