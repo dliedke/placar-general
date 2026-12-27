@@ -103,6 +103,13 @@
     return fim ? `${nomes} venceu por ${pontos}!` : `${nomes} está ganhando por ${pontos}`;
   };
 
+  // O que a voz diz no fim: quem venceu e o total de cada um, do primeiro ao último.
+  P.falaFinal = (partida) => {
+    const lista = P.classificacao(partida);
+    if (!lista[0].total) return `${P.frase(partida)}.`;
+    return `${P.frase(partida)} Placar final: ${lista.map((x) => `${x.nome}, ${x.total} ${x.total === 1 ? 'ponto' : 'pontos'}`).join('; ')}.`;
+  };
+
   // Todas as casas abertas de um jogador, na ordem da cartela: do um ao seis e depois as jogadas.
   P.abertas = (partida, j) => P.casas(partida).filter((c) => partida.jogadores[j].marcas[c.id] === undefined);
 

@@ -116,6 +116,18 @@ test('no fim a frase diz quem venceu', () => {
   assert.equal(P.frase(p), 'Terminou tudo no zero');
 });
 
+test('no fim a voz diz quem venceu e o total de cada um, do primeiro ao último', () => {
+  const p = nova(['Ana', 'Beto', 'Caio']);
+  encher(p, 0, 50); encher(p, 1, 55); encher(p, 2, 0);
+  P.marcar(p, 2, 'n1', 1);
+  assert.equal(P.falaFinal(p), 'Beto venceu por 5 pontos! Placar final: Beto, 55 pontos; Ana, 50 pontos; Caio, 1 ponto.');
+  P.marcar(p, 0, 'general', 55);
+  assert.equal(P.falaFinal(p), 'Terminou empatado: Ana e Beto! Placar final: Ana, 55 pontos; Beto, 55 pontos; Caio, 1 ponto.');
+  const zero = nova();
+  encher(zero, 0); encher(zero, 1);
+  assert.equal(P.falaFinal(zero), 'Terminou tudo no zero.');
+});
+
 test('o que é bom chama pelo nome e traz tudo em aberto, começando do um', () => {
   const p = nova();
   assert.equal(P.oQueEBom(p), 'Ana, ainda é bom: o um, o dois, o três, o quatro, o cinco, o seis, Fula, Sequência, Quadra e General.');

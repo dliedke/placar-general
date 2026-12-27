@@ -264,7 +264,7 @@
     P.calar();
     if (antes || !P.acabou(partida)) return;
     folhaResultado();
-    P.falar(P.frase(partida));
+    P.falar(P.falaFinal(partida));
   };
 
   // Fala devagar, para dar tempo de acompanhar na cartela, tudo o que está em aberto para quem está na vez. E pisca essas casas, para quem está sem som.

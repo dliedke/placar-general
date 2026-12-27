@@ -19,7 +19,7 @@ Feito para o celular, direto no navegador. Para usar como app, escolha "Adiciona
 - **Placar ao vivo**: o topo mostra o total de cada um, quem está ganhando e por quanto.
 - **O que é bom?** O botão chama pelo nome quem está na vez e fala devagar tudo o que ainda está em aberto, do um ao seis e depois as jogadas.
 - **Perguntar em voz alta**: ligue o microfone no topo da cartela e alguém pergunta "O que é bom?". O placar responde sem ninguém tocar no celular.
-- **Fim do jogo**: a voz diz quem ganhou e por quantos pontos. Fora isso, ela só fala quando você pede.
+- **Fim do jogo**: a voz diz quem ganhou, por quantos pontos e o total de cada um. Fora isso, ela só fala quando você pede.
 - **Calar a voz**: toque em qualquer lugar da tela.
 - **Claro ou escuro**: o app segue o tema do aparelho até você mexer no botão do topo. Depois vale a sua escolha.
 - **Errou?** Use **Desfazer**, ou toque na casa para corrigir ou apagar.
