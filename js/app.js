@@ -138,10 +138,13 @@
     ajustarOuvido();
   };
 
-  // A página de frases tira o app da tela cheia. Na volta, isso não conta como a pessoa ter saído dela.
-  let saiuAntes = false;
-  const linkFrases = (texto) => el('a', { class: 'simples', href: 'frases.html', onclick: () => { saiuAntes = saiuDaTelaCheia; } }, texto);
-  addEventListener('pageshow', (e) => { if (e.persisted) saiuDaTelaCheia = saiuAntes; });
+  // A página de frases abre em outra aba e tira o app da tela cheia. Na volta, isso não conta como a pessoa ter saído
+  // dela. O `opener` deixa o "Voltar" de lá fechar a aba, em vez de abrir um segundo placar.
+  let foiAsFrases = false;
+  const linkFrases = (texto) => el('a', {
+    class: 'simples', href: 'frases.html', target: '_blank', rel: 'opener',
+    onclick: (e) => { e.stopPropagation(); foiAsFrases = Boolean(document.fullscreenElement); }, // este toque não pede tela cheia
+  }, texto);
 
   const tocarMicrofone = () => {
     if (microfone) { microfone = false; ajustarOuvido(); return; }
@@ -175,7 +178,7 @@
     P.calar();
     ajustarOuvido();
     const base = partida;
-    // Na primeira partida, o que já foi preenchido fica no histórico da aba, para quem vai à página de frases e volta.
+    // Na primeira partida, o que já foi preenchido fica no histórico da aba, para não se perder se a página recarregar.
     const rascunho = history.state;
     const nomes = Array.from({ length: P.MAX_JOGADORES }, (_, i) => (base ? base.jogadores[i]?.nome : rascunho?.nomes[i]) ?? '');
     const escolha = { quantos: base?.jogadores.length ?? rascunho?.quantos ?? 2, cartela: base?.cartela ?? rascunho?.cartela ?? 'classica' };
@@ -446,6 +449,7 @@
   document.addEventListener('fullscreenchange', () => {
     if (document.fullscreenElement) return;
     if (saindo) { saindo = false; telaCheia(); } // só volta já se a folha fechou antes de a saída terminar
+    else if (foiAsFrases) foiAsFrases = false; // o aviso pode chegar só depois da volta
     else if (document.visibilityState === 'visible') saiuDaTelaCheia = true;
   });
   folha.addEventListener('close', () => {

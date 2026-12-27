@@ -19,9 +19,9 @@
 
   try { document.getElementById('desligadas').hidden = localStorage.getItem('placar-general:gracas') !== 'nao'; } catch { /* navegação privada */ }
 
-  // Quem veio do app volta para a tela como estava, com os nomes já escritos.
+  // O app abre esta página em outra aba, e voltar é fechar a aba. Onde ela abriu na mesma, volta uma página. Assim o app
+  // aparece como estava, e nunca em duas abas.
   const veioDoApp = document.referrer.split(/[?#]/)[0].replace(/index\.html$/, '') === new URL('./', location.href).href;
-  if (veioDoApp && history.length > 1) {
-    document.querySelectorAll('.voltar').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); history.back(); }));
-  }
+  const voltar = window.opener ? () => window.close() : veioDoApp && history.length > 1 ? () => history.back() : null;
+  if (voltar) document.querySelectorAll('.voltar').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); voltar(); }));
 })();

@@ -21,7 +21,7 @@ Placar para o General, jogado com dados de verdade, só para celular. HTML, CSS 
 Scripts clássicos, não módulos. Cada arquivo é uma função imediata que pendura o que exporta em `globalThis.Placar` (`P` no código). A ordem das tags `<script>` no `index.html` é a ordem de dependência: `regras` → `gracas` → `perguntas` → `estado` → `voz` → `ouvido` → `vocabulario` → `ouvido-local` → `app`. O `tema.js` vai no `<head>`, antes do CSS, para a tela não piscar na cor errada.
 
 - `regras.js`, `gracas.js`, `perguntas.js`, `estado.js` e `vocabulario.js` não tocam no DOM, porque os testes os carregam no Node. Mantenha assim.
-- `frases.html` é a página com todas as frases, ligada na tela inicial e na folha do microfone. O `frases.js` monta a lista a partir de `P.EXEMPLOS` (`perguntas.js`) e `P.GRACAS`: não escreva frase no HTML.
+- `frases.html` é a página com todas as frases, ligada na tela inicial e na folha do microfone. Abre em outra aba, e o "Voltar" fecha essa aba, para o placar não ficar aberto em duas. O `frases.js` monta a lista a partir de `P.EXEMPLOS` (`perguntas.js`) e `P.GRACAS`: não escreva frase no HTML.
 - `app.js` monta a cartela uma vez por partida (`telaCartela`) e depois só atualiza o que mudou (`atualizar`).
 
 ## Decisões do dono
