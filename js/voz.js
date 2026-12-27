@@ -7,14 +7,15 @@
   // Cancelar sem ter o que cancelar faz alguns Androids engolirem a fala seguinte.
   P.calar = () => { if (tem && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel(); };
 
-  // Chame sempre dentro de um toque: o celular não deixa a página falar sozinha.
-  P.falar = (texto) => {
+  // Chame sempre dentro de um toque: o celular não deixa a página falar sozinha. Ritmo 1 é o normal do aparelho.
+  P.falar = (texto, ritmo = 1) => {
     if (!tem) return;
     try {
       const vozes = speechSynthesis.getVoices();
       const voz = vozes.find((v) => /^pt[-_]BR/i.test(v.lang)) || vozes.find((v) => /^pt/i.test(v.lang));
       const fala = new SpeechSynthesisUtterance(texto);
       fala.lang = 'pt-BR';
+      fala.rate = ritmo;
       // Alguns navegadores do Android nunca listam as vozes. Aí vai só o idioma e o aparelho escolhe.
       if (voz) Object.assign(fala, { voice: voz, lang: voz.lang });
       P.calar();

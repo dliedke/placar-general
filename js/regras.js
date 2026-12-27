@@ -103,18 +103,14 @@
     return fim ? `${nomes} venceu por ${pontos}!` : `${nomes} está ganhando por ${pontos}`;
   };
 
-  // Todas as casas abertas de um jogador, da que mais vale para a que menos vale. Número conta como
-  // três dados iguais e soma livre como 20, que é o que costuma sair.
-  const costumaDar = (partida, casa) => (casa.tipo === 'numero' ? casa.face * 3 : casa.tipo === 'soma' ? 20 : P.valor(partida, casa));
-  P.abertas = (partida, j) => P.casas(partida)
-    .filter((c) => partida.jogadores[j].marcas[c.id] === undefined)
-    .sort((a, b) => costumaDar(partida, b) - costumaDar(partida, a));
+  // Todas as casas abertas de um jogador, na ordem da cartela: do um ao seis e depois as jogadas.
+  P.abertas = (partida, j) => P.casas(partida).filter((c) => partida.jogadores[j].marcas[c.id] === undefined);
 
-  // O que a voz diz quando alguém pergunta: tudo o que ainda é bom para quem está na vez, e só isso.
+  // O que a voz diz quando alguém pergunta: o nome de quem está na vez e tudo o que ainda é bom para essa pessoa.
   P.oQueEBom = (partida) => {
     const vez = P.vez(partida);
     if (vez < 0) return '';
     const nomes = P.abertas(partida, vez).map((c) => c.fala ?? c.nome);
-    return `${nomes.length === 1 ? 'Só falta' : 'Ainda é bom'}: ${P.juntarNomes(nomes)}.`;
+    return `${partida.jogadores[vez].nome}, ${nomes.length === 1 ? 'só falta' : 'ainda é bom'}: ${P.juntarNomes(nomes)}.`;
   };
 })();

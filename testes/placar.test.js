@@ -116,23 +116,22 @@ test('no fim a frase diz quem venceu', () => {
   assert.equal(P.frase(p), 'Terminou tudo no zero');
 });
 
-test('o que é bom traz todos os números e todas as jogadas em aberto', () => {
+test('o que é bom chama pelo nome e traz tudo em aberto, começando do um', () => {
   const p = nova();
-  assert.equal(P.oQueEBom(p), 'Ainda é bom: General, Quadra, Sequência, Fula, o seis, o cinco, o quatro, o três, o dois e o um.');
+  assert.equal(P.oQueEBom(p), 'Ana, ainda é bom: o um, o dois, o três, o quatro, o cinco, o seis, Fula, Sequência, Quadra e General.');
   const c = nova(['Ana', 'Beto'], { cartela: 'completa' });
-  assert.equal(P.abertas(c, 0).length, 13);
-  assert.match(P.oQueEBom(c), /^Ainda é bom: General, sequência maior, sequência menor, Fula, Trinca, Quadra, Livre, o seis,/);
+  assert.equal(P.oQueEBom(c), 'Ana, ainda é bom: o um, o dois, o três, o quatro, o cinco, o seis, Trinca, Quadra, Fula, sequência menor, sequência maior, General e Livre.');
 });
 
 test('o que é bom segue quem está na vez e tira o que já foi usado', () => {
   const p = nova();
   P.marcar(p, 0, 'general', 0);
-  assert.match(P.oQueEBom(p), /General/);
-  P.marcar(p, 1, 'n6', 18);
-  assert.equal(P.oQueEBom(p), 'Ainda é bom: Quadra, Sequência, Fula, o seis, o cinco, o quatro, o três, o dois e o um.');
-  P.casas(p).filter((c) => c.id !== 'n1').forEach((c) => { P.marcar(p, 0, c.id, 0); P.marcar(p, 1, c.id, 0); });
-  assert.equal(P.oQueEBom(p), 'Só falta: o um.');
-  P.marcar(p, 0, 'n1', 3); P.marcar(p, 1, 'n1', 0);
+  assert.equal(P.oQueEBom(p), 'Beto, ainda é bom: o um, o dois, o três, o quatro, o cinco, o seis, Fula, Sequência, Quadra e General.');
+  P.marcar(p, 1, 'n1', 2);
+  assert.equal(P.oQueEBom(p), 'Ana, ainda é bom: o um, o dois, o três, o quatro, o cinco, o seis, Fula, Sequência e Quadra.');
+  P.casas(p).filter((c) => c.id !== 'fula').forEach((c) => { P.marcar(p, 0, c.id, 0); P.marcar(p, 1, c.id, 0); });
+  assert.equal(P.oQueEBom(p), 'Ana, só falta: Fula.');
+  P.marcar(p, 0, 'fula', 20); P.marcar(p, 1, 'fula', 0);
   assert.equal(P.oQueEBom(p), '');
 });
 

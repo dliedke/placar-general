@@ -6,6 +6,7 @@
   const aviso = document.getElementById('aviso');
   const calmo = matchMedia('(prefers-reduced-motion: reduce)');
   let partida = P.carregar();
+  const DEVAGAR = 0.75;
   let naCartela = false;
 
   // Todo texto entra como texto, nunca como HTML: os nomes são livres.
@@ -233,11 +234,11 @@
     P.falar(P.frase(partida));
   };
 
-  // Fala tudo o que está em aberto para quem está na vez e pisca essas casas, para quem está sem som.
+  // Fala devagar, para dar tempo de acompanhar na cartela, tudo o que está em aberto para quem está na vez. E pisca essas casas, para quem está sem som.
   const dizerOQueEBom = () => {
     const vez = P.vez(partida);
     P.abertas(partida, vez).forEach((c) => animar(partes.casas.get(`${vez}:${c.id}`), 'boa'));
-    P.falar(P.oQueEBom(partida));
+    P.falar(P.oQueEBom(partida), DEVAGAR);
   };
 
   const desfazer = () => {

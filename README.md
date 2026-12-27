@@ -9,7 +9,7 @@ Marca os pontos do General, o jogo de dados, no celular. Você joga com dados de
 3. Não saiu nada? Toque em uma casa e em **Riscar**.
 
 - **Placar ao vivo**: o topo mostra o total de cada um, quem está ganhando e por quanto.
-- **O que é bom?** O botão fala todos os números e todas as jogadas ainda em aberto para quem está na vez, do que mais vale para o que menos vale.
+- **O que é bom?** O botão chama pelo nome quem está na vez e fala devagar tudo o que ainda está em aberto, do um ao seis e depois as jogadas.
 - **Fim do jogo**: a voz diz quem ganhou e por quantos pontos. Fora isso, ela só fala quando você aperta o botão.
 - **Errou?** Use **Desfazer**, ou toque na casa para corrigir ou apagar.
 - **Jogar de novo** mantém a turma, soma a vitória e passa o começo para o próximo da mesa.
@@ -32,8 +32,6 @@ As regras do General mudam de um lugar para outro. Por isso há duas cartelas, e
 | Prêmio de boca | 5 | não tem |
 
 De boca é a jogada pronta no primeiro lance.
-
-Na ordem do que é bom, uma casa de número conta como três dados iguais, e uma casa de soma, como 20 pontos.
 
 ## Para desenvolver
 
