@@ -30,7 +30,7 @@
   --linha: #323d7d;
   --caneta: #b4c4ff;
   --risco: #ff8f8a;
-  --vez: #2b3263;
+  --vez: #34408f;
   --forte: #ffcb2e;
   --sobre-forte: #14225f;
 }
@@ -141,6 +141,11 @@ tbody button:active { background: var(--linha); }
 .marcada { color: var(--caneta); }
 .riscada { color: var(--risco); }
 .na-vez .vazia::before { content: ''; display: block; width: 9px; height: 9px; margin: auto; border-radius: 50%; border: 2px solid var(--suave); }
+/* No escuro só a cor da coluna quase não aparece: a vez ganha também faixa, nome e bolinhas em amarelo. */
+[data-tema=escuro] .na-vez { --linha: #4f5db5; --suave: #c9d1f7; }
+[data-tema=escuro] thead .na-vez { box-shadow: inset 0 5px 0 var(--sobre-fundo); }
+[data-tema=escuro] thead .na-vez .nome { color: var(--sobre-fundo); }
+[data-tema=escuro] .na-vez .vazia::before { border-color: var(--sobre-fundo); }
 
 .pe { display: flex; align-items: center; gap: 8px; min-height: 68px; padding: 8px 14px max(8px, env(safe-area-inset-bottom)); color: var(--sobre-fundo); }
 .vez { flex: 1; min-width: 0; line-height: 1.15; }
