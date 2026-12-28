@@ -9,7 +9,7 @@
   let partida = P.carregar();
   const DEVAGAR = 0.75;
   let naCartela = false;
-  let microfone = false; // sempre começa desligado: quem quer liga na hora
+  let microfone = false;
 
   // Todo texto entra como texto, nunca como HTML: os nomes são livres.
   const el = (tag, props = {}, ...filhos) => {
@@ -69,6 +69,13 @@
   let calou = false;
   document.addEventListener('pointerdown', () => { calou = P.calar(); ajustarOuvido(); }, true);
 
+  // Fala com o microfone fora do caminho. No iPhone ele tem que fechar antes de a voz começar.
+  const dizer = (texto, ritmo = 1, aoTerminar = null) => {
+    if (P.iphone) Object.values(ouvidos).forEach((o) => o(false));
+    P.falar(texto, ritmo, () => { aoTerminar?.(); ajustarOuvido(); });
+    ajustarOuvido();
+  };
+
   // Dois jeitos de ouvir, e a pessoa escolhe: o do navegador, que apita em alguns celulares, e o que entende no aparelho.
   const CHAVE_OUVIDO = 'placar-general:ouvido';
   // Marcar por voz e as respostas engraçadas vêm ligados, e quem não quer desliga na folha do microfone.
@@ -93,6 +100,7 @@
   const aoPerguntar = (pedido) => (pedido.marca ? marcarFalado(pedido) : responder(pedido));
   const aoFalhar = (erro) => {
     microfone = false;
+    lembrarMicrofone();
     ajustarOuvido();
     abrirFolha(erro === 'download' ? 'O microfone não ligou' : 'O microfone desligou', {
       'not-allowed': 'O navegador não deixou usar o microfone. Libere nas permissões do site e ligue de novo.',
@@ -108,12 +116,28 @@
   };
   const OUVIDOS = {
     local: ['Sem apito', 'O próprio celular entende, sem internet. Baixa 38 MB na primeira vez.'],
-    navegador: ['Do navegador', 'Não baixa nada, mas alguns celulares apitam, e o som pode ir para a internet.'],
+    navegador: ['Do navegador', P.iphone ? 'Não baixa nada, mas no iPhone falha mais, e o som pode ir para a internet.' : 'Não baixa nada, mas alguns celulares apitam, e o som pode ir para a internet.'],
   };
   let ouvido = null;
   try { ouvido = localStorage.getItem(CHAVE_OUVIDO); } catch { /* navegação privada */ }
   if (!Object.hasOwn(ouvidos, ouvido ?? '')) ouvido = ouvidos.navegador ? 'navegador' : ouvidos.local ? 'local' : null;
   let preparando = false;
+
+  // Quem deixou o microfone ligado encontra ele ligado da próxima vez. O celular só deixa abrir o som e falar dentro de um
+  // toque, então ele espera o primeiro.
+  const CHAVE_MICROFONE = 'placar-general:microfone';
+  let esperaToque = false;
+  let voltouEm = 0;
+  try { esperaToque = Boolean(ouvido) && localStorage.getItem(CHAVE_MICROFONE) === 'sim'; } catch { /* navegação privada */ }
+  const lembrarMicrofone = () => { try { localStorage.setItem(CHAVE_MICROFONE, microfone ? 'sim' : 'nao'); } catch { /* vale só até fechar */ } };
+  const voltarMicrofone = () => {
+    if (!esperaToque || !naCartela || P.acabou(partida)) return;
+    esperaToque = false;
+    voltouEm = Date.now();
+    ligarMicrofone(true);
+  };
+  document.addEventListener('touchend', () => { voltarMicrofone(); ajustarOuvido(); }); // no iPhone, é este toque que libera o som
+  document.addEventListener('click', voltarMicrofone);
 
   // Para descobrir por que um celular não entende: abrindo o app com ?ouvi, o pé da tela mostra o que o microfone escuta.
   if (new URLSearchParams(location.search).has('ouvi')) {
@@ -125,19 +149,21 @@
     let surdo = false;
     P.espiar = (e) => {
       if (e.dados) { pico = e.dados.reduce((m, x) => Math.max(m, Math.abs(x)), pico * 0.9); ({ atraso, surdo } = e); }
+      if (e.nota) { frases.push(`· ${e.nota}`); frases.splice(0, frases.length - 4); }
       if (e.texto) { frases.push(`${e.pedido ? '✓' : '✗'} ${[e.texto, ...(e.pedido ? [] : e.outras ?? [])].join(' | ')}`); frases.splice(0, frases.length - 4); }
       const som = ouvido === 'local' ? `, som ${(pico * 100).toFixed(1)}, atraso ${atraso.toFixed(1)} s${surdo ? ', falando' : ''}` : '';
-      painel.textContent = [`${OUVIDOS[ouvido][0]}, versão ${VERSAO}${som}`, ...frases].join('\n');
+      const safari = P.iphone ? `, Safari ${/Version\/([\d.]+)/.exec(navigator.userAgent)?.[1] ?? '?'}` : '';
+      painel.textContent = [`${OUVIDOS[ouvido][0]}, versão ${VERSAO}${safari}${som}`, ...frases].join('\n');
     };
   }
 
   // Só ouve com a cartela na tela e com jogo em andamento. O do navegador também fecha enquanto a voz fala, para não ouvir
-  // a si mesmo. O outro fica aberto e se faz de surdo.
+  // a si mesmo. O outro fica aberto e se faz de surdo, menos no iPhone.
   const ajustarOuvido = () => {
     const ouvindo = microfone && naCartela && !P.acabou(partida) && document.visibilityState === 'visible';
     ouvidos.navegador?.(ouvindo && ouvido === 'navegador' && !P.falando());
-    ouvidos.local?.(ouvindo && ouvido === 'local');
-    partes?.microfone.setAttribute('aria-pressed', String(microfone));
+    ouvidos.local?.(ouvindo && ouvido === 'local' && !(P.iphone && P.falando()));
+    partes?.microfone.setAttribute('aria-pressed', String(microfone || esperaToque));
     partes?.microfone.setAttribute('aria-busy', String(preparando));
   };
 
@@ -147,8 +173,8 @@
       el('div', { class: 'acoes' }, el('button', { type: 'button', class: 'simples', onclick: () => { ouvidos.local.soltar(); folha.close(); } }, 'Cancelar')));
   };
 
-  // Chame dentro do toque: sem ele o celular não deixa a voz sair depois, nem abrir o som.
-  const ligarMicrofone = async () => {
+  // Chame dentro do toque: sem ele o celular não deixa a voz sair depois, nem abrir o som. `quieto` prepara sem abrir a folha.
+  const ligarMicrofone = async (quieto = false) => {
     P.soltarVoz();
     if (ouvido === 'local') {
       const pronto = ouvidos.local.pronto();
@@ -156,7 +182,7 @@
       if (!pronto) {
         preparando = true;
         ajustarOuvido();
-        folhaPreparando();
+        if (!quieto) folhaPreparando();
         let erro = null;
         try { await preparo; } catch (e) { erro = e; }
         preparando = false;
@@ -166,6 +192,7 @@
       }
     } else ouvidos.local?.soltar(); // devolve a memória
     microfone = true;
+    lembrarMicrofone();
     ajustarOuvido();
   };
 
@@ -178,7 +205,9 @@
   }, texto);
 
   const tocarMicrofone = () => {
-    if (microfone) { microfone = false; ajustarOuvido(); return; }
+    if (esperaToque) { voltarMicrofone(); return; }
+    if (Date.now() - voltouEm < 1000) return; // este toque foi o que religou
+    if (microfone) { microfone = false; lembrarMicrofone(); ajustarOuvido(); return; }
     if (preparando) { folhaPreparando(); return; }
     const outro = partida.jogadores[(P.vez(partida) + 1) % partida.jogadores.length].nome;
     const opcoes = Object.keys(ouvidos);
@@ -208,13 +237,12 @@
 
   const instalar = () => {
     if (convite) { convite.prompt(); convite = null; return; } // cada convite só vale uma vez
-    const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-    const passos = iphone
+    const passos = P.iphone
       ? ['Toque em Compartilhar, o quadrado com a seta para cima. Se ele não aparecer, procure no menu do navegador.', 'Toque em "Adicionar à Tela de Início".', 'Toque em "Adicionar".']
       : ['Abra o menu do navegador. No Chrome, são os três pontinhos.', 'Toque em "Adicionar à tela inicial" ou "Instalar".', 'Confirme.'];
     abrirFolha('Adicionar à tela inicial', 'O placar abre como um app, sem a barra do navegador, e funciona sem internet.',
       el('ol', { class: 'passos' }, passos.map((x) => el('li', {}, x))),
-      iphone && el('p', { class: 'recado' }, 'No iPhone, o app novo começa vazio. Se tiver uma partida em andamento, termine por aqui antes.'),
+      P.iphone && el('p', { class: 'recado' }, 'No iPhone, o app novo começa vazio. Se tiver uma partida em andamento, termine por aqui antes.'),
       el('div', { class: 'acoes' }, el('button', { type: 'button', class: 'principal', onclick: () => folha.close() }, 'Entendi')));
   };
   const comoApp = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
@@ -428,8 +456,7 @@
     const repetida = !comNome && marca.pontos !== null && P.ehRepeticao(marca, ultimaFalada, agora);
     if (marca.erro && !repetida) {
       avisar(P.dizerMarca(partida, j, marca));
-      P.falar(P.dizerMarca(partida, j, marca, true), 1, ajustarOuvido);
-      ajustarOuvido();
+      dizer(P.dizerMarca(partida, j, marca, true));
       return;
     }
     const dono = repetida ? ultimaFalada.j : j;
@@ -441,8 +468,7 @@
     // Quem ouve um erro corrige em seguida: o tempo para isso conta a partir do fim da fala.
     const falada = ultimaFalada;
     const perguntou = vez ? ` ${P.responder(partida, { j, vez }).texto}` : ''; // "16 no 4, quem é agora?"
-    P.falar(P.dizerMarca(partida, dono, feita, true) + perguntou, 1, () => { falada.quando = Date.now(); ajustarOuvido(); });
-    ajustarOuvido();
+    dizer(P.dizerMarca(partida, dono, feita, true) + perguntou, 1, () => { falada.quando = Date.now(); });
   };
 
   // A lista sai devagar, para dar tempo de acompanhar na cartela. Se uma casa é boa ou não sai no ritmo normal, que é curto, e também a brincadeira, a vez e quem está ganhando.
@@ -452,8 +478,7 @@
     abertas.forEach((c) => animar(partes.casas.get(`${pedido.j}:${c.id}`), 'boa'));
     usadas.forEach((c) => animar(partes.casas.get(`${pedido.j}:${c.id}`), 'nova-marca'));
     if (pedido.vez) animar(partes.vez.querySelector('b'), 'nova-marca');
-    P.falar(texto, pedido.casas || pedido.graca || pedido.lider || pedido.vez ? 1 : DEVAGAR, ajustarOuvido);
-    ajustarOuvido();
+    dizer(texto, pedido.casas || pedido.graca || pedido.lider || pedido.vez ? 1 : DEVAGAR);
   };
   const dizerOQueEBom = () => responder({ j: P.vez(partida), casas: null });
 
@@ -491,7 +516,7 @@
     } });
     const fala = escrever(P.MAX_FALA, P.falado(partida, antes), { 'aria-label': 'Como a voz fala', oninput: () => { mexeuNaFala = true; } });
     let mexeuNaFala = false; // sem isso, a fala acompanha o nome novo
-    const ouvirNome = () => { P.falar(`${fala.value.trim() || nome.value.trim() || antes}, ainda é bom.`, DEVAGAR, ajustarOuvido); ajustarOuvido(); };
+    const ouvirNome = () => dizer(`${fala.value.trim() || nome.value.trim() || antes}, ainda é bom.`, DEVAGAR);
     const tentar = (texto) => el('button', { type: 'button', class: 'tentar', onclick: () => { fala.value = texto; mexeuNaFala = true; ouvirNome(); } }, texto);
     const sugestao = P.sugerirFala(antes);
     const dicas = sugestao && el('div', { class: 'linha-fala' }, 'Tente:', tentar(sugestao), tentar(antes));
@@ -596,6 +621,7 @@
   });
 
   if (partida) telaCartela(); else telaNova();
+  if (esperaToque && naCartela && !P.acabou(partida)) avisar('Toque na tela para o microfone voltar');
 
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => { registro = r; }).catch(() => {});

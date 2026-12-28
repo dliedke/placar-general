@@ -11,6 +11,7 @@
   const SILENCIO_DUVIDA = 2000; // "risca o" ainda pode virar "risca o três"
   const ECO = 2000;
   const MAX_CURTAS = 5;
+  const SEM_FECHAR = 5000; // no iPhone, quanto esperar o microfone fechar sozinho
 
   P.temOuvido = Boolean(Reconhecimento);
 
@@ -24,10 +25,22 @@
     let respondido = null; // o último pedido, para não responder ao eco da própria voz
     let voltou = 0;
     let sobra = null; // o fim do que ouviu antes de fechar, se não entendeu
+    let jaOuviu = false;
+    let abrindo = 0;
 
     const falhar = (erro) => { quer = false; aoFalhar(erro); };
 
+    // No iPhone, depois de um microfone cortado no meio, os próximos abrem surdos. Lá cada um ouve uma frase e fecha sozinho.
+    const continuo = !P.iphone;
+
     const comecar = () => {
+      if (!quer || ativo) return;
+      if (!abrindo++) { abrir(); return; } // o primeiro abre dentro do toque, por causa da permissão
+      const vez = abrindo;
+      P.acordarSom(() => { if (vez === abrindo) abrir(); });
+    };
+
+    const abrir = () => {
       if (!quer || ativo) return;
       const r = new Reconhecimento();
       const inicio = Date.now();
@@ -37,7 +50,7 @@
       let fechando = false;
       let ignorar = 0;
       let ultimo = null;
-      Object.assign(r, { lang: 'pt-BR', continuous: true, interimResults: true, maxAlternatives: 5 });
+      Object.assign(r, { lang: 'pt-BR', continuous: continuo, interimResults: true, maxAlternatives: 5 });
       // Espera um instante sem mudança antes de responder, porque a frase chega aos pedaços: "general é bom" ainda pode
       // virar "general é bom pro Beto". Não dá para confiar no `isFinal`: no Android ele vem ligado em cada pedaço.
       r.onresult = (e) => {
@@ -45,6 +58,7 @@
         const trechos = [...e.results].slice(ignorar).map((t) => [...t].map((a) => a.transcript));
         const novo = entender(sobra && inicio - sobra.quando < EMENDA ? [sobra.trecho, ...trechos] : trechos);
         ultimo = trechos.at(-1);
+        jaOuviu = true;
         P.espiar?.({ texto: trechos.map((t) => t[0]).join(' '), outras: ultimo?.slice(1), pedido: novo });
         if (novo && Date.now() - voltou < ECO && P.ehEco(novo, respondido)) {
           ignorar = e.results.length;
@@ -55,7 +69,8 @@
         if (JSON.stringify(novo) === JSON.stringify(pedido)) return;
         pedido = novo;
         clearTimeout(silencio);
-        if (pedido) silencio = setTimeout(() => { fechando = true; r.abort(); }, pedido.marca?.duvida ? SILENCIO_DUVIDA : pedido.marca ? SILENCIO_MARCA : SILENCIO);
+        const quanto = !continuo ? SEM_FECHAR : pedido?.marca?.duvida ? SILENCIO_DUVIDA : pedido?.marca ? SILENCIO_MARCA : SILENCIO;
+        if (pedido) silencio = setTimeout(() => { fechando = true; r.abort(); }, quanto);
       };
       r.onstart = () => aoOuvir?.(true);
       r.onerror = (e) => { erro = e.error; };
@@ -65,16 +80,18 @@
         ativo = null;
         clearTimeout(silencio);
         aoOuvir?.(false);
+        if (P.iphone) P.espiar?.({ nota: `fechou${erro && `: ${erro}`}` });
         sobra = ultimo && !pedido ? { trecho: ultimo, quando: Date.now() } : null;
         if (!quer) return;
         if (pedido) { curtas = 0; respondido = pedido; aoPerguntar(pedido); }
-        else if (SEM_JEITO.includes(erro)) return falhar(erro);
+        else if (SEM_JEITO.includes(erro) && !(erro === 'audio-capture' && jaOuviu)) return falhar(erro);
         else {
-          curtas = !ultimo && Date.now() - inicio < 1000 ? curtas + 1 : 0; // fechou logo e sem ouvir nada
+          // Fechou logo e sem ouvir nada. O iPhone também diz que não há microfone por um instante, na volta de outro app.
+          curtas = !ultimo && (erro === 'audio-capture' || Date.now() - inicio < 1000) ? curtas + 1 : 0;
           if (curtas >= MAX_CURTAS) return falhar(erro);
         }
         clearTimeout(espera);
-        espera = setTimeout(comecar, pedido || curtas ? PAUSA : PAUSA_CURTA);
+        espera = setTimeout(comecar, erro === 'audio-capture' ? PAUSA * 2 ** curtas : pedido || curtas ? PAUSA : PAUSA_CURTA);
       };
       ativo = r;
       try { r.start(); } catch { ativo = null; falhar(''); }

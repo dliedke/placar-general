@@ -3,8 +3,17 @@
   const P = (globalThis.Placar ??= {});
   const tem = 'speechSynthesis' in globalThis;
   let atual = null; // guardada aqui porque alguns navegadores descartam a fala no meio
+  let calouEm = -Infinity;
+
+  // No iPhone, a voz emudece o microfone que estiver aberto, e ele não volta sozinho. Por isso, lá os dois microfones fecham
+  // antes de cada fala e abrem outra vez depois. É defeito do iOS 27: https://bugs.webkit.org/show_bug.cgi?id=218815 e 326069.
+  const { userAgent = '', maxTouchPoints = 0 } = globalThis.navigator ?? {};
+  P.iphone = /iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1); // o iPad diz que é um Mac
 
   P.falando = () => Boolean(atual);
+  // Há quantos milissegundos a voz está calada.
+  P.caladaHa = () => (atual ? 0 : performance.now() - calouEm);
+  const calou = () => { atual = null; calouEm = performance.now(); };
 
   // Alguns navegadores não avisam que a fala acabou, e o microfone ficaria surdo até alguém tocar na tela. Aqui a fala também
   // acaba quando o navegador não está mais falando, ou quando passa muito do tempo que o texto leva.
@@ -24,7 +33,7 @@
   P.calar = () => {
     if (!tem) return false;
     const cortou = Boolean(atual) && speechSynthesis.speaking;
-    atual = null;
+    if (atual) calou();
     if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
     return cortou;
   };
@@ -47,7 +56,7 @@
       const terminar = () => {
         if (acabou) return;
         acabou = true;
-        if (atual === fala) atual = null;
+        if (atual === fala) calou();
         aoTerminar?.();
       };
       fala.onend = fala.onerror = terminar;
@@ -64,6 +73,20 @@
       muda.volume = 0;
       speechSynthesis.speak(muda);
     } catch { /* sem voz */ }
+  };
+  // No iPhone, o reconhecimento do navegador só ouve pela segunda vez se antes dele sair uma fala. Quando não houve resposta,
+  // vai uma tão baixa que não se ouve. Chama `pronto` quando pode abrir o microfone: nos outros aparelhos, na hora.
+  const SEM_FIM = 1500;
+  P.acordarSom = (pronto) => {
+    if (!P.iphone || !tem || P.caladaHa() < 1000) { pronto(); return; }
+    let foi = false;
+    const seguir = () => { if (!foi) { foi = true; pronto(); } };
+    try {
+      const baixinha = new SpeechSynthesisUtterance('a');
+      Object.assign(baixinha, { lang: 'pt-BR', volume: 0.01, rate: 2, onend: seguir, onerror: seguir });
+      speechSynthesis.speak(baixinha);
+      setTimeout(seguir, SEM_FIM);
+    } catch { seguir(); }
   };
   // A primeira consulta costuma vir vazia; perguntar cedo dá tempo de a lista chegar.
   if (tem) try { speechSynthesis.getVoices(); } catch { /* sem voz */ }

@@ -11,6 +11,9 @@
   const MAX_ATRASO = 8; // segundos de som na fila; em celular lento, passar disso é responder tarde demais
   const DUVIDA = 1500; // "risca o", uma pausa, "três"
   const EMENDA = 3000; // "dezesseis", uma pausa, "no quatro": o Vosk separa em duas frases
+  const PARADO = 4000; // tanto tempo sem chegar som, com o microfone aberto, é o aparelho que parou de mandar
+  const MAX_PAUSA = 8000;
+  const MAX_TENTATIVAS = 5;
   const SILENCIO = 2; // segundos de silêncio depois da fala, para ele perceber que a frase acabou
   const Contexto = globalThis.AudioContext ?? globalThis.webkitAudioContext;
 
@@ -86,6 +89,9 @@
     let quer = false;
     let abrindo = false;
     let aberto = null;
+    let tentativas = 0;
+    let jaAbriu = false;
+    let respondido = null; // o último pedido, para não responder ao eco da própria voz
 
     const falhar = (erro) => { quer = false; fechar(); aoFalhar(erro); };
     const nomesDe = (p) => JSON.stringify([p.cartela, p.jogadores.map((j) => j.nome), p.falas]);
@@ -116,16 +122,15 @@
       const jogo = partida();
       const vocabulario = P.vocabulario(jogo, conhecidas, comGracas(), comMarcas());
       const ouvinte = new modelo.KaldiRecognizer(taxa, JSON.stringify(vocabulario.frases));
-      const este = { som, fonte, no, ouvinte, nomes: nomesDe(jogo) };
+      const [faixa] = som.getAudioTracks();
+      const este = { som, faixa, fonte, no, ouvinte, nomes: nomesDe(jogo), desde: performance.now(), chegou: performance.now() };
       const porteiro = P.criarPorteiro(taxa);
       let naFila = 0;
       let lento = false; // com atraso na fila: só passa o que o porteiro deixar
       let atrasado = false;
-      let calouEm = -Infinity;
       let sobra = null; // a frase anterior, se não entendeu
       let espera = 0;
       let ouvindo = null;
-      let respondido = null; // o último pedido, para não responder ao eco da própria voz
 
       ouvinte.on('partialresult', () => { naFila--; });
       // Só responde à frase terminada: no meio dela, um pedaço de conversa parece pergunta com mais frequência.
@@ -134,12 +139,12 @@
         if (aberto !== este || P.falando()) return;
         const texto = P.arrumarOuvido(m.result.text ?? '', vocabulario);
         const agora = performance.now();
-        const pedido = texto && entender(sobra && agora - sobra.quando < EMENDA && calouEm < sobra.quando ? [[sobra.texto], [texto]] : [[texto]]);
+        const pedido = texto && entender(sobra && agora - sobra.quando < EMENDA && P.caladaHa() > agora - sobra.quando ? [[sobra.texto], [texto]] : [[texto]]);
         if (!texto) return;
         clearTimeout(espera);
         sobra = pedido && !pedido.marca?.duvida ? null : { texto, quando: agora };
         P.espiar?.({ texto, pedido });
-        if (!pedido || (performance.now() - calouEm < ECO && P.ehEco(pedido, respondido))) return;
+        if (!pedido || (P.caladaHa() < ECO && P.ehEco(pedido, respondido))) return;
         const responder = () => {
           if (aberto !== este || P.falando()) return;
           sobra = null;
@@ -152,9 +157,9 @@
       ouvinte.on('error', () => { naFila--; });
       no.onaudioprocess = (e) => {
         const dados = e.inputBuffer.getChannelData(0);
-        if (P.falando()) calouEm = performance.now();
+        este.chegou = performance.now();
         // O microfone continua aberto enquanto a voz fala, mas o que entra vira silêncio, para não ouvir a si mesmo.
-        const surdo = performance.now() - calouEm < FOLGA;
+        const surdo = P.caladaHa() < FOLGA || faixa.muted;
         if (ouvindo !== !surdo) aoOuvir?.(ouvindo = !surdo);
         const falas = porteiro(surdo ? null : dados, dados.length);
         // Atrasou demais: perde um trecho só e espera a fila andar. Perder um bloco aqui e outro ali estraga todas as frases.
@@ -167,8 +172,9 @@
       };
       fonte.connect(no);
       no.connect(contexto.destination); // sem isto o Chrome não chama o onaudioprocess; a saída fica muda
-      som.getAudioTracks()[0].onended = () => { if (aberto === este) falhar('audio-capture'); };
+      faixa.onmute = faixa.onended = () => setTimeout(conferir, 300);
       aberto = este;
+      jaAbriu = true;
       contexto.resume().catch(() => {});
     };
 
@@ -181,9 +187,32 @@
         if (quer && modelo) montar(som); else soltarSom(som);
       } catch (e) {
         soltarSom(som);
-        if (quer) falhar(erroDoMicrofone(e));
+        const erro = erroDoMicrofone(e);
+        // Já funcionou e agora não abre: pode ser uma ligação. Insiste um pouco antes de desistir.
+        if (quer && jaAbriu && tentativas < (erro === 'audio-capture' ? MAX_TENTATIVAS : 1)) setTimeout(() => { if (quer && !aberto) abrir(); }, 500 * 2 ** tentativas++);
+        else if (quer) falhar(erro);
       } finally { abrindo = false; }
     };
+
+    // O iPhone emudece ou para o microfone sem dar erro: por causa da voz do aparelho, de uma ligação, da Siri. Ele não volta
+    // sozinho, e o jeito é abrir outro. Se continuar mudo, vai esperando mais entre uma tentativa e outra.
+    const conferir = () => {
+      if (!aberto || P.falando()) return;
+      const { faixa, desde, chegou } = aberto;
+      const agora = performance.now();
+      const parado = agora - chegou > PARADO;
+      if (!parado && !faixa.muted && faixa.readyState === 'live') { if (agora - desde > 2000) tentativas = 0; return; }
+      if (agora - desde < Math.min(MAX_PAUSA, 1000 * 2 ** tentativas)) return;
+      tentativas++;
+      P.espiar?.({ nota: parado ? 'o som parou, reabrindo' : 'ficou mudo, reabrindo' });
+      fechar();
+      if (parado) {
+        contexto.close().catch(() => {});
+        contexto = new Contexto({ sampleRate: TAXA });
+      }
+      abrir();
+    };
+    setInterval(conferir, 1000);
 
     const ouvir = (novo) => {
       quer = novo && Boolean(modelo);
@@ -191,6 +220,7 @@
       if (aberto && aberto.nomes !== nomesDe(partida())) fechar(); // mudou a cartela, um nome ou o jeito de falar: outro vocabulário
       if (!aberto) abrir();
       else if (contexto.state !== 'running') contexto.resume().catch(() => {}); // o iPhone para o som ao atender uma ligação
+      else conferir();
     };
 
     // Falha com um dos erros de `aoFalhar`, ou com 'cancelado'.

@@ -81,7 +81,7 @@ Elas vêm ligadas. Para desligar, toque no microfone e use a chave **Respostas e
 
 O botão do microfone fica cheio enquanto está ouvindo. Só com a borda, ele está ligado, mas fechado por um instante: a voz está falando ou o navegador está religando. Espere encher para falar.
 
-Ele começa desligado toda vez que o app abre e só ouve com a cartela na tela. O placar não grava nada, e o botão **O que é bom?** funciona sem ele. Ao ligar, você escolhe, e o app lembra a escolha:
+O app lembra se você deixou o microfone ligado. Ao abrir de novo, toque uma vez na tela para ele voltar a ouvir. Ele só ouve com a cartela na tela. O placar não grava nada, e o botão **O que é bom?** funciona sem ele. Ao ligar, você escolhe, e o app lembra a escolha:
 
 | | Sem apito | Do navegador |
 | --- | --- | --- |
@@ -92,6 +92,8 @@ Ele começa desligado toda vez que o app abre e só ouve com a cartela na tela. 
 | Nomes diferentes | se dois na mesa têm nomes que ele não conhece, pode não responder sobre eles | depende do navegador |
 
 Na primeira vez, o sem apito demora para ficar pronto. Dá para fechar a janela e continuar jogando: ele liga sozinho. Só aparece o que o aparelho aceita.
+
+**No iPhone**, prefira o **Sem apito**. Desde o iOS 27, um defeito do sistema deixa o microfone mudo depois que o celular fala. O app contorna: fecha o microfone para falar e abre de novo em seguida. Se o Safari pedir permissão toda vez, abra o menu da página, ao lado do endereço, entre nos ajustes do site e deixe o microfone em **Permitir**.
 
 ## Pontos
 
