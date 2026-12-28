@@ -25,7 +25,6 @@ Feito para o celular, direto no navegador. Para usar como app, toque em **Adicio
 - **Mudar um nome**: toque no nome, no topo da cartela. Os pontos e as vitórias continuam com a pessoa.
 - **A voz fala um nome errado?** Na mesma janela do nome, ouça e escreva do jeito que soa. Isso não muda o nome na tela.
 - **Calar a voz**: toque em qualquer lugar da tela.
-- **Tela cheia**: no Android, entra sozinha quando você toca em **Começar** ou na cartela. Para sair, use o voltar do celular; ela volta na próxima partida. Onde tem nome para escrever, o app sai dela sozinho, para o teclado não cobrir o campo, e volta depois. No iPhone, use pela tela inicial.
 - **Tela acesa**: com a cartela aberta, a tela não apaga sozinha. Na economia de bateria o celular pode não deixar.
 - **Claro ou escuro**: o app segue o tema do aparelho até você mexer no botão do topo. Depois vale a sua escolha.
 - **Errou?** Use **Desfazer**, ou toque na casa para corrigir ou apagar.
@@ -93,7 +92,7 @@ O app lembra se você deixou o microfone ligado. Ao abrir de novo, toque uma vez
 
 Na primeira vez, o sem apito demora para ficar pronto. Dá para fechar a janela e continuar jogando: ele liga sozinho. Só aparece o que o aparelho aceita.
 
-**No iPhone**, prefira o **Sem apito**. Desde o iOS 27, um defeito do sistema deixa o microfone mudo depois que o celular fala. O app contorna: fecha o microfone para falar e abre de novo em seguida. Se o Safari pedir permissão toda vez, abra o menu da página, ao lado do endereço, entre nos ajustes do site e deixe o microfone em **Permitir**.
+**No iPhone**, use o **Sem apito**, que já vem escolhido. Desde o iOS 27, um defeito do sistema deixa o microfone mudo depois que o celular fala, ou no meio do jogo, sem avisar. O app contorna: fecha o microfone para falar, abre de novo em seguida, confere a cada segundo se ele está ouvindo e o renova de tempos em tempos. Se o Safari pedir permissão toda vez, abra o menu da página, ao lado do endereço, entre nos ajustes do site e deixe o microfone em **Permitir**.
 
 ## Pontos
 

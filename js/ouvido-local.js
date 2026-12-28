@@ -11,9 +11,12 @@
   const MAX_ATRASO = 8; // segundos de som na fila; em celular lento, passar disso é responder tarde demais
   const DUVIDA = 1500; // "risca o", uma pausa, "três"
   const EMENDA = 3000; // "dezesseis", uma pausa, "no quatro": o Vosk separa em duas frases
-  const PARADO = 4000; // tanto tempo sem chegar som, com o microfone aberto, é o aparelho que parou de mandar
+  const PARADO = 3000; // tanto tempo sem chegar som, com o microfone aberto, é o aparelho que parou de mandar
+  const MUDO = 1500; // no iPhone, tanto tempo só com zeros não é silêncio, é microfone morto
+  const TRAVADO = 6000; // o Vosk recebeu som e não respondeu
+  const RENOVAR = 20000; // no iPhone, abre outro microfone de tempos em tempos, mesmo sem sinal de defeito
+  const SEM_RESPOSTA = 5000; // o pedido do microfone ficou pendurado
   const MAX_PAUSA = 8000;
-  const MAX_TENTATIVAS = 5;
   const SILENCIO = 2; // segundos de silêncio depois da fala, para ele perceber que a frase acabou
   const Contexto = globalThis.AudioContext ?? globalThis.webkitAudioContext;
 
@@ -80,15 +83,17 @@
 
   // Devolve uma função que liga (true) e desliga (false), como a de `P.criarOuvido`. Antes de ligar, chame `preparar` em um
   // toque: ele baixa o que falta. `soltar` devolve a memória e também cancela o que estiver baixando.
-  P.criarOuvidoLocal = ({ partida, comGracas, comMarcas, entender, aoPerguntar, aoFalhar, aoOuvir }) => {
+  P.criarOuvidoLocal = ({ partida, comGracas, comMarcas, entender, aoPerguntar, aoFalhar, aoOuvir, aoPronto }) => {
     let modelo = null;
     let conhecidas = null;
     let contexto = null;
     let preparando = null;
     let cancelar = null;
     let quer = false;
-    let abrindo = false;
+    let abrindo = 0; // quando pediu o microfone que ainda não veio
     let aberto = null;
+    let pausado = false;
+    let proxima = 0; // antes disso não tenta abrir de novo
     let tentativas = 0;
     let jaAbriu = false;
     let respondido = null; // o último pedido, para não responder ao eco da própria voz
@@ -106,7 +111,6 @@
       no.disconnect();
       soltarSom(som);
       ouvinte.remove();
-      contexto.suspend().catch(() => {});
     };
 
     const montar = (som) => {
@@ -123,19 +127,20 @@
       const vocabulario = P.vocabulario(jogo, conhecidas, comGracas(), comMarcas());
       const ouvinte = new modelo.KaldiRecognizer(taxa, JSON.stringify(vocabulario.frases));
       const [faixa] = som.getAudioTracks();
-      const este = { som, faixa, fonte, no, ouvinte, nomes: nomesDe(jogo), desde: performance.now(), chegou: performance.now() };
+      const este = { som, faixa, fonte, no, ouvinte, nomes: nomesDe(jogo), naFila: 0, calmo: true };
+      este.desde = este.chegou = este.soou = este.respondeu = performance.now();
+      const respondeu = () => { este.naFila--; este.respondeu = performance.now(); };
       const porteiro = P.criarPorteiro(taxa);
-      let naFila = 0;
       let lento = false; // com atraso na fila: só passa o que o porteiro deixar
       let atrasado = false;
       let sobra = null; // a frase anterior, se não entendeu
       let espera = 0;
       let ouvindo = null;
 
-      ouvinte.on('partialresult', () => { naFila--; });
+      ouvinte.on('partialresult', respondeu);
       // Só responde à frase terminada: no meio dela, um pedaço de conversa parece pergunta com mais frequência.
       ouvinte.on('result', (m) => {
-        naFila--;
+        respondeu();
         if (aberto !== este || P.falando()) return;
         const texto = P.arrumarOuvido(m.result.text ?? '', vocabulario);
         const agora = performance.now();
@@ -154,21 +159,23 @@
         if (pedido.marca?.duvida) espera = setTimeout(responder, DUVIDA);
         else responder();
       });
-      ouvinte.on('error', () => { naFila--; });
+      ouvinte.on('error', respondeu);
       no.onaudioprocess = (e) => {
         const dados = e.inputBuffer.getChannelData(0);
         este.chegou = performance.now();
+        if (dados.some((x) => x !== 0)) este.soou = este.chegou;
         // O microfone continua aberto enquanto a voz fala, mas o que entra vira silêncio, para não ouvir a si mesmo.
         const surdo = P.caladaHa() < FOLGA || faixa.muted;
         if (ouvindo !== !surdo) aoOuvir?.(ouvindo = !surdo);
         const falas = porteiro(surdo ? null : dados, dados.length);
+        este.calmo = !falas.length && !(sobra && este.chegou - sobra.quando < EMENDA);
         // Atrasou demais: perde um trecho só e espera a fila andar. Perder um bloco aqui e outro ali estraga todas as frases.
-        const atraso = (naFila * dados.length) / taxa;
+        const atraso = (este.naFila * dados.length) / taxa;
         lento = atraso > (lento ? 0.5 : 1.5);
         P.espiar?.({ dados, atraso, surdo });
         atrasado = atraso > (atrasado ? 1 : MAX_ATRASO);
         if (atrasado) return;
-        for (const bloco of lento ? falas : [surdo ? new Float32Array(dados.length) : dados]) { naFila++; ouvinte.acceptWaveformFloat(bloco, taxa); }
+        for (const bloco of lento ? falas : [surdo ? new Float32Array(dados.length) : dados]) { if (!este.naFila++) este.respondeu = este.chegou; ouvinte.acceptWaveformFloat(bloco, taxa); }
       };
       fonte.connect(no);
       no.connect(contexto.destination); // sem isto o Chrome não chama o onaudioprocess; a saída fica muda
@@ -178,49 +185,73 @@
       contexto.resume().catch(() => {});
     };
 
+    const trocarContexto = () => {
+      contexto.close().catch(() => {});
+      contexto = new Contexto({ sampleRate: TAXA });
+    };
+
     const abrir = async () => {
-      if (abrindo) return;
-      abrindo = true;
+      if (abrindo && !(jaAbriu && performance.now() - abrindo > SEM_RESPOSTA)) return;
+      const vez = abrindo = performance.now();
       let som = null;
       try {
         som = await pedirSom();
-        if (quer && modelo) montar(som); else soltarSom(som);
+        if (vez === abrindo && quer && modelo && !aberto) montar(som); else soltarSom(som);
       } catch (e) {
         soltarSom(som);
+        if (vez !== abrindo || !quer) return;
+        if (som) trocarContexto(); // o microfone veio, e foi o contexto que não aceitou
+        // Já funcionou e agora não abre: pode ser uma ligação. Continua tentando, e só desiste se faltar permissão.
         const erro = erroDoMicrofone(e);
-        // Já funcionou e agora não abre: pode ser uma ligação. Insiste um pouco antes de desistir.
-        if (quer && jaAbriu && tentativas < (erro === 'audio-capture' ? MAX_TENTATIVAS : 1)) setTimeout(() => { if (quer && !aberto) abrir(); }, 500 * 2 ** tentativas++);
-        else if (quer) falhar(erro);
-      } finally { abrindo = false; }
+        if (jaAbriu && (erro === 'audio-capture' || !tentativas)) proxima = performance.now() + Math.min(MAX_PAUSA, 500 * 2 ** tentativas++);
+        else falhar(erro);
+      } finally { if (vez === abrindo) abrindo = 0; }
     };
 
-    // O iPhone emudece ou para o microfone sem dar erro: por causa da voz do aparelho, de uma ligação, da Siri. Ele não volta
-    // sozinho, e o jeito é abrir outro. Se continuar mudo, vai esperando mais entre uma tentativa e outra.
+    // O iPhone emudece, para ou derruba o microfone, muitas vezes sem avisar: por causa da voz do aparelho, de uma ligação, da
+    // Siri, ou porque achou que ninguém usava o som. Ele não volta sozinho, e o jeito é abrir outro. Por isso, a cada segundo
+    // o app confere se o som está chegando de verdade, e lá abre outro também de tempos em tempos, em um momento calmo.
     const conferir = () => {
-      if (!aberto || P.falando()) return;
-      const { faixa, desde, chegou } = aberto;
+      if (!quer || P.falando()) return;
       const agora = performance.now();
-      const parado = agora - chegou > PARADO;
-      if (!parado && !faixa.muted && faixa.readyState === 'live') { if (agora - desde > 2000) tentativas = 0; return; }
-      if (agora - desde < Math.min(MAX_PAUSA, 1000 * 2 ** tentativas)) return;
-      tentativas++;
-      P.espiar?.({ nota: parado ? 'o som parou, reabrindo' : 'ficou mudo, reabrindo' });
-      fechar();
-      if (parado) {
-        contexto.close().catch(() => {});
-        contexto = new Contexto({ sampleRate: TAXA });
+      if (!aberto) { if (agora >= proxima) abrir(); return; }
+      const { faixa, desde, chegou, soou, respondeu, naFila, calmo } = aberto;
+      const problema = agora - chegou > PARADO ? 'o som parou'
+        : naFila && agora - respondeu > TRAVADO ? 'travou'
+        : faixa.muted || faixa.readyState !== 'live' || (P.iphone && chegou - soou > MUDO) ? 'ficou mudo' : null;
+      if (!problema) {
+        if (agora - desde > 2000) tentativas = 0;
+        if (P.iphone && agora - desde > (calmo ? RENOVAR : 2 * RENOVAR)) { P.espiar?.({ reabriu: 'rotina' }); fechar(); abrir(); }
+        return;
       }
+      if (agora - desde < Math.min(MAX_PAUSA, 1000 * 2 ** tentativas)) return; // se continuar assim, espera mais entre uma e outra
+      tentativas++;
+      P.espiar?.({ reabriu: problema });
+      fechar();
+      if (problema === 'travou') {
+        modelo.terminate();
+        modelo = null;
+        ouvir.preparar().then(aoPronto, (erro) => { if (erro !== 'cancelado') falhar(erro); });
+        return;
+      }
+      if (problema === 'o som parou' || tentativas > 2) trocarContexto(); // só outro microfone não bastou
       abrir();
     };
     setInterval(conferir, 1000);
 
-    const ouvir = (novo) => {
+    // `jaVolta` diz que é só para a voz falar. No iPhone, parar o contexto nessa hora faz o sistema desligar o som depois, com
+    // o microfone já aberto de novo.
+    const ouvir = (novo, jaVolta = false) => {
       quer = novo && Boolean(modelo);
-      if (!quer) { fechar(); return; }
+      if (!quer) {
+        pausado ||= Boolean(aberto);
+        fechar();
+        if (pausado && !jaVolta && !P.falando()) { pausado = false; contexto.suspend().catch(() => {}); }
+        return;
+      }
       if (aberto && aberto.nomes !== nomesDe(partida())) fechar(); // mudou a cartela, um nome ou o jeito de falar: outro vocabulário
-      if (!aberto) abrir();
-      else if (contexto.state !== 'running') contexto.resume().catch(() => {}); // o iPhone para o som ao atender uma ligação
-      else conferir();
+      if (aberto && contexto.state !== 'running') contexto.resume().catch(() => {}); // o iPhone para o som ao atender uma ligação
+      conferir();
     };
 
     // Falha com um dos erros de `aoFalhar`, ou com 'cancelado'.
@@ -228,6 +259,7 @@
       // Dentro do toque, senão o iPhone deixa o som parado.
       contexto ??= new Contexto({ sampleRate: TAXA });
       contexto.resume().catch(() => {});
+      proxima = tentativas = 0;
       if (modelo) return Promise.resolve();
       return (preparando ??= (async () => {
         let novo = null;

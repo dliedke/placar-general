@@ -12,6 +12,8 @@
   const ECO = 2000;
   const MAX_CURTAS = 5;
   const SEM_FECHAR = 5000; // no iPhone, quanto esperar o microfone fechar sozinho
+  const SEM_AVISO = 2000; // mandou fechar, e o navegador não avisa que fechou
+  const RENOVAR = 20000; // no iPhone ele pode ficar aberto sem ouvir nada: de tempos em tempos, abre outro
 
   P.temOuvido = Boolean(Reconhecimento);
 
@@ -50,11 +52,16 @@
       let fechando = false;
       let ignorar = 0;
       let ultimo = null;
+      let renovar = 0;
+      let acabou = false;
+      const cortar = (como = 'abort') => { fechando = true; r[como](); setTimeout(terminar, SEM_AVISO); };
+      const marcarTempo = () => { clearTimeout(renovar); if (P.iphone) renovar = setTimeout(() => { P.espiar?.({ reabriu: 'rotina' }); cortar('stop'); }, RENOVAR); };
       Object.assign(r, { lang: 'pt-BR', continuous: continuo, interimResults: true, maxAlternatives: 5 });
       // Espera um instante sem mudança antes de responder, porque a frase chega aos pedaços: "general é bom" ainda pode
       // virar "general é bom pro Beto". Não dá para confiar no `isFinal`: no Android ele vem ligado em cada pedaço.
       r.onresult = (e) => {
-        if (!quer || fechando) return;
+        if (!quer || fechando || acabou) return;
+        marcarTempo();
         const trechos = [...e.results].slice(ignorar).map((t) => [...t].map((a) => a.transcript));
         const novo = entender(sobra && inicio - sobra.quando < EMENDA ? [sobra.trecho, ...trechos] : trechos);
         ultimo = trechos.at(-1);
@@ -70,15 +77,18 @@
         pedido = novo;
         clearTimeout(silencio);
         const quanto = !continuo ? SEM_FECHAR : pedido?.marca?.duvida ? SILENCIO_DUVIDA : pedido?.marca ? SILENCIO_MARCA : SILENCIO;
-        if (pedido) silencio = setTimeout(() => { fechando = true; r.abort(); }, quanto);
+        if (pedido) silencio = setTimeout(cortar, quanto);
       };
-      r.onstart = () => aoOuvir?.(true);
+      r.onstart = () => { if (!acabou) aoOuvir?.(true); };
       r.onerror = (e) => { erro = e.error; };
       // O navegador para de ouvir sozinho depois de um silêncio. A resposta também espera o microfone fechar,
       // porque com ele aberto alguns celulares abaixam ou engolem a voz.
-      r.onend = () => {
+      const terminar = () => {
+        if (acabou) return;
+        acabou = true;
         ativo = null;
         clearTimeout(silencio);
+        clearTimeout(renovar);
         aoOuvir?.(false);
         if (P.iphone) P.espiar?.({ nota: `fechou${erro && `: ${erro}`}` });
         sobra = ultimo && !pedido ? { trecho: ultimo, quando: Date.now() } : null;
@@ -93,15 +103,17 @@
         clearTimeout(espera);
         espera = setTimeout(comecar, erro === 'audio-capture' ? PAUSA * 2 ** curtas : pedido || curtas ? PAUSA : PAUSA_CURTA);
       };
-      ativo = r;
-      try { r.start(); } catch { ativo = null; falhar(''); }
+      r.onend = terminar;
+      ativo = { cortar };
+      marcarTempo();
+      try { r.start(); } catch { acabou = true; clearTimeout(renovar); ativo = null; falhar(''); }
     };
 
     return (novo) => {
       if (novo === quer) return;
       quer = novo;
       clearTimeout(espera);
-      if (!quer) { ativo?.abort(); return; }
+      if (!quer) { ativo?.cortar(); return; }
       curtas = 0;
       voltou = Date.now();
       sobra = null; // antes disso a voz falou

@@ -71,7 +71,7 @@
 
   // Fala com o microfone fora do caminho. No iPhone ele tem que fechar antes de a voz começar.
   const dizer = (texto, ritmo = 1, aoTerminar = null) => {
-    if (P.iphone) Object.values(ouvidos).forEach((o) => o(false));
+    if (P.iphone) Object.values(ouvidos).forEach((o) => o(false, true));
     P.falar(texto, ritmo, () => { aoTerminar?.(); ajustarOuvido(); });
     ajustarOuvido();
   };
@@ -111,7 +111,7 @@
     }[erro] ?? 'O reconhecimento de fala não funcionou neste aparelho. O botão "O que é bom?" continua funcionando.');
   };
   const ouvidos = {
-    ...(P.temOuvidoLocal && { local: P.criarOuvidoLocal({ partida: () => partida, comGracas: () => ligado.gracas, comMarcas: () => ligado.marcas, entender, aoPerguntar, aoFalhar, aoOuvir }) }),
+    ...(P.temOuvidoLocal && { local: P.criarOuvidoLocal({ partida: () => partida, comGracas: () => ligado.gracas, comMarcas: () => ligado.marcas, entender, aoPerguntar, aoFalhar, aoOuvir, aoPronto: () => ajustarOuvido() }) }),
     ...(P.temOuvido && { navegador: P.criarOuvido({ entender, aoPerguntar, aoFalhar, aoOuvir }) }),
   };
   const OUVIDOS = {
@@ -120,7 +120,9 @@
   };
   let ouvido = null;
   try { ouvido = localStorage.getItem(CHAVE_OUVIDO); } catch { /* navegação privada */ }
-  if (!Object.hasOwn(ouvidos, ouvido ?? '')) ouvido = ouvidos.navegador ? 'navegador' : ouvidos.local ? 'local' : null;
+  // No iPhone, o do navegador para de ouvir por um defeito do sistema. Lá vale o outro, para quem não escolheu.
+  const escolheu = Object.hasOwn(ouvidos, ouvido ?? '');
+  if (!escolheu) ouvido = ouvidos.navegador && !(P.iphone && ouvidos.local) ? 'navegador' : ouvidos.local ? 'local' : null;
   let preparando = false;
 
   // Quem deixou o microfone ligado encontra ele ligado da próxima vez. O celular só deixa abrir o som e falar dentro de um
@@ -134,7 +136,7 @@
     if (!esperaToque || !naCartela || P.acabou(partida)) return;
     esperaToque = false;
     voltouEm = Date.now();
-    ligarMicrofone(true);
+    ligarMicrofone(escolheu); // sem ter escolhido, ainda vai baixar os 38 MB: aí mostra a folha
   };
   document.addEventListener('touchend', () => { voltarMicrofone(); ajustarOuvido(); }); // no iPhone, é este toque que libera o som
   document.addEventListener('click', voltarMicrofone);
@@ -144,16 +146,18 @@
     const painel = document.body.appendChild(el('pre', { class: 'espia' }, 'Ligue o microfone'));
     new ResizeObserver(() => document.documentElement.style.setProperty('--espia', `${painel.offsetHeight}px`)).observe(painel); // para não tapar o rodapé
     const frases = [];
+    const reabriu = {};
     let pico = 0;
     let atraso = 0;
     let surdo = false;
     P.espiar = (e) => {
       if (e.dados) { pico = e.dados.reduce((m, x) => Math.max(m, Math.abs(x)), pico * 0.9); ({ atraso, surdo } = e); }
+      if (e.reabriu) reabriu[e.reabriu] = (reabriu[e.reabriu] ?? 0) + 1;
       if (e.nota) { frases.push(`· ${e.nota}`); frases.splice(0, frases.length - 4); }
       if (e.texto) { frases.push(`${e.pedido ? '✓' : '✗'} ${[e.texto, ...(e.pedido ? [] : e.outras ?? [])].join(' | ')}`); frases.splice(0, frases.length - 4); }
       const som = ouvido === 'local' ? `, som ${(pico * 100).toFixed(1)}, atraso ${atraso.toFixed(1)} s${surdo ? ', falando' : ''}` : '';
       const safari = P.iphone ? `, Safari ${/Version\/([\d.]+)/.exec(navigator.userAgent)?.[1] ?? '?'}` : '';
-      painel.textContent = [`${OUVIDOS[ouvido][0]}, versão ${VERSAO}${safari}${som}`, ...frases].join('\n');
+      painel.textContent = [`${OUVIDOS[ouvido][0]}, versão ${VERSAO}${safari}${som}`, ...(Object.keys(reabriu).length ? [`reabriu: ${Object.entries(reabriu).map(([x, n]) => `${x} ${n}`).join(', ')}`] : []), ...frases].join('\n');
     };
   }
 
@@ -193,16 +197,12 @@
     } else ouvidos.local?.soltar(); // devolve a memória
     microfone = true;
     lembrarMicrofone();
+    try { localStorage.setItem(CHAVE_OUVIDO, ouvido); } catch { /* vale só até fechar */ }
     ajustarOuvido();
   };
 
-  // A página de frases abre em outra aba e tira o app da tela cheia. Na volta, isso não conta como a pessoa ter saído
-  // dela. O `opener` deixa o "Voltar" de lá fechar a aba, em vez de abrir um segundo placar.
-  let foiAsFrases = false;
-  const linkFrases = (texto) => el('a', {
-    class: 'simples', href: 'frases.html', target: '_blank', rel: 'opener',
-    onclick: (e) => { e.stopPropagation(); foiAsFrases = Boolean(document.fullscreenElement); }, // este toque não pede tela cheia
-  }, texto);
+  // Abre em outra aba. O `opener` deixa o "Voltar" de lá fechar a aba, em vez de abrir um segundo placar.
+  const linkFrases = (texto) => el('a', { class: 'simples', href: 'frases.html', target: '_blank', rel: 'opener' }, texto);
 
   const tocarMicrofone = () => {
     if (esperaToque) { voltarMicrofone(); return; }
@@ -251,7 +251,6 @@
   // ---------- Nova partida ----------
   const telaNova = () => {
     naCartela = false;
-    sairDaTelaCheia();
     P.calar();
     ajustarOuvido();
     const base = partida;
@@ -372,8 +371,6 @@
     );
     atualizar();
     scrollTo(0, 0);
-    saiuDaTelaCheia = false;
-    telaCheia();
     ficarAceso();
   };
 
@@ -521,7 +518,6 @@
     const sugestao = P.sugerirFala(antes);
     const dicas = sugestao && el('div', { class: 'linha-fala' }, 'Tente:', tentar(sugestao), tentar(antes));
     escrevendo = true;
-    sairDaTelaCheia();
     const naVez = P.vez(partida) === j;
     abrirFolha(antes, naVez && 'Está na vez.',
       !naVez && P.abertas(partida, j).length > 0 && el('button', { type: 'button', class: 'tentar passar', onclick: () => passarVez(j) }, `Passar a vez para ${antes}`),
@@ -568,35 +564,9 @@
         el('button', { type: 'button', class: 'simples', onclick: () => folha.close() }, 'Ver a cartela')));
   };
 
-  // Tela cheia durante o jogo. O navegador só deixa a partir de um toque, então entra no "Começar" ou no primeiro
-  // toque na cartela. Quem sai fica fora até a próxima partida. O iPhone não tem isso, e na tela inicial não precisa.
-  // Em tela cheia, o teclado do Android cobre a página em vez de abrir espaço. Por isso o app sai dela onde tem o que
-  // escrever e volta depois. `saindo` separa essa saída da de quem não quer mais a tela cheia.
-  let saiuDaTelaCheia = false;
+  // Enquanto alguém escreve um nome, o que se fala não marca.
   let escrevendo = false;
-  let saindo = false;
-  const celularNoNavegador = matchMedia('(display-mode: browser) and (pointer: coarse)');
-  const telaCheia = () => {
-    if (!naCartela || escrevendo || saiuDaTelaCheia || document.fullscreenElement || !celularNoNavegador.matches || navigator.userActivation?.isActive === false) return;
-    document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.catch(() => {});
-  };
-  const sairDaTelaCheia = () => {
-    if (!document.fullscreenElement || saindo) return;
-    saindo = true;
-    document.exitFullscreen().catch(() => { saindo = false; });
-  };
-  document.addEventListener('fullscreenchange', () => {
-    if (document.fullscreenElement) return;
-    if (saindo) { saindo = false; telaCheia(); } // só volta já se a folha fechou antes de a saída terminar
-    else if (foiAsFrases) foiAsFrases = false; // o aviso pode chegar só depois da volta
-    else if (document.visibilityState === 'visible') saiuDaTelaCheia = true;
-  });
-  folha.addEventListener('close', () => {
-    if (!escrevendo) return;
-    escrevendo = false;
-    telaCheia();
-  });
-  document.addEventListener('click', telaCheia);
+  folha.addEventListener('close', () => { escrevendo = false; });
 
   // A tela não apaga no meio da partida, onde o navegador deixa. O sistema solta a trava ao trocar de aba e pode negar ou soltar
   // por conta própria, com pouca bateria. Por isso o app confere a cada toque e de tempos em tempos, antes de a tela apagar.
@@ -619,6 +589,8 @@
     ajustarOuvido();
     ficarAceso();
   });
+
+  setInterval(ajustarOuvido, 2000); // se algum aviso do navegador se perder, o microfone volta mesmo assim
 
   if (partida) telaCartela(); else telaNova();
   if (esperaToque && naCartela && !P.acabou(partida)) avisar('Toque na tela para o microfone voltar');
