@@ -76,6 +76,63 @@ test('desfazer volta marca nova, correção e casa apagada', () => {
   assert.equal(P.desfazer(p), null);
 });
 
+test('dá para dizer de quem é a vez', () => {
+  // No começo da rodada, a ordem da mesa passa a sair dessa pessoa.
+  const p = nova(['Ana', 'Beto', 'Caio', 'Dora']);
+  P.passarVez(p, 2);
+  const ordem = [];
+  for (let i = 0; i < 5; i++) { const j = P.vez(p); ordem.push(j); P.marcar(p, j, P.abertas(p, j)[0].id, 0); }
+  assert.deepEqual(ordem, [2, 3, 0, 1, 2]);
+  // No meio dela, a pessoa passa na frente, e quem ficou para trás joga em seguida.
+  P.passarVez(p, 1);
+  assert.equal(P.vez(p), 1);
+  P.marcar(p, 3, 'n5', 5); // marca de outra pessoa não gasta a vez
+  assert.equal(P.vez(p), 1);
+  assert.equal(P.completar(JSON.parse(JSON.stringify(p))).vezDe, 1);
+  P.marcar(p, 1, 'general', 50);
+  assert.equal(P.vez(p), 0);
+  // Desfazer devolve a vez, também depois de recarregar.
+  const lida = P.completar(JSON.parse(JSON.stringify(p)));
+  P.desfazer(lida);
+  assert.equal(P.vez(lida), 1);
+  // Escolher quem já ia jogar limpa a troca, e corrigir uma casa não conta como jogada.
+  P.passarVez(p, 1);
+  P.marcar(p, 1, 'general', 55);
+  assert.equal(P.vez(p), 1);
+  P.passarVez(p, 0);
+  assert.equal(p.vezDe, null);
+});
+
+test('quem já preencheu tudo não recebe a vez, e vez estragada é descartada', () => {
+  const p = nova(['Ana', 'Beto']);
+  for (const c of P.casas(p)) P.marcar(p, 0, c.id, 0);
+  P.passarVez(p, 0);
+  assert.equal(P.vez(p), 1);
+  P.passarVez(p, 7);
+  assert.equal(P.vez(p), 1);
+  for (const vezDe of ['length', '1', 9, -1, 0.5, {}, undefined]) assert.equal(P.completar({ ...JSON.parse(JSON.stringify(p)), vezDe }).vezDe, null, String(vezDe));
+});
+
+test('renomear no meio do jogo guarda pontos e vitórias', () => {
+  const p = nova(['Ana', 'Beto', 'Caio']);
+  P.marcar(p, 1, 'n4', 16);
+  p.jogadores[1].vitorias = 2;
+  P.renomear(p, 1, '  Beto   Silva ');
+  assert.deepEqual(p.jogadores[1], { nome: 'Beto Silva', vitorias: 2, marcas: { n4: 16 } });
+  assert.equal(P.entender(p, '12 no 3 pro Beto Silva').j, 1);
+  assert.equal(P.revanche(p).jogadores[1].nome, 'Beto Silva');
+  P.renomear(p, 1, '   ');
+  assert.equal(p.jogadores[1].nome, 'Beto Silva');
+  // Repetido ganha número, e o nome continua cabendo depois de recarregar.
+  P.renomear(p, 0, 'Caio');
+  assert.equal(p.jogadores[0].nome, 'Caio 2');
+  P.renomear(p, 2, 'Elisangélica');
+  P.renomear(p, 0, 'Elisangélica');
+  const nomes = p.jogadores.map((j) => j.nome);
+  assert.deepEqual(nomes, ['Elisangéli 2', 'Beto Silva', 'Elisangélica']);
+  assert.deepEqual(P.completar(JSON.parse(JSON.stringify(p))).jogadores.map((j) => j.nome), nomes);
+});
+
 test('no fim ninguém tem a vez, e empate divide o primeiro lugar', () => {
   const p = nova(['Ana', 'Beto', 'Caio']);
   encher(p, 0, 50); encher(p, 1, 0); encher(p, 2, 50);

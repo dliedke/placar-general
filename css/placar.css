@@ -167,8 +167,11 @@ tbody button:active { background: var(--linha); }
 [data-tema=escuro] .na-vez .vazia::before { border-color: var(--sobre-fundo); }
 
 .pe { display: flex; align-items: center; gap: 8px; min-height: 68px; padding: 8px 14px max(8px, env(safe-area-inset-bottom)); color: var(--sobre-fundo); }
-.vez { flex: 1; min-width: 0; line-height: 1.15; }
+.vez { flex: 1; min-width: 0; min-height: 52px; padding: 0; border: 0; background: none; text-align: left; line-height: 1.15; }
 .vez b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.25rem; font-weight: 800; }
+/* O tracinho embaixo do nome mostra que dá para tocar e trocar a vez. */
+.vez:enabled b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; padding-bottom: 4px; }
+.vez:disabled { cursor: default; }
 .desfazer { flex: none; min-height: 52px; padding: 0 12px; border: 2px solid currentColor; background: none; }
 .desfazer:disabled { opacity: .45; cursor: default; }
 .desfazer.cheio { background: var(--sobre-fundo); border-color: var(--sobre-fundo); color: var(--fundo); }
@@ -200,7 +203,16 @@ tbody button:active { background: var(--linha); }
 progress { display: block; width: 100%; height: 12px; margin-bottom: 10px; accent-color: var(--caneta); }
 .fala { display: grid; gap: 14px; }
 .linha-fala { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.linha-fala[hidden] { display: none; }
 .linha-fala input { flex: 1; min-width: 0; }
+.fala b { display: block; font-weight: 800; }
+.fala small { font-size: 1rem; color: var(--suave); }
+.fala label input { margin-top: 6px; }
+.linha-fala p { width: 100%; }
+.vezes { display: grid; gap: 8px; }
+.vezes .tentar { min-height: 58px; font-size: 1.25rem; font-weight: 800; overflow-wrap: anywhere; }
+.vezes .tentar[aria-pressed=true] { background: var(--forte); border-color: var(--forte); color: var(--sobre-forte); }
+.vezes .tentar:disabled { opacity: .45; }
 .tentar { min-height: 48px; padding: 0 14px; border: 2px solid var(--linha); border-radius: var(--raio); background: none; color: var(--caneta); font-weight: 700; }
 .fechar { flex: none; width: 48px; height: 48px; margin: -8px -8px 0 0; border: 0; background: none; font-size: 1.2rem; }
 .pontos { display: grid; gap: 8px; grid-template-columns: repeat(5, 1fr); }

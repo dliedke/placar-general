@@ -28,6 +28,24 @@
     return prontos;
   };
 
+  // Troca só o nome: pontos e vitórias continuam com a pessoa. Vazio não muda nada, e nome repetido ganha um número.
+  P.renomear = (p, j, novo) => {
+    const nome = String(novo ?? '').trim().replace(/\s+/g, ' ').slice(0, P.MAX_NOME);
+    if (!nome) return;
+    let livre = nome;
+    for (let n = 2; p.jogadores.some((x, i) => i !== j && x.nome === livre); n++) livre = `${nome.slice(0, P.MAX_NOME - ` ${n}`.length).trim()} ${n}`;
+    p.jogadores[j].nome = livre;
+  };
+
+  // Diz de quem é a vez agora. No começo da rodada, a ordem da mesa passa a sair dessa pessoa. No meio, ela só passa na frente,
+  // e quem ficou para trás joga em seguida.
+  P.passarVez = (p, j) => {
+    if (!p.jogadores[j] || !P.abertas(p, j).length) return;
+    p.vezDe = null;
+    if (p.jogadores.every((x) => P.marcadas(x) === P.marcadas(p.jogadores[j]))) p.inicio = j;
+    else if (P.vez(p) !== j) p.vezDe = j;
+  };
+
   const arrumarPontos = (cartela, pontos) => Object.fromEntries(
     P.CARTELAS[cartela].casas.filter((c) => c.tipo === 'fixa').map((c) => [c.id, inteiro(pontos?.[c.id], 1, P.MAX_PONTOS, c.pontos)]),
   );
@@ -61,6 +79,7 @@
       pontos: arrumarPontos(cartela, pontos),
       boca: inteiro(boca, 0, P.MAX_PONTOS, P.CARTELAS[cartela].boca),
       inicio: inicio % jogadores.length,
+      vezDe: null,
       jogadores,
       falas: { ...anterior?.falas },
       contada: false,
@@ -84,7 +103,9 @@
     if (antes === pontos) return false;
     gravar(p, j, id, pontos);
     p.contada &&= P.acabou(p);
-    p.historico.push({ j, id, antes });
+    const furou = p.vezDe === j && antes === null;
+    if (furou) p.vezDe = null;
+    p.historico.push({ j, id, antes, ...(furou && { furou }) });
     if (p.historico.length > MAX_HISTORICO) p.historico.shift();
     return true;
   };
@@ -93,6 +114,7 @@
     const lance = p.historico.pop();
     if (lance) {
       gravar(p, lance.j, lance.id, lance.antes);
+      if (lance.furou) p.vezDe = lance.j;
       p.contada &&= P.acabou(p);
     }
     return lance ?? null;
@@ -109,12 +131,13 @@
       P.casas(p).forEach((c) => { if (vale(c, salvo?.marcas?.[c.id])) j.marcas[c.id] = salvo.marcas[c.id]; });
     });
     p.contada = d.contada === true && P.acabou(p);
+    if (Number.isInteger(d.vezDe) && p.jogadores[d.vezDe]) p.vezDe = d.vezDe;
     if (d.falas && typeof d.falas === 'object') {
       Object.entries(d.falas).slice(-MAX_FALAS).forEach(([nome, fala]) => { if (typeof fala === 'string') P.ensinarFala(p, nome, fala); });
     }
     if (Array.isArray(d.historico)) {
       p.historico = d.historico.filter((h) => p.jogadores[h?.j] && P.casa(p, h.id) && (h.antes === null || vale(P.casa(p, h.id), h.antes)))
-        .slice(-MAX_HISTORICO).map(({ j, id, antes }) => ({ j, id, antes }));
+        .slice(-MAX_HISTORICO).map(({ j, id, antes, furou }) => ({ j, id, antes, ...(furou === true && { furou }) }));
     }
     return p;
   };

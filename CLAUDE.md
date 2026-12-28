@@ -39,7 +39,8 @@ Scripts clássicos, não módulos. Cada arquivo é uma função imediata que pen
 - **Um toque em qualquer lugar da tela cala a voz.** No botão "O que é bom?", o toque que cala não fala de novo.
 - **Tela cheia durante o jogo**, só no celular. O navegador exige um toque, então entra no "Começar" ou no primeiro toque na cartela (`telaCheia`), e não insiste com quem saiu. Onde tem campo de texto (tela inicial e `folhaFala`) o app sai dela, porque em tela cheia o teclado do Android cobre a página, e volta ao fechar.
 - **Tela acesa** enquanto a cartela está aberta (`ficarAceso`). O celular pode negar ou soltar a trava, então o app pede de novo a cada toque e a cada 10 segundos.
-- **Dá para ensinar a voz a falar um nome** (toque no nome, no topo da cartela), porque a voz do aparelho erra alguns mesmo com acento. Fica em `partida.falas`. Todo nome falado passa por `P.falado`; na tela vai o nome escrito.
+- **A vez** (`P.vez`) é de quem marcou menos casas, na ordem da mesa a partir de `inicio`. Tocar em "Vez de", no rodapé, troca (`P.passarVez`): no começo da rodada muda o `inicio`; no meio, `vezDe` passa a pessoa na frente até ela marcar, e o Desfazer devolve (`furou`, no histórico).
+- **Tocar no nome, no topo da cartela, muda o nome e o jeito de a voz falar.** `P.renomear` só troca o nome: pontos e vitórias ficam com a pessoa. A voz do aparelho erra alguns nomes mesmo com acento, e o jeito ensinado fica em `partida.falas`, pelo nome. Todo nome falado passa por `P.falado`; na tela vai o nome escrito.
 - **Dois microfones, e a pessoa escolhe** na folha do microfone: "Sem apito" e "Do navegador". A escolha fica em `placar-general:ouvido`, e sem escolha vale o do navegador, que não baixa nada. Mantenha os dois.
 - **Limpar as vitórias de todos** fica na tela inicial, com confirmação. Se a partida já terminou, `contada` impede que a vitória dela volte na próxima.
 - **Sem opção de mudar os pontos**: os valores são os da cartela.

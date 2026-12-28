@@ -21,7 +21,9 @@ Feito para o celular, direto no navegador. Para usar como app, toque em **Adicio
 - **Marcar em voz alta**: ligue o microfone no topo da cartela e diga "16 no 4" ou "fula de mão". Veja [como marcar falando](#como-marcar-falando).
 - **Perguntar em voz alta**: com o microfone ligado, pergunte e o placar responde, sem ninguém tocar no celular. Veja [o que dá para perguntar](#o-que-dá-para-perguntar).
 - **Fim do jogo**: a voz diz quem ganhou, por quantos pontos e o total de cada um. Fora isso, ela só fala quando você pede ou quando marca por voz.
-- **A voz fala um nome errado?** Toque no nome, no topo da cartela, ouça e escreva do jeito que soa. Na tela, o nome não muda.
+- **Trocar a vez**: toque em **Vez de**, no rodapé, e escolha quem joga agora. Se for no começo da rodada, a ordem da mesa segue a partir dessa pessoa. No meio, ela passa na frente, e quem ficou para trás joga em seguida.
+- **Mudar um nome**: toque no nome, no topo da cartela. Os pontos e as vitórias continuam com a pessoa.
+- **A voz fala um nome errado?** Na mesma janela do nome, ouça e escreva do jeito que soa. Isso não muda o nome na tela.
 - **Calar a voz**: toque em qualquer lugar da tela.
 - **Tela cheia**: no Android, entra sozinha quando você toca em **Começar** ou na cartela. Para sair, use o voltar do celular; ela volta na próxima partida. Onde tem nome para escrever, o app sai dela sozinho, para o teclado não cobrir o campo, e volta depois. No iPhone, use pela tela inicial.
 - **Tela acesa**: com a cartela aberta, a tela não apaga sozinha. Na economia de bateria o celular pode não deixar.

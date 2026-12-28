@@ -310,7 +310,7 @@
     const cabeca = jogadores.map((j, i) => {
       const total = el('output', { class: 'total' }, '0');
       const coluna = el('th', { scope: 'col' },
-        el('button', { type: 'button', class: 'nome', 'aria-haspopup': 'dialog', onclick: () => folhaFala(j.nome) }, j.nome), total,
+        el('button', { type: 'button', class: 'nome', 'aria-haspopup': 'dialog', onclick: () => folhaNome(i) }, j.nome), total,
         temVitoria && el('span', { class: 'extra' }, j.vitorias ? `${j.vitorias} ${j.vitorias === 1 ? 'vitória' : 'vitórias'}` : ''));
       partes.totais[i] = total;
       partes.colunas[i] = coluna;
@@ -325,7 +325,7 @@
         return el('td', {}, botao);
       })));
 
-    partes.vez = el('p', { class: 'vez' });
+    partes.vez = el('button', { type: 'button', class: 'vez', 'aria-haspopup': 'dialog', onclick: folhaVez });
     partes.rodada = el('td', { class: 'canto' });
     partes.bom = el('button', { type: 'button', class: 'desfazer cheio', onclick: () => { if (!calou) dizerOQueEBom(); } }, 'O que é bom?');
     partes.microfone = el('button', { type: 'button', class: 'microfone', 'aria-label': 'Marcar e perguntar em voz alta', 'aria-pressed': 'false', onclick: tocarMicrofone }, desenhoMicrofone());
@@ -369,6 +369,7 @@
     const frente = new Set(P.lideranca(partida).lideres.map((x) => x.i));
 
     partida.jogadores.forEach((j, i) => {
+      partes.colunas[i].querySelector('.nome').textContent = j.nome;
       contar(partes.totais[i], P.total(j));
       partes.colunas[i].classList.toggle('na-vez', i === vez);
       partes.colunas[i].classList.toggle('na-frente', frente.has(i));
@@ -387,6 +388,7 @@
       partes.frase.textContent = frase;
       animar(partes.frase, 'mudou');
     }
+    partes.vez.disabled = fim;
     partes.vez.replaceChildren(...(fim ? [el('b', {}, 'Fim de jogo')] : ['Vez de', el('b', {}, partida.jogadores[vez].nome)]));
     partes.rodada.replaceChildren('Rodada', el('b', {}, `${P.rodada(partida)} de ${P.casas(partida).length}`));
     partes.bom.hidden = fim;
@@ -476,26 +478,43 @@
         atual !== undefined && el('button', { type: 'button', class: 'simples', onclick: () => marcar(j, casa, null) }, 'Apagar a marca')));
   };
 
-  // Para quando a voz do aparelho erra um nome: ouvir, escrever de outro jeito e guardar. O nome na tela não muda.
-  const folhaFala = (nome) => {
-    const campo = el('input', { type: 'text', maxlength: P.MAX_FALA, 'aria-label': `Como a voz fala ${nome}`, autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'done' });
-    campo.value = P.falado(partida, nome);
-    const ouvirNome = () => { P.falar(`${campo.value.trim() || nome}, ainda é bom.`, DEVAGAR, ajustarOuvido); ajustarOuvido(); };
-    const tentar = (fala) => el('button', { type: 'button', class: 'tentar', onclick: () => { campo.value = fala; ouvirNome(); } }, fala);
-    const sugestao = P.sugerirFala(nome);
+  // Muda o nome de quem joga e, para quando a voz do aparelho erra, o jeito de falar: ouvir, escrever como soa e guardar.
+  const folhaNome = (j) => {
+    const antes = partida.jogadores[j].nome;
+    const escrever = (max, valor, resto) => { const campo = el('input', { type: 'text', maxlength: max, autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'done', ...resto }); campo.value = valor; return campo; };
+    const nome = escrever(P.MAX_NOME, antes, { autocapitalize: 'words', oninput: () => {
+      if (!mexeuNaFala) fala.value = P.falado(partida, nome.value.trim() || antes);
+      if (dicas) dicas.hidden = nome.value.trim() !== antes; // são para o nome antigo
+    } });
+    const fala = escrever(P.MAX_FALA, P.falado(partida, antes), { 'aria-label': 'Como a voz fala', oninput: () => { mexeuNaFala = true; } });
+    let mexeuNaFala = false; // sem isso, a fala acompanha o nome novo
+    const ouvirNome = () => { P.falar(`${fala.value.trim() || nome.value.trim() || antes}, ainda é bom.`, DEVAGAR, ajustarOuvido); ajustarOuvido(); };
+    const tentar = (texto) => el('button', { type: 'button', class: 'tentar', onclick: () => { fala.value = texto; mexeuNaFala = true; ouvirNome(); } }, texto);
+    const sugestao = P.sugerirFala(antes);
+    const dicas = sugestao && el('div', { class: 'linha-fala' }, 'Tente:', tentar(sugestao), tentar(antes));
     escrevendo = true;
     sairDaTelaCheia();
-    abrirFolha(`Como a voz fala ${nome}`, 'Saiu errado? Escreva do jeito que soa e ouça. Na tela, o nome continua igual.',
+    abrirFolha(antes, null,
       el('form', { class: 'fala', onsubmit: (e) => {
         e.preventDefault();
-        P.ensinarFala(partida, nome, campo.value);
+        P.renomear(partida, j, nome.value);
+        // Apagou a fala: volta a falar como está escrito.
+        P.ensinarFala(partida, partida.jogadores[j].nome, fala.value.trim() === nome.value.trim() ? '' : fala.value);
         P.salvar(partida);
         folha.close();
+        atualizar();
       } },
-      el('div', { class: 'linha-fala' }, campo, el('button', { type: 'button', class: 'desfazer', onclick: ouvirNome }, 'Ouvir')),
-      sugestao && el('div', { class: 'linha-fala' }, 'Tente:', tentar(sugestao), tentar(nome)),
+      el('label', {}, el('b', {}, 'Nome'), nome),
+      el('div', { class: 'linha-fala' }, el('p', {}, el('b', {}, 'Como a voz fala'), el('small', {}, 'Saiu errado? Escreva do jeito que soa.')), fala, el('button', { type: 'button', class: 'desfazer', onclick: ouvirNome }, 'Ouvir')),
+      dicas,
       el('button', { type: 'submit', class: 'principal' }, 'Guardar')));
   };
+
+  const folhaVez = () => abrirFolha('De quem é a vez?', 'Depois segue a ordem da mesa.',
+    el('div', { class: 'vezes' }, partida.jogadores.map((x, j) => el('button', {
+      type: 'button', class: 'tentar', 'aria-pressed': String(j === P.vez(partida)), disabled: !P.abertas(partida, j).length,
+      onclick: () => { P.passarVez(partida, j); P.salvar(partida); folha.close(); atualizar(); },
+    }, x.nome))));
 
   const folhaResultado = () => {
     abrirFolha(P.frase(partida), null,

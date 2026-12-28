@@ -63,9 +63,10 @@
   P.acabou = (partida) => partida.jogadores.every((j) => P.marcadas(j) === P.casas(partida).length);
   P.rodada = (partida) => Math.min(P.casas(partida).length, Math.min(...partida.jogadores.map(P.marcadas)) + 1);
 
-  // Joga quem marcou menos casas, na ordem da mesa a partir de quem começou.
+  // Joga quem marcou menos casas, na ordem da mesa a partir de quem começou. `vezDe` passa alguém na frente até ele marcar.
   P.vez = (partida) => {
     if (P.acabou(partida)) return -1;
+    if (partida.vezDe !== null && P.abertas(partida, partida.vezDe).length) return partida.vezDe;
     const { jogadores, inicio } = partida;
     const menos = Math.min(...jogadores.map(P.marcadas));
     for (let i = 0; i < jogadores.length; i++) {
