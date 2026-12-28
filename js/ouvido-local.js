@@ -146,6 +146,7 @@
         const agora = performance.now();
         const pedido = texto && entender(sobra && agora - sobra.quando < EMENDA && P.caladaHa() > agora - sobra.quando ? [[sobra.texto], [texto]] : [[texto]]);
         if (!texto) return;
+        tentativas = 0; // está ouvindo
         clearTimeout(espera);
         sobra = pedido && !pedido.marca?.duvida ? null : { texto, quando: agora };
         P.espiar?.({ texto, pedido });
@@ -220,7 +221,7 @@
         : naFila && agora - respondeu > TRAVADO ? 'travou'
         : faixa.muted || faixa.readyState !== 'live' || (P.iphone && chegou - soou > MUDO) ? 'ficou mudo' : null;
       if (!problema) {
-        if (agora - desde > 2000) tentativas = 0;
+        if (soou - desde > 1000) tentativas = 0;
         if (P.iphone && agora - desde > (calmo ? RENOVAR : 2 * RENOVAR)) { P.espiar?.({ reabriu: 'rotina' }); fechar(); abrir(); }
         return;
       }
