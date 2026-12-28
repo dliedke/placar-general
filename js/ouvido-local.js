@@ -86,7 +86,7 @@
     let aberto = null;
 
     const falhar = (erro) => { quer = false; fechar(); aoFalhar(erro); };
-    const nomesDe = (p) => JSON.stringify([p.jogadores.map((j) => j.nome), p.falas]);
+    const nomesDe = (p) => JSON.stringify([p.cartela, p.jogadores.map((j) => j.nome), p.falas]);
 
     const fechar = () => {
       if (!aberto) return;
@@ -171,7 +171,7 @@
     const ouvir = (novo) => {
       quer = novo && Boolean(modelo);
       if (!quer) { fechar(); return; }
-      if (aberto && aberto.nomes !== nomesDe(partida())) fechar(); // mudou um nome ou o jeito de falar: outro vocabulário
+      if (aberto && aberto.nomes !== nomesDe(partida())) fechar(); // mudou a cartela, um nome ou o jeito de falar: outro vocabulário
       if (!aberto) abrir();
       else if (contexto.state !== 'running') contexto.resume().catch(() => {}); // o iPhone para o som ao atender uma ligação
     };

@@ -228,7 +228,7 @@
       frases: ['qual é o sentido da vida'],
       respostas: [
         'Quarenta e dois. Pena que não cabe em nenhuma casa da cartela.',
-        'Fazer um general de boca. O resto é detalhe.',
+        'Fazer um general de mão. O resto é detalhe.',
         'Eu só sei somar até o fim da cartela. Essa aí passa.',
       ],
     },

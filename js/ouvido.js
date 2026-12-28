@@ -1,10 +1,11 @@
-// O ouvido: espera alguém fazer uma pergunta em voz alta. Usa o reconhecimento de fala do navegador, que quase sempre precisa de internet.
+// O ouvido: espera alguém fazer uma pergunta ou mandar marcar em voz alta. Usa o reconhecimento de fala do navegador, que quase sempre precisa de internet.
 (() => {
   const P = (globalThis.Placar ??= {});
   const Reconhecimento = globalThis.SpeechRecognition ?? globalThis.webkitSpeechRecognition;
   const SEM_JEITO = ['not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported', 'network'];
   const PAUSA = 400;
   const SILENCIO = 500;
+  const SILENCIO_MARCA = 1000; // "marca a fula" ainda pode virar "marca a fula de mão"
   const ECO = 2000;
   const MAX_CURTAS = 5;
 
@@ -48,7 +49,7 @@
         if (JSON.stringify(novo) === JSON.stringify(pedido)) return;
         pedido = novo;
         clearTimeout(silencio);
-        if (pedido) silencio = setTimeout(() => { fechando = true; r.abort(); }, SILENCIO);
+        if (pedido) silencio = setTimeout(() => { fechando = true; r.abort(); }, pedido.marca ? SILENCIO_MARCA : SILENCIO);
       };
       r.onerror = (e) => { erro = e.error; };
       // O navegador para de ouvir sozinho depois de um silêncio. A resposta também espera o microfone fechar,

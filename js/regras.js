@@ -8,11 +8,11 @@
   const fixa = (id, nome, pontos, ajuda, fala) => ({ id, nome, fala, tipo: 'fixa', pontos, ajuda });
   const soma = (id, nome, ajuda) => ({ id, nome, tipo: 'soma', ajuda });
 
-  // `boca` é o prêmio de quem faz a jogada no primeiro lance; com 0 a opção some.
+  // `boca` é o prêmio de mão: a jogada feita no primeiro lance. Com 0 a opção some. O nome antigo ficou porque está nas partidas salvas.
   P.CARTELAS = {
     classica: {
       nome: 'Clássica',
-      resumo: '10 casas, com prêmio de boca',
+      resumo: '10 casas, com prêmio de mão',
       boca: 5,
       casas: [
         ...numeros,
@@ -52,7 +52,7 @@
     if (casa.tipo === 'soma') return Array.from({ length: 26 }, (_, i) => ({ pontos: i + 5, rotulo: '' }));
     const valor = P.valor(partida, casa);
     const fez = [{ pontos: valor, rotulo: 'Fez' }];
-    if (partida.boca > 0) fez.push({ pontos: valor + partida.boca, rotulo: 'De boca' });
+    if (partida.boca > 0) fez.push({ pontos: valor + partida.boca, rotulo: 'De mão' });
     return fez;
   };
 

@@ -4,7 +4,7 @@ Marca os pontos do General, o jogo de dados, no celular. Você joga com dados de
 
 ## [▶ Abrir o placar](https://dliedke.github.io/placar-general/)
 
-Feito para o celular, direto no navegador. Para usar como app, escolha "Adicionar à tela inicial" no menu do navegador. Depois da primeira visita, ele abre até sem internet.
+Feito para o celular, direto no navegador. Para usar como app, toque em **Adicionar à tela inicial**, embaixo de **Começar**. Depois da primeira visita, ele abre até sem internet.
 
 | A cartela | Marcar um ponto | Fim do jogo |
 | --- | --- | --- |
@@ -18,17 +18,34 @@ Feito para o celular, direto no navegador. Para usar como app, escolha "Adiciona
 
 - **Placar ao vivo**: o topo mostra o total de cada um, quem está ganhando e por quanto.
 - **O que é bom?** O botão chama pelo nome quem está na vez e fala devagar o que ainda está em aberto. Sem nada preenchido, diz "faltam todos". Com até três casas preenchidas, diz "tudo menos o dois". Depois disso, fala a lista, do um ao seis e depois as jogadas.
-- **Perguntar em voz alta**: ligue o microfone no topo da cartela, pergunte e o placar responde, sem ninguém tocar no celular. Veja [o que dá para perguntar](#o-que-dá-para-perguntar).
+- **Marcar em voz alta**: ligue o microfone no topo da cartela e diga "16 no 4" ou "fula de mão". Veja [como marcar falando](#como-marcar-falando).
+- **Perguntar em voz alta**: com o microfone ligado, pergunte e o placar responde, sem ninguém tocar no celular. Veja [o que dá para perguntar](#o-que-dá-para-perguntar).
 - **Fim do jogo**: a voz diz quem ganhou, por quantos pontos e o total de cada um. Fora isso, ela só fala quando você pede.
 - **A voz fala um nome errado?** Toque no nome, no topo da cartela, ouça e escreva do jeito que soa. Na tela, o nome não muda.
 - **Calar a voz**: toque em qualquer lugar da tela.
 - **Tela cheia**: no Android, entra sozinha quando você toca em **Começar** ou na cartela. Para sair, use o voltar do celular; ela volta na próxima partida. Onde tem nome para escrever, o app sai dela sozinho, para o teclado não cobrir o campo, e volta depois. No iPhone, use pela tela inicial.
+- **Tela acesa**: com a cartela aberta, a tela não apaga sozinha. Na economia de bateria o celular pode não deixar.
 - **Claro ou escuro**: o app segue o tema do aparelho até você mexer no botão do topo. Depois vale a sua escolha.
 - **Errou?** Use **Desfazer**, ou toque na casa para corrigir ou apagar.
 - **Jogar de novo** mantém a turma, soma a vitória e passa o começo para o próximo da mesa.
 - **Limpar as vitórias de todos**: na tela inicial, que abre em **Nova**. Só aparece quando alguém tem vitória, pede confirmação e não mexe na partida em andamento.
 
-A partida fica guardada só no aparelho, e a tela não apaga durante o jogo, se o navegador permitir. Quando sai versão nova, o app se atualiza sozinho e a partida continua.
+A partida fica guardada só no aparelho. Quando sai versão nova, o app se atualiza sozinho e a partida continua.
+
+### Como marcar falando
+
+| Diga | O que marca |
+| --- | --- |
+| 4 no 1, 16 no 4 | os pontos naquela casa |
+| fula de mão, general de mão | a jogada com o prêmio de mão |
+| marca a fula, 20 na fula | a jogada normal |
+| 22 na trinca | a soma dos dados, na cartela Completa |
+| risca o general, zero no general | a casa riscada |
+| 16 no 4 pro Beto | para o Beto, mesmo fora da vez dele |
+
+Sem dizer o nome de alguém, a marca vai para quem está na vez. A voz não fala nada: o que o placar entendeu aparece escrito no topo por uns segundos. Entendeu errado? Use **Desfazer**, ou diga logo os pontos certos da mesma casa: "não, 12 no 4".
+
+O nome da jogada sozinho, como "general!", não marca, porque a mesa fala isso o tempo todo. Casa já preenchida também não muda por voz: para trocar, toque nela.
 
 ### O que dá para perguntar
 
@@ -76,9 +93,9 @@ As regras do General mudam de um lugar para outro. Por isso há duas cartelas.
 | Sequência | 30 | 30 a menor, 40 a maior |
 | General | 50 | 50 |
 | Livre | não tem | soma dos cinco dados |
-| Prêmio de boca | 5 | não tem |
+| Prêmio de mão | 5 | não tem |
 
-De boca é a jogada pronta no primeiro lance.
+De mão é a jogada pronta no primeiro lance.
 
 ## Para desenvolver
 

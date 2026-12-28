@@ -182,6 +182,8 @@ tbody button:active { background: var(--linha); }
 .folha a.simples { margin-bottom: 10px; padding: 0; }
 .exemplos li { padding: 7px 13px; border-radius: 99px; background: var(--vez); font-weight: 700; overflow-wrap: anywhere; }
 .recado, .folha fieldset { margin-bottom: 16px; }
+.passos { display: grid; gap: 10px; margin: 0 0 16px; padding-left: 1.4em; font-size: 1.15rem; }
+.passos li::marker { font-weight: 800; }
 .chave { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 48px; margin-bottom: 16px; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
 .chave b { font-weight: 800; font-size: 1.2rem; }
 .chave small { display: block; font-size: 1rem; color: var(--suave); }
@@ -225,13 +227,19 @@ progress { display: block; width: 100%; height: 12px; margin-bottom: 10px; accen
   .boa::before { animation: pulsar .5s ease-in-out 3; }
   .microfone[aria-busy=true] svg { animation: esperar 1.2s ease-in-out infinite; }
   .tema span::before, .chave i::before { transition: translate .18s ease-out; }
-  .frase.mudou { animation: chegar .3s ease-out; }
+  .frase.mudou, .dito { animation: chegar .3s ease-out; }
 }
 @keyframes esperar { 50% { opacity: .35; } }
 @keyframes subir { from { translate: 0 40px; opacity: 0; } }
 @keyframes carimbo { from { scale: 1.7; opacity: 0; } }
 @keyframes chegar { from { translate: -10px 0; opacity: 0; } }
 @keyframes pulsar { 50% { scale: 2.1; border-color: var(--caneta); background: var(--caneta); } }
+
+/* O que o placar marcou por voz. Fica sobre o topo, para não tapar a cartela. */
+.dito {
+  position: fixed; inset: max(6px, env(safe-area-inset-top)) 0 auto; z-index: 2; display: grid; place-items: center; width: min(100% - 20px, 500px); min-height: 50px; margin: 0 auto;
+  padding: 8px 14px; border-radius: var(--raio); background: var(--forte); color: var(--sobre-forte); font-size: 1.2rem; font-weight: 800; line-height: 1.15; text-align: center; overflow-wrap: anywhere; pointer-events: none;
+}
 
 /* O que o microfone escuta, só com ?ouvi no endereço. */
 .espia { position: fixed; inset: auto 0 0; z-index: 2; margin: 0; padding: 8px 12px; background: #000; color: #fff; font: 14px/1.4 monospace; white-space: pre-wrap; pointer-events: none; }

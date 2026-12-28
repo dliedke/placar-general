@@ -2,14 +2,14 @@
 (() => {
   const P = globalThis.Placar;
   const no = (tag, texto = '') => Object.assign(document.createElement(tag), { textContent: texto });
-  // Pedido e reclamação não levam interrogação.
-  const escrever = (frase) => `${frase[0].toUpperCase()}${frase.slice(1)}${/^(?:esses? |me |conta )/.test(frase) ? '' : '?'}`;
+  // Ordem, pedido e reclamação não levam interrogação.
+  const escrever = (frase, ordem) => `${frase[0].toUpperCase()}${frase.slice(1)}${/^(?:esses? |me |conta )/.test(frase) || ordem ? '' : '?'}`;
 
   const mostrar = (id, grupos) => {
-    for (const { titulo, ajuda, frases } of grupos) {
+    for (const { titulo, ajuda, frases, ordem } of grupos) {
       const lista = no('ul');
       lista.className = 'exemplos';
-      lista.append(...frases.map((f) => no('li', escrever(f))));
+      lista.append(...frases.map((f) => no('li', escrever(f, ordem))));
       document.getElementById(id).append(no('h3', titulo), ...(ajuda ? [no('p', ajuda)] : []), lista);
     }
   };

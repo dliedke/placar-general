@@ -53,12 +53,12 @@
 
   // ---------- Folha que sobe de baixo ----------
   const abrirFolha = (titulo, ajuda, ...corpo) => {
-    folha.replaceChildren(
+    folha.replaceChildren(...[
       el('div', { class: 'folha-topo' },
         el('div', {}, el('h2', { id: 'folha-titulo' }, titulo), ajuda && el('p', {}, ajuda)),
         el('button', { type: 'button', class: 'fechar', 'aria-label': 'Fechar', onclick: () => folha.close() }, '✕')),
       ...corpo,
-    );
+    ].filter(Boolean));
     if (!folha.open) folha.showModal();
   };
   folha.addEventListener('click', (e) => { if (e.target === folha) folha.close(); });
@@ -75,7 +75,7 @@
   let gracas = true;
   try { gracas = localStorage.getItem(CHAVE_GRACAS) !== 'nao'; } catch { /* navegação privada */ }
   const entender = (trechos) => P.escutar(partida, trechos, gracas);
-  const aoPerguntar = (pedido) => responder(pedido);
+  const aoPerguntar = (pedido) => (pedido.marca ? marcarFalado(pedido) : responder(pedido));
   const aoFalhar = (erro) => {
     microfone = false;
     ajustarOuvido();
@@ -170,8 +170,8 @@
       ouvido = id;
       try { localStorage.setItem(CHAVE_OUVIDO, id); } catch { /* vale só até fechar */ }
     };
-    abrirFolha('Perguntar em voz alta', 'É só perguntar que o placar responde. Ele não grava nada.',
-      el('ul', { class: 'exemplos' }, ['O que é bom?', 'O três é bom?', `General é bom para ${outro}?`].map((x) => el('li', {}, x))),
+    abrirFolha('Falar com o placar', 'É só falar que o placar marca ou responde. Ele não grava nada.',
+      el('ul', { class: 'exemplos' }, ['16 no 4', 'Fula de mão', 'O que é bom?', `General é bom para ${outro}?`].map((x) => el('li', {}, x))),
       linkFrases('Ver todas as frases'),
       opcoes.length > 1
         ? el('fieldset', {}, el('legend', {}, 'Qual microfone?'), el('div', { class: 'opcoes' }, opcoes.map((id) => el('label', { class: 'opcao' },
@@ -185,6 +185,26 @@
       } }, el('span', {}, el('b', {}, 'Respostas engraçadas'), el('small', {}, 'Para quem pergunta "por que eu sou tão ruim?"')), el('i', { 'aria-hidden': 'true' })),
       el('div', { class: 'acoes' }, el('button', { type: 'button', class: 'principal', onclick: () => { folha.close(); ligarMicrofone(); } }, 'Ligar o microfone')));
   };
+
+  // ---------- Pôr na tela inicial ----------
+  // O Chrome avisa quando dá para instalar, e aí o botão abre a pergunta dele. Nos outros, a folha mostra o caminho.
+  let convite = null;
+  addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); convite = e; });
+  addEventListener('appinstalled', () => { convite = null; document.querySelector('.instalar')?.remove(); });
+
+  const instalar = () => {
+    if (convite) { convite.prompt(); convite = null; return; } // cada convite só vale uma vez
+    const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    const passos = iphone
+      ? ['Toque em Compartilhar, o quadrado com a seta para cima. Se ele não aparecer, procure no menu do navegador.', 'Toque em "Adicionar à Tela de Início".', 'Toque em "Adicionar".']
+      : ['Abra o menu do navegador. No Chrome, são os três pontinhos.', 'Toque em "Adicionar à tela inicial" ou "Instalar".', 'Confirme.'];
+    abrirFolha('Adicionar à tela inicial', 'O placar abre como um app, sem a barra do navegador, e funciona sem internet.',
+      el('ol', { class: 'passos' }, passos.map((x) => el('li', {}, x))),
+      iphone && el('p', { class: 'recado' }, 'No iPhone, o app novo começa vazio. Se tiver uma partida em andamento, termine por aqui antes.'),
+      el('div', { class: 'acoes' }, el('button', { type: 'button', class: 'principal', onclick: () => folha.close() }, 'Entendi')));
+  };
+  const comoApp = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  const botaoInstalar = () => !comoApp() && el('button', { type: 'button', class: 'simples instalar', onclick: instalar }, 'Adicionar à tela inicial');
 
   // ---------- Nova partida ----------
   const telaNova = () => {
@@ -258,7 +278,8 @@
           el('button', { type: 'submit', class: 'principal' }, 'Começar'),
           emAndamento && el('p', { class: 'cuidado' }, 'Começar apaga a partida em andamento.'),
           base && el('button', { type: 'button', class: 'simples', onclick: telaCartela }, 'Voltar para a cartela'),
-          linkFrases('O que perguntar em voz alta'),
+          linkFrases('O que dizer em voz alta'),
+          botaoInstalar(),
           limpar)),
     );
     scrollTo(0, 0);
@@ -294,7 +315,7 @@
     partes.vez = el('p', { class: 'vez' });
     partes.rodada = el('td', { class: 'canto' });
     partes.bom = el('button', { type: 'button', class: 'desfazer cheio', onclick: () => { if (!calou) dizerOQueEBom(); } }, 'O que é bom?');
-    partes.microfone = el('button', { type: 'button', class: 'microfone', 'aria-label': 'Ouvir perguntas em voz alta', 'aria-pressed': 'false', onclick: tocarMicrofone }, desenhoMicrofone());
+    partes.microfone = el('button', { type: 'button', class: 'microfone', 'aria-label': 'Marcar e perguntar em voz alta', 'aria-pressed': 'false', onclick: tocarMicrofone }, desenhoMicrofone());
     partes.desfazer = el('button', { type: 'button', class: 'desfazer', onclick: desfazer }, 'Desfazer');
     partes.resultado = el('button', { type: 'button', class: 'desfazer cheio', onclick: folhaResultado }, 'Resultado');
 
@@ -375,6 +396,27 @@
     P.falar(P.falaFinal(partida));
   };
 
+  // A voz não fala ao marcar: o que o placar entendeu aparece escrito por um instante.
+  let apagar = 0;
+  const avisar = (texto) => {
+    aviso.textContent = texto;
+    aviso.className = 'dito';
+    clearTimeout(apagar);
+    apagar = setTimeout(() => { aviso.className = 'so-leitor'; }, 5000);
+  };
+
+  let ultimaFalada = null;
+  const marcarFalado = ({ j, marca }) => {
+    if (escrevendo) return;
+    const agora = Date.now();
+    const repetida = P.ehRepeticao(marca, ultimaFalada, agora);
+    if (marca.aviso && !repetida) { avisar(marca.aviso); return; }
+    const dono = repetida ? ultimaFalada.j : j;
+    ultimaFalada = { j: dono, id: marca.id, quando: agora };
+    marcar(dono, P.casa(partida, marca.id), marca.pontos);
+    avisar(P.dizerMarca(partida, dono, marca));
+  };
+
   // A lista sai devagar, para dar tempo de acompanhar na cartela. Se uma casa é boa ou não sai no ritmo normal, que é curto, e também a brincadeira e quem está ganhando.
   // E mexe nas casas da resposta, para quem está sem som.
   const responder = (pedido) => {
@@ -389,6 +431,7 @@
   const desfazer = () => {
     const lance = P.desfazer(partida);
     if (!lance) return;
+    ultimaFalada = null;
     P.salvar(partida);
     atualizar();
     animar(partes.casas.get(`${lance.j}:${lance.id}`), 'nova-marca');
@@ -474,12 +517,19 @@
   });
   document.addEventListener('click', telaCheia);
 
-  // A tela não apaga no meio da partida, onde o navegador deixa. O sistema solta a trava ao trocar de aba.
+  // A tela não apaga no meio da partida, onde o navegador deixa. O sistema solta a trava ao trocar de aba e pode negar ou soltar
+  // por conta própria, com pouca bateria. Por isso o app confere a cada toque e de tempos em tempos, antes de a tela apagar.
+  const CONFERIR_TRAVA = 10000;
   let trava = null;
+  let pedindoTrava = false;
   const ficarAceso = async () => {
-    if (!naCartela || document.visibilityState !== 'visible' || (trava && !trava.released)) return;
+    if (!naCartela || document.visibilityState !== 'visible' || pedindoTrava || (trava && !trava.released)) return;
+    pedindoTrava = true;
     try { trava = await navigator.wakeLock?.request('screen'); } catch { /* bateria fraca ou sem suporte */ }
+    pedindoTrava = false;
   };
+  document.addEventListener('click', ficarAceso);
+  setInterval(ficarAceso, CONFERIR_TRAVA);
   // Voltar para o app aberto também procura versão nova: no celular ele quase nunca é fechado de verdade.
   let registro = null;
   document.addEventListener('visibilitychange', () => {
