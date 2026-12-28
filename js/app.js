@@ -447,7 +447,8 @@
   };
 
   let ultimaFalada = null;
-  const marcarFalado = ({ j, marca, comNome, vez }) => {
+  const marcarFalado = (pedido) => {
+    const { j, marca, comNome, vez } = pedido;
     if (escrevendo) return;
     const agora = Date.now();
     const repetida = !comNome && marca.pontos !== null && P.ehRepeticao(marca, ultimaFalada, agora);
@@ -465,7 +466,7 @@
     // Quem ouve um erro corrige em seguida: o tempo para isso conta a partir do fim da fala.
     const falada = ultimaFalada;
     const perguntou = vez ? ` ${P.responder(partida, { j, vez }).texto}` : ''; // "16 no 4, quem é agora?"
-    dizer(P.dizerMarca(partida, dono, feita, true) + perguntou, 1, () => { falada.quando = Date.now(); });
+    dizer(P.confirmar(pedido) + perguntou, 1, () => { falada.quando = Date.now(); });
   };
 
   // A lista sai devagar, para dar tempo de acompanhar na cartela. Se uma casa é boa ou não sai no ritmo normal, que é curto, e também a brincadeira, a vez e quem está ganhando.

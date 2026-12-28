@@ -403,7 +403,7 @@ test('o ouvido usa o trecho mais novo, as outras alternativas e a pergunta parti
 });
 
 // ---------- Marcar em voz alta ----------
-const marcou = (p, frases, j, id, pontos) => { for (const t of frases) { const { comNome, ...r } = P.entender(p, t) ?? {}; assert.deepEqual(r, { j, casas: null, marca: { id, pontos } }, t); } };
+const marcou = (p, frases, j, id, pontos) => { for (const t of frases) { const { comNome, dito, ...r } = P.entender(p, t) ?? {}; assert.deepEqual(r, { j, casas: null, marca: { id, pontos } }, t); } };
 const recusou = (p, t, falada) => { const r = P.entender(p, t); return r?.marca?.erro && P.dizerMarca(p, r.j, r.marca, falada); };
 
 test('marca pelos pontos e pela casa', () => {
@@ -499,7 +499,7 @@ test('"pau no três" risca, em qualquer casa', () => {
   risca('pau na fula|mete um pau na fula|xis na fula', 'fula');
   risca('pau no general|bota um pau no general', 'general');
   for (const casa of P.casas(p)) risca(`pau n${P.comArtigo(casa)}`, casa.id);
-  for (const x of ['pau', 'que pau', 'pau no gato', 'pão com queijo', 'quem deu pau no três', 'quase deu pau no três', 'não tem nada no três', 'mete aí']) assert.ok(!P.entender(p, x)?.marca, x);
+  for (const x of ['pau', 'que pau', 'pau no gato', 'pão com queijo', 'quem deu pau no três', 'quem deu pau no', 'quase deu pau no três', 'não tem nada no três', 'mete aí']) assert.ok(!P.entender(p, x)?.marca, x);
 });
 
 test('apaga a marca de quem disserem, de quem acabou de marcar ou de quem está na vez', () => {
@@ -515,7 +515,6 @@ test('apaga a marca de quem disserem, de quem acabou de marcar ou de quem está 
   assert.equal(recusou(p, 'apaga o 3'), 'Edelmar, o três já está vazio.');
   assert.equal(recusou(p, 'apaga a quadra da Dani'), 'Dani, a quadra já está vazia.');
   assert.equal(P.dizerMarca(p, 1, { id: 'n4', pontos: null }), 'Dani: apagou o quatro');
-  assert.equal(P.dizerMarca(p, 1, { id: 'n4', pontos: null }, true), 'Dani, apaguei o quatro.');
   for (const x of ['apaga', 'apaga a luz', 'apaga isso', 'apagou', 'apaga tudo', 'não apaga o 4', 'já apagou o 4', 'quem apagou o 4', 'posso apagar o 4', 'limpa a mesa', 'quem paga a pizza', 'cancela']) assert.ok(!P.entender(p, x)?.marca, x);
   assert.match(P.faltouDizer(p, 'apaga'), /Diga também a casa/);
   // Apagou: a vez volta para a pessoa, e Desfazer traz a marca de volta.
@@ -613,30 +612,70 @@ test('conversa sobre os pontos não marca nada', () => {
   }
 });
 
-test('a voz confirma ou recusa com o nome falado, e o que ela diz não vira outra ordem', () => {
+test('a voz confirma do jeito que a pessoa falou', () => {
   const p = nova();
   P.ensinarFala(p, 'Beto', 'Bêto');
-  assert.equal(P.dizerMarca(p, 0, { id: 'n4', pontos: 16 }, true), 'Ana, no quatro, 16 pontos.');
-  assert.equal(P.dizerMarca(p, 0, { id: 'n1', pontos: 1 }, true), 'Ana, no um, 1 ponto.');
-  assert.equal(P.dizerMarca(p, 1, { id: 'fula', pontos: 25 }, true), 'Bêto, na fula, 25 pontos.');
-  assert.equal(P.dizerMarca(p, 1, { id: 'general', pontos: 0 }, true), 'Bêto, risquei o general.');
+  const confirma = (frases, dito) => { for (const t of frases.split('|')) assert.equal(P.confirmar(P.entender(p, t)), `Confirmado, ${dito}.`, t); };
+  confirma('bote 3 no 1|bota 3 no 1|3 no 1|três no um|bote 3 pontos no 1', '3 no um');
+  confirma('16 no 4|vai lá, dezesseis no quatro, agora é você', '16 no quatro');
+  confirma('no quatro deu dezesseis|no 4, 16', 'no quatro, 16');
+  confirma('20 na fula', '20 na fula');
+  confirma('na fula deu 20', 'na fula, 20');
+  confirma('fula de mão|a pula de mão', 'fula de mão');
+  confirma('marca a fula|deu fula|bote a fula', 'fula');
+  confirma('risca o general|pode riscar o general', 'risquei o general');
+  confirma('risca o|risco', 'risquei o um');
+  confirma('pau no três|Paulo três|bota um pau no três', 'pau no três');
+  confirma('pau no', 'pau no um');
+  confirma('xis no três', 'xis no três');
+  confirma('zero no um|zero um|zero no', 'zero no um');
+  // O nome só entra se a pessoa disse, e com a voz que ensinaram.
+  confirma('16 no 4 pro Beto', '16 no quatro pro Bêto');
+  confirma('risca a fula do Beto', 'risquei a fula do Bêto');
+  confirma('Beto, 16 no 4|o Beto 16 no 4', 'Bêto, 16 no quatro');
+  P.marcar(p, 0, 'n4', 16);
+  confirma('apaga o 4', 'apaguei o quatro');
+  confirma('apaga o 4 da Ana', 'apaguei o quatro da Ana');
+  confirma('Ana, 12 no 4', 'Ana, 12 no quatro'); // casa cheia: pode ser correção
+  assert.equal(P.entender(p, '8 no 3').dito, undefined);
+  // Na Completa, a sequência que marcou.
+  assert.equal(P.confirmar(P.entender(nova(['Ana', 'Beto'], { cartela: 'completa' }), '30 na sequência')), 'Confirmado, 30 na sequência menor.');
+});
+
+test('o que a voz diz ao confirmar ou recusar não vira outra ordem', () => {
   // O microfone pode pegar só o fim dela: ou não quer dizer nada, ou é o eco do que acabou de ser respondido.
+  const semEco = (partida, texto, marca) => {
+    const palavras = texto.split(' ');
+    palavras.forEach((_, i) => {
+      const fim = palavras.slice(i).join(' ');
+      const pedido = P.entender(partida, fim);
+      assert.ok(!pedido || P.ehEco(pedido, { j: 0, casas: null, marca }), `${texto} -> ${fim}`);
+    });
+  };
   for (const cartela of ['classica', 'completa']) {
     const c = nova(['Ana', 'Beto'], { cartela });
     for (const casa of P.casas(c)) {
       const { id } = casa;
       const validos = [0, ...P.opcoes(c, casa).map((o) => o.pontos)];
-      const falas = [{ id, pontos: null }, { id, pontos: null, erro: 'vazia' }, { id, erro: 'pontos' }, { id, erro: 'qual' }, { id, erro: 'inexistente' }];
-      for (let pontos = 0; pontos <= 60; pontos++) falas.push(...(validos.includes(pontos) ? [{ id, pontos }, { id, pontos, erro: 'cheia' }] : [{ id, pontos, erro: 'impossivel' }]));
+      const falas = [{ id, pontos: null, erro: 'vazia' }, { id, erro: 'pontos' }, { id, erro: 'qual' }, { id, erro: 'inexistente' }];
+      for (let pontos = 0; pontos <= 60; pontos++) falas.push({ id, pontos, erro: validos.includes(pontos) ? 'cheia' : 'impossivel' });
       for (const marca of falas) {
         if (marca.erro === 'inexistente' && !P.CARTELAS.completa.casas.some((x) => x.id === id)) continue;
-        const palavras = P.dizerMarca(c, 0, marca, true).split(' ');
-        palavras.forEach((_, i) => {
-          const fim = palavras.slice(i).join(' ');
-          const pedido = P.entender(c, fim);
-          assert.ok(!pedido || P.ehEco(pedido, { j: 0, casas: null, marca }), `${palavras.join(' ')} -> ${fim}`);
-        });
+        semEco(c, P.dizerMarca(c, 0, marca, true), marca);
       }
+      // Cada jeito de mandar, com e sem o nome, e cada fim da confirmação.
+      const [o, no] = [P.comArtigo(casa), `n${P.comArtigo(casa)}`];
+      const nome = o.slice(2);
+      const ordens = [`risca ${o}`, `pau ${no}`, `xis ${no}`, ...validos.flatMap((n) => [`${n} ${no}`, `${no} deu ${n}`]), ...(casa.tipo === 'fixa' ? [`marca ${o}`, `${nome} de mão`] : [])];
+      for (const ordem of ordens.flatMap((x) => [x, `${x} pro Beto`, `${x} da Ana`, `Beto, ${x}`])) {
+        const pedido = P.entender(c, ordem);
+        assert.ok(pedido?.dito, ordem);
+        semEco(c, P.confirmar(pedido), pedido.marca);
+      }
+      P.marcar(c, 0, id, validos.at(-1));
+      const apaga = P.entender(c, `apaga ${o}`);
+      semEco(c, P.confirmar(apaga), apaga.marca);
+      P.desfazer(c);
     }
   }
   // Corrigir logo depois da resposta não é eco.
@@ -716,7 +755,7 @@ test('diz de quem é a vez e quem joga depois', () => {
   assert.equal(diz('quem joga depois da Dani'), 'Magda joga depois de Dani.');
   assert.equal(JSON.stringify(p), antes); // só pergunta, não mexe na partida
   // Junto com a marca, marca e responde.
-  assert.deepEqual(P.entender(p, '16 no 4, quem é agora?'), { j: 2, casas: null, marca: { id: 'n4', pontos: 16 }, vez: 'agora' });
+  assert.deepEqual(P.entender(p, '16 no 4, quem é agora?'), { j: 2, casas: null, marca: { id: 'n4', pontos: 16 }, dito: '16 no quatro', vez: 'agora' });
   assert.equal(P.entender(p, '16 no 4, quem joga depois da Dani').marca, undefined); // a Dani não é quem marcou
   // Quem está muito atrás joga de novo, e no fim não vem ninguém.
   const f = nova(['Ana', 'Beto']);

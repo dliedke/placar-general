@@ -180,7 +180,10 @@
     return pecas;
   };
 
+  const jeitoDeRiscar = (texto) => (/^pa/.test(texto) ? 'pau' : /^x/.test(texto) ? 'xis' : 'risca');
+
   // Lê uma ordem sem nada em volta. `clara` é a que não se confunde com conversa: tem pontos e casa, "de mão" ou "risca".
+  // `jeito` é como a pessoa falou, para a voz confirmar igual. Sem ele, são os pontos e a casa.
   const lerOrdem = (pecas) => {
     const tem = (tipo) => pecas.some((p) => p.tipo === tipo);
     // "Um general", "um risco" e "um zero": aqui o "um" não é número.
@@ -201,15 +204,15 @@
     if (tem('risca')) {
       const casas = [...contas.filter((c) => c.n), ...plurais];
       const ids = jogadas.length ? (casas.length ? null : idsDe(jogadas[0].texto)) : casas.length === 1 ? numero(casas[0].n) : null;
-      return ids && { ids, pontos: 0, clara: true };
+      return ids && { ids, pontos: 0, clara: true, jeito: jeitoDeRiscar(pecas.find((p) => p.tipo === 'risca').texto) };
     }
     if (jogadas.length) {
       const [jogada] = jogadas;
       const pontos = contas.filter((c) => !c.de); // "general de seis" diz quais dados, não os pontos
-      const ordem = { ids: idsDe(jogada.texto), mao: tem('mao'), clara: tem('mao') };
+      const ordem = { ids: idsDe(jogada.texto), mao: tem('mao'), clara: tem('mao'), jeito: tem('mao') ? 'mao' : 'jogada' };
       if (!pontos.length) return tem('mao') || tem('manda') || tem('fez') || tem('normal') ? ordem : null;
       const antes = pecas.findIndex((p) => p.tipo === 'numero') < pecas.indexOf(jogada);
-      return pontos.length > 1 || pontos[0].em || (antes && !jogada.em) ? null : { ...ordem, pontos: pontos[0].n, clara: tem('mao') || jogada.em };
+      return pontos.length > 1 || pontos[0].em || (antes && !jogada.em) ? null : { ...ordem, pontos: pontos[0].n, clara: tem('mao') || jogada.em, jeito: tem('mao') ? 'mao' : antes ? undefined : 'casa' };
     }
     if (plurais.length && !plurais[0].em) { // "marca três cincos"
       const [quantos] = contas;
@@ -222,7 +225,8 @@
     const lugares = [...contas, ...plurais].filter((c) => c.em);
     const pontos = contas.filter((c) => !c.em);
     const ids = lugares.length === 1 && pontos.length === 1 ? numero(lugares[0].n) : null;
-    return ids && { ids, pontos: pontos[0].n, clara: true };
+    const casaAntes = pecas.findIndex((p) => /numero|plural/.test(p.tipo) && p.em) < pecas.findIndex((p) => p.tipo === 'numero' && !p.em);
+    return ids && { ids, pontos: pontos[0].n, clara: true, jeito: casaAntes ? 'casa' : undefined };
   };
 
   // Acha a casa e os pontos, em qualquer ordem: "dezesseis no quatro", "no quatro deu dezesseis", "fula de mão", "marca a fula",
@@ -237,7 +241,9 @@
   const ordemNoUm = (texto) => {
     if (APAGA_O.test(texto)) return { ids: ['n1'], apaga: true, duvida: true };
     const [, pontos] = texto.match(PONTOS_NO) ?? [];
-    return pontos || PONTOS_NO.test(texto) || RISCA_O.test(texto) ? { ids: ['n1'], pontos: PONTOS_FALADOS.get(pontos) ?? 0, duvida: true } : null;
+    if (!PONTOS_NO.test(texto) && !RISCA_O.test(texto)) return null;
+    const jeito = RISCA_O.test(texto) ? 'risca' : /\bpa[ulo]+ no$/.test(texto) ? 'pau' : undefined;
+    return { ids: ['n1'], pontos: PONTOS_FALADOS.get(pontos) ?? 0, duvida: true, jeito };
   };
 
   const acharOrdem = (fala) => {
@@ -306,7 +312,26 @@
     return { j, marca: { id: casas[0].id, pontos: null, erro: 'vazia' } };
   };
 
-  // O que o placar marcou ou apagou (`pontos` null), ou por que não. Falada, a casa vem antes dos pontos.
+  // O que a voz repete ao confirmar, do jeito que a pessoa falou: "3 no um", "no um, 3", "fula de mão", "pau no três". O nome só
+  // entra se disseram: "16 no quatro pro Beto" ou "Beto, 16 no quatro".
+  const repetir = (partida, j, { id, pontos }, jeito, comNome, citado) => {
+    const c = P.casa(partida, id);
+    const casa = P.comArtigo(c);
+    const jogada = c.tipo === 'fixa' && casa.slice(2);
+    const dito = pontos === null ? `apaguei ${casa}`
+      : jeito === 'risca' ? `risquei ${casa}`
+      : jeito === 'pau' || jeito === 'xis' ? `${jeito} n${casa}`
+      : jogada && jeito === 'mao' ? `${jogada} de mão`
+      : jogada && jeito === 'jogada' ? jogada
+      : jeito === 'casa' ? `n${casa}, ${pontos || 'zero'}`
+      : `${pontos || 'zero'} n${casa}`;
+    if (!comNome) return dito;
+    const nome = P.falado(partida, partida.jogadores[j].nome);
+    return citado && !/^[oa]$/.test(citado) ? `${dito} ${citado} ${nome}` : `${nome}, ${dito}`;
+  };
+  P.confirmar = ({ dito }) => `Confirmado, ${dito}.`;
+
+  // O que o placar marcou ou apagou (`pontos` null), escrito na tela, ou por que não. `falada` é para a voz dizer por que não.
   P.dizerMarca = (partida, j, { id, pontos, erro }, falada = false) => {
     if (erro === 'inexistente') return `${P.CARTELAS.completa.casas.find((c) => c.id === id).nome} não existe nesta cartela.`;
     const nome = falada ? P.falado(partida, partida.jogadores[j].nome) : partida.jogadores[j].nome;
@@ -317,9 +342,8 @@
     if (erro === 'qual') return `${nome}, diga qual: a sequência menor ou a sequência maior.`;
     if (erro === 'impossivel') return `${nome}, não posso ${ordem}.`;
     if (erro === 'cheia') return `${nome}, não posso ${ordem}. Essa já foi.`;
-    if (pontos === null) return falada ? `${nome}, apaguei ${casa}.` : `${nome}: apagou ${casa}`;
-    if (!pontos) return falada ? `${nome}, risquei ${casa}.` : `${nome}: riscou ${casa}`;
-    return falada ? `${nome}, n${casa}, ${pontos} ${pontos === 1 ? 'ponto' : 'pontos'}.` : `${nome}: ${pontos} n${casa}`;
+    if (pontos === null) return `${nome}: apagou ${casa}`;
+    return pontos ? `${nome}: ${pontos} n${casa}` : `${nome}: riscou ${casa}`;
   };
 
   // O que dizer na tela para quem falou só metade: o nome da jogada, sem mandar marcar, ou "risca", sem a casa. Pode ser
@@ -340,20 +364,21 @@
   P.ehRepeticao = (marca, ultima, agora) => Boolean(ultima && (!marca.erro || marca.erro === 'cheia') && marca.id === ultima.id && agora - ultima.quando < REPETIDA);
 
   // "o que falta pro Beto", "a Ana pode fazer general": a pergunta é sobre essa pessoa. Nome solto é só alguém sendo
-  // chamado ("Beto, o que é bom?"), e aí vale quem está na vez.
+  // chamado ("Beto, o que é bom?"), e aí vale quem está na vez. `citado` é a palavra que veio antes do nome: "pro", "da".
   const acharPessoa = (partida, fala) => {
     const nomes = partida.jogadores.map((x, j) => ({ j, nome: limpar(x.nome) })).filter((x) => x.nome && !SO_CASA.test(x.nome));
     for (const { j, nome } of nomes.sort((a, b) => b.nome.length - a.nome.length)) {
-      const citado = new RegExp(`\\b(?:(?:para|pra|pro|do|da|de|o|a) )+${nome}\\b`);
-      if (citado.test(fala)) return { j, citado: true, resto: fala.replace(citado, ' ').replace(/ +/g, ' ').trim() };
+      const jeito = new RegExp(`\\b((?:(?:para|pra|pro|do|da|de|o|a) )+)${nome}\\b`);
+      const citado = fala.match(jeito)?.[1].trim();
+      if (citado) return { j, citado, resto: fala.replace(jeito, ' ').replace(/ +/g, ' ').trim() };
     }
     return { j: P.vez(partida), resto: fala };
   };
 
   // Entende uma frase. Devolve de quem se pergunta (`j`) e as casas, ou `casas` null quando é a lista toda. Quem está ganhando
   // vem com `lider`. De quem é a vez, com `vez`: 'agora', 'depois' ou 'depoisDele', que é depois da pessoa citada. A ordem de
-  // marcar vem com `marca`, e com `comNome` se disseram de quem é. Pergunta de brincadeira vem com o tema em `graca`, e
-  // `comGracas` false deixa todas passarem. `comMarcas` false faz o mesmo com as ordens. Sem pergunta, null.
+  // marcar vem com `marca`, com `dito`, que é o que a voz repete, e com `comNome` se disseram de quem é. Pergunta de brincadeira
+  // vem com o tema em `graca`, e `comGracas` false deixa todas passarem. `comMarcas` false faz o mesmo com as ordens. Sem pergunta, null.
   P.entender = (partida, texto, comGracas = true, comMarcas = true) => {
     const { j, resto, citado } = acharPessoa(partida, limpar(texto).slice(-200));
     if (j < 0) return null;
@@ -365,7 +390,9 @@
       const comNome = Boolean(solto ?? citado);
       const { j: quem, marca } = ordem.apaga ? lerApaga(partida, solto?.j ?? j, ordem, comNome) : { j: solto?.j ?? j, marca: lerMarca(partida, solto?.j ?? j, ordem) };
       if (ordem.duvida) marca.duvida = true;
-      if (ordem.inteira || !marca.erro) return { j: quem, casas: null, marca, ...(comNome && { comNome }), ...(vez && { vez }) };
+      // Casa cheia também tem o que repetir: pode ser a pessoa corrigindo o que acabou de marcar.
+      const dito = (!marca.erro || marca.erro === 'cheia') && repetir(partida, quem, marca, ordem.jeito, comNome, !solto && citado);
+      if (ordem.inteira || !marca.erro) return { j: quem, casas: null, marca, ...(dito && { dito }), ...(comNome && { comNome }), ...(vez && { vez }) };
     }
     if (LISTA.some((r) => r.test(resto))) return { j, casas: null };
     if (LIDER.some((r) => r.test(resto))) return { j, casas: null, lider: true };
