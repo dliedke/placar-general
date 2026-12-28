@@ -96,6 +96,8 @@ input[type=text] {
 }
 input::placeholder { color: var(--suave); font-weight: 500; opacity: 1; }
 .acoes { display: grid; gap: 6px; justify-items: center; }
+/* Na folha comprida, o botão fica sempre à vista. */
+.acoes.fixa { position: sticky; bottom: calc(-1 * max(18px, env(safe-area-inset-bottom))); padding: 10px 0 max(18px, env(safe-area-inset-bottom)); margin-bottom: calc(-1 * max(18px, env(safe-area-inset-bottom))); background: var(--papel); }
 .cuidado { color: var(--risco); font-weight: 700; text-align: center; }
 
 /* ---------- Página de frases ---------- */
@@ -179,6 +181,7 @@ tbody button:active { background: var(--linha); }
 .folha-topo p { color: var(--suave); margin-top: 3px; }
 .exemplos { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; }
 .folha .exemplos { margin-bottom: 4px; }
+.folha .exemplos + .chave { margin: 14px 0 4px; }
 .folha a.simples { margin-bottom: 10px; padding: 0; }
 .exemplos li { padding: 7px 13px; border-radius: 99px; background: var(--vez); font-weight: 700; overflow-wrap: anywhere; }
 .recado, .folha fieldset { margin-bottom: 16px; }

@@ -437,6 +437,15 @@ test('conversa sobre os pontos não marca nada', () => {
   }
 });
 
+test('com o marcar por voz desligado, nada marca e as perguntas continuam', () => {
+  const p = nova();
+  for (const t of ['16 no 4', 'fula de mão', 'marca a fula', 'risca o general', 'Beto, 16 no 4']) assert.equal(P.escutar(p, [[t]], true, false), null, t);
+  assert.deepEqual(P.escutar(p, [['o três é bom']], true, false), { j: 0, casas: ['n3'] });
+  assert.equal(P.escutar(p, [['por que eu sou tão ruim']], true, false).graca, 'ruim');
+  assert.ok(P.vocabulario(p, null).frases.includes('dezesseis no quatro'));
+  assert.ok(!P.vocabulario(p, null, true, false).frases.some((f) => P.entender(p, f)?.marca));
+});
+
 // ---------- Perguntas de brincadeira ----------
 const graca = (p, t) => { const r = P.entender(p, t); return r && [r.j, r.graca]; };
 

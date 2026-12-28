@@ -47,6 +47,8 @@ Sem dizer o nome de alguém, a marca vai para quem está na vez. A voz não fala
 
 O nome da jogada sozinho, como "general!", não marca, porque a mesa fala isso o tempo todo. Casa já preenchida também não muda por voz: para trocar, toque nela.
 
+Marcar por voz vem ligado. Para desligar, toque no microfone e use a chave **Marcar por voz**. O microfone continua respondendo às perguntas, e o app lembra a escolha.
+
 ### O que dá para perguntar
 
 A lista completa está na [página de frases](https://dliedke.github.io/placar-general/frases.html), que também abre pelo app, na tela inicial e na janela do microfone.

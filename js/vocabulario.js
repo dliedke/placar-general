@@ -93,7 +93,7 @@
 
   // `quase` acha a brincadeira esperada pelo que sobra dela sem as palavras curtas. `frases` é o que ele espera ouvir. `nomes` liga cada forma ao nome de verdade. `duvidosos` são os nomes que o modelo não
   // conhece inteiros: podem sair errados ou nem sair.
-  P.vocabulario = (partida, conhecidas, comGracas = true) => {
+  P.vocabulario = (partida, conhecidas, comGracas = true, comMarcas = true) => {
     const nomes = [];
     const duvidosos = [];
     const conhece = (texto) => palavrasDe(texto).every((x) => /^\d+$/.test(x) || conhecidas.has(som(x)));
@@ -113,7 +113,7 @@
       ...gracas,
       ...nomes.flatMap(({ forma }) => ['pro', 'pra', 'para o', 'para a'].flatMap((x) => [`${x} ${forma}`, `o que falta ${x} ${forma}`, `o que é bom ${x} ${forma}`, `é bom ${x} ${forma}`])),
       ...CASAS.flatMap((c) => [`o ${c} é bom`, `a ${c} é boa`, `${c} é bom`, `${c} ainda dá`, `posso marcar o ${c}`, `falta o ${c}`, `é bom o ${c}`, `o ${c} tá livre`, `a ${c} já foi`]),
-      ...ordens(partida),
+      ...(comMarcas ? ordens(partida) : []),
       ...CONVERSA, '[unk]',
     ])];
     return { frases, nomes, duvidosos, quase: new Map(gracas.map((g) => [semCurtas(g), g])) };

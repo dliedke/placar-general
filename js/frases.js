@@ -13,11 +13,12 @@
       document.getElementById(id).append(no('h3', titulo), ...(ajuda ? [no('p', ajuda)] : []), lista);
     }
   };
-  mostrar('serias', P.EXEMPLOS);
+  const desligado = (id) => { try { return localStorage.getItem(`placar-general:${id}`) === 'nao'; } catch { return false; /* navegação privada */ } };
+  mostrar('serias', P.EXEMPLOS.map((g) => (g.ordem && desligado('marcas') ? { ...g, ajuda: 'Marcar por voz está desligado. Para ligar, toque no microfone da cartela.' } : g)));
   // As frases do "qualquer" são só começos, para o microfone sem apito.
   mostrar('gracas', Object.entries(P.GRACAS).map(([id, g]) => ({ ...g, frases: [...(id === P.QUALQUER ? [] : g.frases), ...(g.exemplos ?? [])] })));
 
-  try { document.getElementById('desligadas').hidden = localStorage.getItem('placar-general:gracas') !== 'nao'; } catch { /* navegação privada */ }
+  document.getElementById('desligadas').hidden = !desligado('gracas');
 
   // O app abre esta página em outra aba, e voltar é fechar a aba. Onde ela abriu na mesma, volta uma página. Assim o app
   // aparece como estava, e nunca em duas abas.

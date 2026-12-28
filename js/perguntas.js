@@ -168,12 +168,13 @@
 
   // Entende uma frase. Devolve de quem se pergunta (`j`) e as casas, ou `casas` null quando é a lista toda. Quem está ganhando
   // vem com `lider`, e a ordem de marcar, com `marca`. Pergunta de
-  // brincadeira vem com o tema em `graca`, e `comGracas` false deixa todas passarem. Sem pergunta, null.
-  P.entender = (partida, texto, comGracas = true) => {
+  // brincadeira vem com o tema em `graca`, e `comGracas` false deixa todas passarem. `comMarcas` false
+  // faz o mesmo com as ordens. Sem pergunta, null.
+  P.entender = (partida, texto, comGracas = true, comMarcas = true) => {
     const { j, resto } = acharPessoa(partida, limpar(texto).slice(-200));
     if (j < 0) return null;
-    const solto = nomeSolto(partida, resto);
-    const ordem = acharOrdem(solto?.resto ?? resto);
+    const solto = comMarcas ? nomeSolto(partida, resto) : null;
+    const ordem = comMarcas ? acharOrdem(solto?.resto ?? resto) : null;
     if (ordem) return { j: solto?.j ?? j, casas: null, marca: lerMarca(partida, solto?.j ?? j, ordem) };
     if (LISTA.some((r) => r.test(resto))) return { j, casas: null };
     if (LIDER.some((r) => r.test(resto))) return { j, casas: null, lider: true };
@@ -193,12 +194,12 @@
   // Entende o que o microfone já ouviu: uma lista de trechos, cada um com as alternativas, da mais provável à menos.
   // Começa pelo trecho mais novo. A pergunta também pode vir partida em dois. A brincadeira que serve para qualquer pergunta
   // e a ordem que não dá para marcar só valem se nada mais serviu: "seis no quatro" pode ter sido "dezesseis no quatro".
-  P.escutar = (partida, trechos, comGracas = true) => {
+  P.escutar = (partida, trechos, comGracas = true, comMarcas = true) => {
     const frases = [...trechos].reverse().flat();
     if (trechos.length > 1) frases.push(trechos.slice(-2).map((t) => t[0]).join(' '));
     let reserva = null;
     for (const frase of frases) {
-      const pedido = P.entender(partida, frase, comGracas);
+      const pedido = P.entender(partida, frase, comGracas, comMarcas);
       if (pedido && pedido.graca !== P.QUALQUER && !pedido.marca?.aviso) return pedido;
       reserva ??= pedido;
     }

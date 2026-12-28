@@ -70,11 +70,16 @@
 
   // Dois jeitos de ouvir, e a pessoa escolhe: o do navegador, que apita em alguns celulares, e o que entende no aparelho.
   const CHAVE_OUVIDO = 'placar-general:ouvido';
-  // As respostas engraçadas vêm ligadas, e quem não quer desliga na folha do microfone.
-  const CHAVE_GRACAS = 'placar-general:gracas';
-  let gracas = true;
-  try { gracas = localStorage.getItem(CHAVE_GRACAS) !== 'nao'; } catch { /* navegação privada */ }
-  const entender = (trechos) => P.escutar(partida, trechos, gracas);
+  // Marcar por voz e as respostas engraçadas vêm ligados, e quem não quer desliga na folha do microfone.
+  const ligado = { marcas: true, gracas: true };
+  for (const id of Object.keys(ligado)) try { ligado[id] = localStorage.getItem(`placar-general:${id}`) !== 'nao'; } catch { /* navegação privada */ }
+  const chave = (id, titulo, detalhe, aoMudar) => el('button', { type: 'button', class: 'chave', role: 'switch', 'aria-checked': String(ligado[id]), onclick: (e) => {
+    ligado[id] = !ligado[id];
+    e.currentTarget.setAttribute('aria-checked', String(ligado[id]));
+    try { localStorage.setItem(`placar-general:${id}`, ligado[id] ? 'sim' : 'nao'); } catch { /* vale só até fechar */ }
+    aoMudar?.();
+  } }, el('span', {}, el('b', {}, titulo), el('small', {}, detalhe)), el('i', { 'aria-hidden': 'true' }));
+  const entender = (trechos) => P.escutar(partida, trechos, ligado.gracas, ligado.marcas);
   const aoPerguntar = (pedido) => (pedido.marca ? marcarFalado(pedido) : responder(pedido));
   const aoFalhar = (erro) => {
     microfone = false;
@@ -88,7 +93,7 @@
     }[erro] ?? 'O reconhecimento de fala não funcionou neste aparelho. O botão "O que é bom?" continua funcionando.');
   };
   const ouvidos = {
-    ...(P.temOuvidoLocal && { local: P.criarOuvidoLocal({ partida: () => partida, comGracas: () => gracas, entender, aoPerguntar, aoFalhar }) }),
+    ...(P.temOuvidoLocal && { local: P.criarOuvidoLocal({ partida: () => partida, comGracas: () => ligado.gracas, comMarcas: () => ligado.marcas, entender, aoPerguntar, aoFalhar }) }),
     ...(P.temOuvido && { navegador: P.criarOuvido({ entender, aoPerguntar, aoFalhar }) }),
   };
   const OUVIDOS = {
@@ -170,20 +175,18 @@
       ouvido = id;
       try { localStorage.setItem(CHAVE_OUVIDO, id); } catch { /* vale só até fechar */ }
     };
-    abrirFolha('Falar com o placar', 'É só falar que o placar marca ou responde. Ele não grava nada.',
-      el('ul', { class: 'exemplos' }, ['16 no 4', 'Fula de mão', 'O que é bom?', `General é bom para ${outro}?`].map((x) => el('li', {}, x))),
+    const ordens = ['16 no 4', 'Fula de mão'].map((x) => el('li', { hidden: !ligado.marcas }, x));
+    abrirFolha('Falar com o placar', 'É só falar com o microfone ligado. O placar não grava nada.',
+      el('ul', { class: 'exemplos' }, ordens, ['O que é bom?', `General é bom para ${outro}?`].map((x) => el('li', {}, x))),
+      chave('marcas', 'Marcar por voz', 'Diga "16 no 4" e o ponto entra na cartela', () => ordens.forEach((x) => { x.hidden = !ligado.marcas; })),
       linkFrases('Ver todas as frases'),
       opcoes.length > 1
         ? el('fieldset', {}, el('legend', {}, 'Qual microfone?'), el('div', { class: 'opcoes' }, opcoes.map((id) => el('label', { class: 'opcao' },
           el('input', { type: 'radio', name: 'ouvido', value: id, checked: ouvido === id, onchange: () => escolher(id) }),
           el('span', {}, el('b', {}, OUVIDOS[id][0]), el('small', {}, OUVIDOS[id][1]))))))
         : el('p', { class: 'recado' }, OUVIDOS[ouvido][1]),
-      el('button', { type: 'button', class: 'chave', role: 'switch', 'aria-checked': String(gracas), onclick: (e) => {
-        gracas = !gracas;
-        e.currentTarget.setAttribute('aria-checked', String(gracas));
-        try { localStorage.setItem(CHAVE_GRACAS, gracas ? 'sim' : 'nao'); } catch { /* vale só até fechar */ }
-      } }, el('span', {}, el('b', {}, 'Respostas engraçadas'), el('small', {}, 'Para quem pergunta "por que eu sou tão ruim?"')), el('i', { 'aria-hidden': 'true' })),
-      el('div', { class: 'acoes' }, el('button', { type: 'button', class: 'principal', onclick: () => { folha.close(); ligarMicrofone(); } }, 'Ligar o microfone')));
+      chave('gracas', 'Respostas engraçadas', 'Para quem pergunta "por que eu sou tão ruim?"'),
+      el('div', { class: 'acoes fixa' }, el('button', { type: 'button', class: 'principal', onclick: () => { folha.close(); ligarMicrofone(); } }, 'Ligar o microfone')));
   };
 
   // ---------- Pôr na tela inicial ----------
