@@ -422,7 +422,7 @@
   };
 
   let ultimaFalada = null;
-  const marcarFalado = ({ j, marca, comNome }) => {
+  const marcarFalado = ({ j, marca, comNome, vez }) => {
     if (escrevendo) return;
     const agora = Date.now();
     const repetida = !comNome && marca.pontos !== null && P.ehRepeticao(marca, ultimaFalada, agora);
@@ -440,17 +440,19 @@
     if (P.acabou(partida)) return; // a voz já está dizendo quem ganhou
     // Quem ouve um erro corrige em seguida: o tempo para isso conta a partir do fim da fala.
     const falada = ultimaFalada;
-    P.falar(P.dizerMarca(partida, dono, feita, true), 1, () => { falada.quando = Date.now(); ajustarOuvido(); });
+    const perguntou = vez ? ` ${P.responder(partida, { j, vez }).texto}` : ''; // "16 no 4, quem é agora?"
+    P.falar(P.dizerMarca(partida, dono, feita, true) + perguntou, 1, () => { falada.quando = Date.now(); ajustarOuvido(); });
     ajustarOuvido();
   };
 
-  // A lista sai devagar, para dar tempo de acompanhar na cartela. Se uma casa é boa ou não sai no ritmo normal, que é curto, e também a brincadeira e quem está ganhando.
+  // A lista sai devagar, para dar tempo de acompanhar na cartela. Se uma casa é boa ou não sai no ritmo normal, que é curto, e também a brincadeira, a vez e quem está ganhando.
   // E mexe nas casas da resposta, para quem está sem som.
   const responder = (pedido) => {
     const { texto, abertas, usadas } = P.responder(partida, pedido);
     abertas.forEach((c) => animar(partes.casas.get(`${pedido.j}:${c.id}`), 'boa'));
     usadas.forEach((c) => animar(partes.casas.get(`${pedido.j}:${c.id}`), 'nova-marca'));
-    P.falar(texto, pedido.casas || pedido.graca || pedido.lider ? 1 : DEVAGAR, ajustarOuvido);
+    if (pedido.vez) animar(partes.vez.querySelector('b'), 'nova-marca');
+    P.falar(texto, pedido.casas || pedido.graca || pedido.lider || pedido.vez ? 1 : DEVAGAR, ajustarOuvido);
     ajustarOuvido();
   };
   const dizerOQueEBom = () => responder({ j: P.vez(partida), casas: null });

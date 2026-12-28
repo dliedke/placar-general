@@ -10,6 +10,8 @@
   const PERGUNTAS = ['o que é bom', 'o que ainda é bom', 'o que falta', 'o que ainda falta', 'quais são bons', 'quais faltam', 'quais são as opções',
     'o que eu posso fazer', 'o que eu posso marcar', 'o que dá para fazer', 'o que sobrou', 'o que ainda vale', 'falta o que',
     'quem tá ganhando', 'quem está ganhando', 'quem tá na frente', 'quem está na frente', 'quem está vencendo', 'como tá o jogo', 'como está o jogo', 'qual é o placar',
+    'de quem é a vez', 'quem é a vez', 'quem é agora', 'quem é que é agora', 'agora é quem', 'quem joga', 'quem joga agora', 'quem vai agora', 'quem vai jogar', 'quem tá na vez', 'quem está na vez', 'quem tá jogando', 'é a vez de quem',
+    'quem é o próximo', 'quem é depois', 'quem joga depois', 'quem vem depois',
     'o que tá bom', 'o que que é bom', 'que que é bom', 'o que é bom agora', 'o que é bom para mim', 'o que é bom pra mim', 'o que falta para mim', 'o que falta pra mim'];
   const CASAS = ['um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'general', 'quadra', 'fula', 'sequência', 'seguida', 'trinca', 'livre',
     'sequência menor', 'sequência maior', 'quatro iguais'];

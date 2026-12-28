@@ -76,6 +76,18 @@
     return -1;
   };
 
+  // Quem joga logo depois de `j`, se cada um marcar uma casa na sua vez. -1 se o jogo acaba antes.
+  P.depoisDe = (partida, j) => {
+    const p = { ...partida, jogadores: partida.jogadores.map((x) => ({ ...x, marcas: { ...x.marcas } })) };
+    for (let quem = P.vez(p), ultimo = -1; quem >= 0; quem = P.vez(p)) {
+      if (ultimo === j) return quem;
+      p.jogadores[quem].marcas[P.abertas(p, quem)[0].id] = 0;
+      if (p.vezDe === quem) p.vezDe = null;
+      ultimo = quem;
+    }
+    return -1;
+  };
+
   // Do maior para o menor; quem empata divide o mesmo lugar.
   P.classificacao = (partida) => {
     const lista = partida.jogadores.map((j, i) => ({ i, nome: j.nome, total: P.total(j) })).sort((a, b) => b.total - a.total || a.i - b.i);

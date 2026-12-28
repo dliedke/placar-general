@@ -78,7 +78,7 @@
       frases: ['esses dados tão viciados', 'esses dados estão viciados', 'esses dados tão com problema', 'esses dados estão com problema', 'esse dado tá viciado', 'esse dado tá com problema', 'esses dados não prestam'],
       respostas: [
         '{nome}, os dados disseram a mesma coisa de você.',
-        'Já chamei a perícia. O laudo diz que o problema é quem joga.',
+        'Já chamei a perícia. O laudo inocentou os dados.',
         'Engraçado, ninguém reclama deles quando sai general.',
         'Viciados eles são: em contrariar {nome}.',
         '{nome}, a garantia dos dados não cobre falta de sorte.',

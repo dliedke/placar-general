@@ -684,7 +684,7 @@ test('o ouvido entende as perguntas de brincadeira', () => {
 test('a brincadeira não responde à conversa da mesa nem toma o lugar da pergunta de verdade', () => {
   const p = nova();
   for (const t of [
-    'perdi porque eu jogo mal', 'não quero jogar porque eu sou ruim', 'não falta muito', 'falta muito ponto', 'eu vou ganhar', 'ganhei', 'você ganhou', 'como assim', 'quem é agora', 'quem joga agora',
+    'perdi porque eu jogo mal', 'não quero jogar porque eu sou ruim', 'não falta muito', 'falta muito ponto', 'eu vou ganhar', 'ganhei', 'você ganhou', 'como assim',
     'por que não', 'por que você fez isso', 'você joga mal', 'que azar', 'que sorte', 'o Beto tá ganhando', 'eu tô na frente', 'você vai jogar', 'o placar está vinte a dez', 'placar final', 'olha o placar', 'como foi', 'o que você faz aqui em casa',
     'me passa os dados', 'os dados estão na mesa', 'esses dados são meus', 'os dados tão aí', 'cadê os dados',
   ]) assert.equal(P.entender(p, t), null, t);
@@ -694,6 +694,48 @@ test('a brincadeira não responde à conversa da mesa nem toma o lugar da pergun
   assert.deepEqual(P.escutar(p, [['placar o que é bombom mesmo', 'placar o que é bom']]), { j: 0, casas: null });
   assert.equal(P.escutar(p, [['placar qual é a capital'], ['da França']]).graca, 'qualquer');
   assert.equal(P.escutar(p, [['por que eu sou'], ['tão ruim']]).graca, 'ruim');
+});
+
+test('diz de quem é a vez e quem joga depois', () => {
+  const p = nova(['Magda', 'Dani', 'Beto']);
+  const pede = (lista, vez, j = 0) => { for (const t of lista.split('|')) assert.deepEqual(P.entender(p, t), { j, casas: null, vez }, t); };
+  const diz = (t) => P.responder(p, P.entender(p, t)).texto;
+  pede('de quem é a vez|de quem é a vez agora|de quem que é a vez|quem é a vez|quem é avez|quem é a fez|tem a vez|que é a vez|quem tá na vez|quem é o da vez|a vez é de quem|é a vez de quem|qual é o jogador da vez|quem é o jogador atual', 'agora');
+  pede('quem é agora|quem é que é agora|e agora quem é|agora é quem|que jogador é agora|quem vai agora|quem joga|quem joga agora|quem vai jogar|quem tá jogando|quem tem que jogar|quem começa|quem tá com os dados', 'agora');
+  pede('placar, quem é agora|gente, de quem é a vez|Beto, quem é agora|não sei quem é agora|já é a minha vez', 'agora');
+  pede('quem é o próximo|quem é a próxima a jogar|qual é o próximo jogador|quem vem depois|quem joga depois|quem é depois de mim|depois é quem|o próximo é quem', 'depois');
+  pede('quem joga depois do Beto|depois do Beto é quem', 'depoisDele', 2);
+  assert.equal(diz('quem é agora'), 'Magda, é a sua vez.');
+  assert.equal(diz('quem é o próximo'), 'Magda agora, depois Dani.');
+  assert.equal(diz('quem joga depois do Beto'), 'Magda joga depois de Beto.');
+  // Segue a troca da vez: a pessoa passa na frente, e quem ficou para trás joga depois.
+  P.marcar(p, 0, 'n1', 1);
+  P.passarVez(p, 2);
+  const antes = JSON.stringify(p);
+  assert.equal(diz('quem é o próximo'), 'Beto agora, depois Dani.');
+  assert.equal(diz('quem joga depois da Dani'), 'Magda joga depois de Dani.');
+  assert.equal(JSON.stringify(p), antes); // só pergunta, não mexe na partida
+  // Junto com a marca, marca e responde.
+  assert.deepEqual(P.entender(p, '16 no 4, quem é agora?'), { j: 2, casas: null, marca: { id: 'n4', pontos: 16 }, vez: 'agora' });
+  assert.equal(P.entender(p, '16 no 4, quem joga depois da Dani').marca, undefined); // a Dani não é quem marcou
+  // Quem está muito atrás joga de novo, e no fim não vem ninguém.
+  const f = nova(['Ana', 'Beto']);
+  for (const c of P.casas(f)) { if (c.id !== 'n1') P.marcar(f, 0, c.id, 0); P.marcar(f, 1, c.id, 0); }
+  assert.equal(P.responder(f, P.entender(f, 'quem é o próximo')).texto, 'Ana agora, e é a última jogada.');
+  assert.equal(P.responder(f, P.entender(f, 'quem joga depois da Ana')).texto, 'Depois de Ana, ninguém: o jogo acaba.');
+  P.marcar(f, 0, 'n2', null);
+  assert.equal(P.responder(f, P.entender(f, 'quem é o próximo')).texto, 'Ana agora, e depois de novo.');
+  P.marcar(f, 0, 'n2', 0);
+  P.marcar(f, 0, 'n1', 0);
+  assert.equal(P.entender(f, 'quem é agora'), null);
+});
+
+test('conversa sobre a vez não vira pergunta', () => {
+  const p = nova(['Magda', 'Dani', 'Beto']);
+  for (const t of ['quem é', 'quem joga bem', 'quem vai', 'quem jogou', 'quem jogou agora', 'quem é que fez', 'quem foi o último', 'é a vez do Beto', 'a vez é do Beto', 'agora é a vez da Dani', 'é a minha vez', 'agora sou eu', 'agora é você',
+    'passa a vez', 'quem perdeu a vez', 'e agora', 'depois eu jogo', 'o próximo sou eu', 'próxima rodada', 'era uma vez', 'outra vez', 'mais uma vez', 'quem quer jogar mais uma', 'depende de quem joga', 'quem chegou agora', 'de quem é a vez de lavar a louça',
+    'Magda, é a sua vez', 'é a sua vez', 'Magda agora, depois Dani', 'depois Dani', 'Magda joga depois de Beto']) assert.ok(!P.entender(p, t)?.vez, t);
+  assert.equal(P.entender(p, 'quem tá ganhando agora').lider, true);
 });
 
 test('com as respostas engraçadas desligadas, só vale pergunta de verdade', () => {
@@ -829,7 +871,7 @@ test('o microfone sem apito entende as brincadeiras que espera ouvir', () => {
 test('tudo o que está na página de frases é entendido, nos dois microfones', () => {
   const p = nova();
   const palavras = new Set(P.vocabulario(p, CONHECIDAS).frases.flatMap((f) => f.split(' ')));
-  const [marcar, lista, casa, pessoa, lider] = P.EXEMPLOS.map((g) => g.frases);
+  const [marcar, lista, casa, pessoa, vez, lider] = P.EXEMPLOS.map((g) => g.frases);
   const conferir = (frases, certo) => {
     for (const t of frases) {
       assert.ok(certo(P.entender(p, t)), t);
@@ -839,6 +881,7 @@ test('tudo o que está na página de frases é entendido, nos dois microfones', 
   };
   conferir(marcar, (r) => r?.marca && !r.marca.aviso);
   conferir(lista, (r) => r?.j === 0 && !r.casas && !r.graca && !r.lider);
+  conferir(vez, (r) => r?.vez);
   conferir(lider, (r) => r?.lider);
   conferir(casa, (r) => r?.j === 0 && r.casas?.length === 1);
   conferir(pessoa, (r) => r?.j === 1 && !r.graca);

@@ -40,6 +40,35 @@
     '\\bqual(?: e)?(?: o)? placar\\b',
   ].map((r) => new RegExp(r));
 
+  // ---------- De quem é a vez ----------
+  // Pergunta sempre com "quem" ou "qual": "é a vez do Beto" e "agora sou eu" são a mesa avisando, e não pedem resposta.
+  const QUEM = '\\b(?:quem|qual|que(?= (?:jogador|pessoa)))(?: (?:e|eh|era|que|ta|esta|vai|vem|ser|sera|agora|ja|mesmo|[oa]|da|na|de|com|tem|jogador|jogadora|pessoa))*';
+  const FECHA = '(?: (?:agora|mesmo|ai|aqui|gente|pessoal|hein|ne|ja|entao|jogar|jogador|jogadora|pessoa|da vez|na mesa|(?:de|por) (?:mim|voce|favor)))*$';
+  const JOGAR = '(?:joga|jogar|jogando|lanca|lancar|lancando|rola|rolar|rolando|comeca|comecar)(?: (?:os|o) (?:dados?|copo))?';
+  const PROXIMO = [
+    `${QUEM} (?:proxim[oa]|depois|em seguida|a seguir|seguinte)(?: [ao] jogar| disso| del[ea]| dess[ea])?${FECHA}`, // quem é o próximo, quem vem depois
+    `${QUEM} joga(?:r)? (?:depois|em seguida|a seguir)(?: disso| del[ea]| dess[ea])?${FECHA}`, // quem joga depois
+    '\\b(?:proxim[oa]|depois)(?: (?:e|eh|vem|jogador|jogadora|a jogar|joga|agora))* quem(?: (?:e|eh|vem|joga))*$', // o próximo é quem
+  ].map((r) => new RegExp(r));
+  const VEZ = [
+    `${QUEM} vez\\b(?! (?:que|d[aeo] (?!jogar|lancar|rolar)))`, // de quem é a vez, quem tá na vez, qual o jogador da vez
+    '\\bvez(?: (?:e|eh|agora|ta|esta))* (?:de|com|pra|para) quem\\b', // é a vez de quem
+    `\\b(?:quem|qual(?: e| [oa])* (?:jogador|jogadora|pessoa)|que (?:jogador|pessoa))(?: (?:e|eh|era|que|ta|esta|vai|mesmo|joga|jogar|jogando|marca|tem que|deve|precisa|[oa]|jogador|jogadora|pessoa))* agora${FECHA}`, // quem é agora, quem vai agora
+    '\\bagora(?: (?:e|eh|vai|joga|com|de|pra))* quem(?: (?:e|eh|que|vai|joga|jogar))*$', // agora é quem
+    `${QUEM} atual${FECHA}`, // quem é o jogador atual
+    `^(?:(?:e|ai|entao|gente|placar|ei|mas|agora|de|com) )*quem(?: (?:e|eh|que|ta|esta|vai|ja|tem que|deve|precisa|falta))* ${JOGAR}${FECHA}`, // quem joga, quem que tá jogando
+    '\\bquem(?: (?:e|que))* (?:ta|esta) com (?:os dados|o dado|o copo)$',
+    '^(?:tem|(?:de )?que e) a vez$', // "quem é a vez", mal ouvido
+    '^(?:sera que )?ja (?:e|eh|chegou)(?: a)?(?: minha)? vez$', // já é a minha vez, já é a vez do Beto
+  ].map((r) => new RegExp(r));
+  // "Vez" chega como "fez" e "vês". Devolve também o resto da frase: em "16 no 4, quem é agora?" ainda tem o que marcar.
+  const acharVez = (texto, citado) => {
+    const fala = texto.replace(/\b(n?a|da) ?(?:ves|veis|fez|vez)\b/g, '$1 vez');
+    const daFala = (jeitos) => jeitos.find((r) => r.test(fala));
+    const [vez, jeito] = [['depois', daFala(PROXIMO)], ['agora', daFala(VEZ)]].find((x) => x[1]) ?? [];
+    return { vez: vez === 'depois' && citado ? 'depoisDele' : vez, sobra: jeito ? fala.replace(jeito, ' ').replace(/ +/g, ' ').trim() : texto };
+  };
+
   // ---------- Perguntas por uma casa ----------
   // Cada jeito de chamar a casa e os ids que ele pode ser. Vale o que existir na cartela: "sequência" são duas na Completa.
   const JOGADAS = [
@@ -322,22 +351,25 @@
   };
 
   // Entende uma frase. Devolve de quem se pergunta (`j`) e as casas, ou `casas` null quando é a lista toda. Quem está ganhando
-  // vem com `lider`, e a ordem de marcar, com `marca`, e com `comNome` se disseram de quem é. Pergunta de
-  // brincadeira vem com o tema em `graca`, e `comGracas` false deixa todas passarem. `comMarcas` false
-  // faz o mesmo com as ordens. Sem pergunta, null.
+  // vem com `lider`. De quem é a vez, com `vez`: 'agora', 'depois' ou 'depoisDele', que é depois da pessoa citada. A ordem de
+  // marcar vem com `marca`, e com `comNome` se disseram de quem é. Pergunta de brincadeira vem com o tema em `graca`, e
+  // `comGracas` false deixa todas passarem. `comMarcas` false faz o mesmo com as ordens. Sem pergunta, null.
   P.entender = (partida, texto, comGracas = true, comMarcas = true) => {
     const { j, resto, citado } = acharPessoa(partida, limpar(texto).slice(-200));
     if (j < 0) return null;
-    const solto = comMarcas ? nomeSolto(partida, resto) : null;
-    const ordem = comMarcas ? acharOrdem(solto?.resto ?? resto) : null;
+    const { vez, sobra } = acharVez(resto, citado);
+    const podeMarcar = comMarcas && vez !== 'depoisDele'; // aí o nome é o da pergunta, não o de quem marca
+    const solto = podeMarcar ? nomeSolto(partida, sobra) : null;
+    const ordem = podeMarcar ? acharOrdem(solto?.resto ?? sobra) : null;
     if (ordem) {
       const comNome = Boolean(solto ?? citado);
       const { j: quem, marca } = ordem.apaga ? lerApaga(partida, solto?.j ?? j, ordem, comNome) : { j: solto?.j ?? j, marca: lerMarca(partida, solto?.j ?? j, ordem) };
       if (ordem.duvida) marca.duvida = true;
-      if (ordem.inteira || !marca.erro) return { j: quem, casas: null, marca, ...(comNome && { comNome }) };
+      if (ordem.inteira || !marca.erro) return { j: quem, casas: null, marca, ...(comNome && { comNome }), ...(vez && { vez }) };
     }
     if (LISTA.some((r) => r.test(resto))) return { j, casas: null };
     if (LIDER.some((r) => r.test(resto))) return { j, casas: null, lider: true };
+    if (vez) return { j, casas: null, vez };
     const graca = comGracas ? P.acharGraca(resto) : null;
     if (graca && graca !== P.QUALQUER) return { j, casas: null, graca };
     const fala = semEnganos(resto);
@@ -382,6 +414,8 @@
         'a quadra é boa', 'quatro iguais é bom', 'a fula já foi', 'a sequência é boa'] },
     { titulo: 'Sobre outra pessoa', ajuda: 'É só dizer o nome de quem joga.',
       frases: ['o que falta pro Beto', 'o que é bom para o Beto', 'o três é bom pro Beto', 'general é bom pro Beto'] },
+    { titulo: 'De quem é a vez',
+      frases: ['de quem é a vez', 'quem é a vez', 'quem é agora', 'quem joga agora', 'quem tá na vez', 'quem vai jogar', 'é a vez de quem', 'quem é o próximo', 'quem joga depois', 'quem joga depois do Beto'] },
     { titulo: 'Quem está ganhando', frases: ['quem tá ganhando', 'quem está ganhando', 'quem tá na frente', 'quem está vencendo', 'como tá o jogo', 'qual é o placar'] },
   ];
 
@@ -403,8 +437,19 @@
     return Boolean(pedido.casas && respondido?.casas) && pedido.casas.every((id) => respondido.casas.includes(id));
   };
 
+  const dizerVez = (partida, j, vez) => {
+    const falar = (i) => P.falado(partida, partida.jogadores[i].nome);
+    const atual = P.vez(partida);
+    if (vez === 'agora') return `${falar(atual)}, é a sua vez.`;
+    const depois = P.depoisDe(partida, vez === 'depoisDele' ? j : atual);
+    if (vez === 'depoisDele') return depois < 0 ? `Depois de ${falar(j)}, ninguém: o jogo acaba.` : `${falar(depois)} joga depois de ${falar(j)}.`;
+    if (depois < 0) return `${falar(atual)} agora, e é a última jogada.`;
+    return depois === atual ? `${falar(atual)} agora, e depois de novo.` : `${falar(atual)} agora, depois ${falar(depois)}.`;
+  };
+
   // O texto da resposta, com o nome primeiro, e as casas para piscar na cartela.
-  P.responder = (partida, { j, casas, graca, lider }) => {
+  P.responder = (partida, { j, casas, graca, lider, vez }) => {
+    if (vez) return { texto: dizerVez(partida, j, vez), abertas: [], usadas: [] };
     if (lider) return { texto: `${P.frase(partida, true)}.`, abertas: [], usadas: [] };
     const nome = P.falado(partida, partida.jogadores[j].nome);
     if (graca) return { texto: P.dizerGraca(graca, nome), abertas: [], usadas: [] };
