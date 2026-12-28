@@ -79,7 +79,16 @@
     try { localStorage.setItem(`placar-general:${id}`, ligado[id] ? 'sim' : 'nao'); } catch { /* vale só até fechar */ }
     aoMudar?.();
   } }, el('span', {}, el('b', {}, titulo), el('small', {}, detalhe)), el('i', { 'aria-hidden': 'true' }));
-  const entender = (trechos) => P.escutar(partida, trechos, ligado.gracas, ligado.marcas);
+  let dica = 0;
+  const entender = (trechos) => {
+    const pedido = P.escutar(partida, trechos, ligado.gracas, ligado.marcas);
+    clearTimeout(dica);
+    // "General" sozinho não marca. Espera um instante, porque ainda pode virar "general é bom".
+    const casa = !pedido && ligado.marcas && P.soJogada(partida, trechos.at(-1)?.[0]);
+    if (casa) dica = setTimeout(() => avisar(`Ouvi só "${casa.nome}". Diga "marca" ou "risca" antes.`), 1200);
+    return pedido;
+  };
+  const aoOuvir = (sim) => partes?.microfone.toggleAttribute('data-ouvindo', sim);
   const aoPerguntar = (pedido) => (pedido.marca ? marcarFalado(pedido) : responder(pedido));
   const aoFalhar = (erro) => {
     microfone = false;
@@ -93,8 +102,8 @@
     }[erro] ?? 'O reconhecimento de fala não funcionou neste aparelho. O botão "O que é bom?" continua funcionando.');
   };
   const ouvidos = {
-    ...(P.temOuvidoLocal && { local: P.criarOuvidoLocal({ partida: () => partida, comGracas: () => ligado.gracas, comMarcas: () => ligado.marcas, entender, aoPerguntar, aoFalhar }) }),
-    ...(P.temOuvido && { navegador: P.criarOuvido({ entender, aoPerguntar, aoFalhar }) }),
+    ...(P.temOuvidoLocal && { local: P.criarOuvidoLocal({ partida: () => partida, comGracas: () => ligado.gracas, comMarcas: () => ligado.marcas, entender, aoPerguntar, aoFalhar, aoOuvir }) }),
+    ...(P.temOuvido && { navegador: P.criarOuvido({ entender, aoPerguntar, aoFalhar, aoOuvir }) }),
   };
   const OUVIDOS = {
     local: ['Sem apito', 'O próprio celular entende, sem internet. Baixa 38 MB na primeira vez.'],
@@ -413,15 +422,21 @@
     if (escrevendo) return;
     const agora = Date.now();
     const repetida = P.ehRepeticao(marca, ultimaFalada, agora);
-    if (marca.aviso && !repetida) { avisar(marca.aviso); return; }
+    if (marca.erro && !repetida) {
+      avisar(P.dizerMarca(partida, j, marca));
+      P.falar(P.dizerMarca(partida, j, marca, true), 1, ajustarOuvido);
+      ajustarOuvido();
+      return;
+    }
     const dono = repetida ? ultimaFalada.j : j;
     ultimaFalada = { j: dono, id: marca.id, quando: agora };
     marcar(dono, P.casa(partida, marca.id), marca.pontos);
-    avisar(P.dizerMarca(partida, dono, marca));
+    const feita = { id: marca.id, pontos: marca.pontos };
+    avisar(P.dizerMarca(partida, dono, feita));
     if (P.acabou(partida)) return; // a voz já está dizendo quem ganhou
     // Quem ouve um erro corrige em seguida: o tempo para isso conta a partir do fim da fala.
     const falada = ultimaFalada;
-    P.falar(P.falarMarca(partida, dono, marca), 1, () => { falada.quando = Date.now(); ajustarOuvido(); });
+    P.falar(P.dizerMarca(partida, dono, feita, true), 1, () => { falada.quando = Date.now(); ajustarOuvido(); });
     ajustarOuvido();
   };
 

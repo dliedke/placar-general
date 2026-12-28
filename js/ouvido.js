@@ -4,6 +4,8 @@
   const Reconhecimento = globalThis.SpeechRecognition ?? globalThis.webkitSpeechRecognition;
   const SEM_JEITO = ['not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported', 'network'];
   const PAUSA = 400;
+  const PAUSA_CURTA = 80; // sem resposta no meio, religa logo: o que se fala com ele fechado se perde
+  const EMENDA = 3000; // "dezesseis", o navegador fecha e abre, "no quatro"
   const SILENCIO = 500;
   const SILENCIO_MARCA = 1000; // "marca a fula" ainda pode virar "marca a fula de mão"
   const ECO = 2000;
@@ -12,14 +14,15 @@
   P.temOuvido = Boolean(Reconhecimento);
 
   // Devolve uma função que liga (true) e desliga (false). `entender` recebe os trechos ouvidos e devolve o pedido ou null.
-  // `aoPerguntar` recebe o pedido. `aoFalhar` recebe o erro, e aí o ouvido já está desligado.
-  P.criarOuvido = ({ entender, aoPerguntar, aoFalhar }) => {
+  // `aoOuvir` diz se o microfone está aberto. `aoPerguntar` recebe o pedido. `aoFalhar` recebe o erro, e aí o ouvido já está desligado.
+  P.criarOuvido = ({ entender, aoPerguntar, aoFalhar, aoOuvir }) => {
     let quer = false;
     let ativo = null;
     let espera = 0;
     let curtas = 0;
     let respondido = null; // o último pedido, para não responder ao eco da própria voz
     let voltou = 0;
+    let sobra = null; // o fim do que ouviu antes de fechar, se não entendeu
 
     const falhar = (erro) => { quer = false; aoFalhar(erro); };
 
@@ -32,13 +35,15 @@
       let silencio = 0;
       let fechando = false;
       let ignorar = 0;
+      let ultimo = null;
       Object.assign(r, { lang: 'pt-BR', continuous: true, interimResults: true, maxAlternatives: 5 });
       // Espera um instante sem mudança antes de responder, porque a frase chega aos pedaços: "general é bom" ainda pode
       // virar "general é bom pro Beto". Não dá para confiar no `isFinal`: no Android ele vem ligado em cada pedaço.
       r.onresult = (e) => {
         if (!quer || fechando) return;
         const trechos = [...e.results].slice(ignorar).map((t) => [...t].map((a) => a.transcript));
-        const novo = entender(trechos);
+        const novo = entender(sobra && inicio - sobra.quando < EMENDA ? [sobra.trecho, ...trechos] : trechos);
+        ultimo = trechos.at(-1);
         P.espiar?.({ texto: trechos.map((t) => t[0]).join(' '), pedido: novo });
         if (novo && Date.now() - voltou < ECO && P.ehEco(novo, respondido)) {
           ignorar = e.results.length;
@@ -51,21 +56,24 @@
         clearTimeout(silencio);
         if (pedido) silencio = setTimeout(() => { fechando = true; r.abort(); }, pedido.marca ? SILENCIO_MARCA : SILENCIO);
       };
+      r.onstart = () => aoOuvir?.(true);
       r.onerror = (e) => { erro = e.error; };
       // O navegador para de ouvir sozinho depois de um silêncio. A resposta também espera o microfone fechar,
       // porque com ele aberto alguns celulares abaixam ou engolem a voz.
       r.onend = () => {
         ativo = null;
         clearTimeout(silencio);
+        aoOuvir?.(false);
+        sobra = ultimo && !pedido ? { trecho: ultimo, quando: Date.now() } : null;
         if (!quer) return;
         if (pedido) { curtas = 0; respondido = pedido; aoPerguntar(pedido); }
         else if (SEM_JEITO.includes(erro)) return falhar(erro);
         else {
-          curtas = Date.now() - inicio < 1000 ? curtas + 1 : 0;
+          curtas = !ultimo && Date.now() - inicio < 1000 ? curtas + 1 : 0; // fechou logo e sem ouvir nada
           if (curtas >= MAX_CURTAS) return falhar(erro);
         }
         clearTimeout(espera);
-        espera = setTimeout(comecar, PAUSA);
+        espera = setTimeout(comecar, pedido || curtas ? PAUSA : PAUSA_CURTA);
       };
       ativo = r;
       try { r.start(); } catch { ativo = null; falhar(''); }
@@ -78,6 +86,7 @@
       if (!quer) { ativo?.abort(); return; }
       curtas = 0;
       voltou = Date.now();
+      sobra = null; // antes disso a voz falou
       comecar();
     };
   };

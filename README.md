@@ -36,16 +36,18 @@ A partida fica guardada só no aparelho. Quando sai versão nova, o app se atual
 
 | Diga | O que marca |
 | --- | --- |
-| 4 no 1, 16 no 4 | os pontos naquela casa |
+| 4 no 1, 16 no 4, no 4 deu 16 | os pontos naquela casa |
 | fula de mão, general de mão | a jogada com o prêmio de mão |
-| marca a fula, 20 na fula | a jogada normal |
+| marca a fula, deu fula, 20 na fula | a jogada normal |
 | 22 na trinca | a soma dos dados, na cartela Completa |
-| risca o general, zero no general | a casa riscada |
+| risca o general, pode riscar o três, zero no general | a casa riscada |
 | 16 no 4 pro Beto | para o Beto, mesmo fora da vez dele |
 
-Sem dizer o nome de alguém, a marca vai para quem está na vez. A voz confirma o que marcou, como em "Ana, no quatro, 16 pontos", e o mesmo aparece escrito no topo por uns segundos. Se não der para marcar, o motivo aparece só na tela. Entendeu errado? Use **Desfazer**, ou diga logo os pontos certos da mesma casa: "não, 12 no 4".
+Sem dizer o nome de alguém, a marca vai para quem está na vez. A voz confirma o que marcou, como em "Ana, no quatro, 16 pontos", e o mesmo aparece escrito no topo por uns segundos. Se não der para marcar, ela também diz: "Ana, não posso marcar 8 no três". Entendeu errado? Use **Desfazer**, ou diga logo os pontos certos da mesma casa: "não, 12 no 4".
 
-O nome da jogada sozinho, como "general!", não marca, porque a mesa fala isso o tempo todo. Casa já preenchida também não muda por voz: para trocar, toque nela.
+Não precisa decorar a frase, e conversa em volta não atrapalha: "vai lá, 16 no 4, agora é você" também marca. Mas "quase general de mão", "queria 16 no 4" e "não marca a fula" não marcam.
+
+O nome da jogada sozinho, como "general!", não marca, porque a mesa fala isso o tempo todo. O app mostra na tela que ouviu só o nome. Casa já preenchida também não muda por voz: para trocar, toque nela.
 
 Marcar por voz vem ligado. Para desligar, toque no microfone e use a chave **Marcar por voz**. O microfone continua respondendo às perguntas, e o app lembra a escolha.
 
@@ -69,6 +71,8 @@ O placar também responde a perguntas como "como eu ganho esse jogo?", "por que 
 Elas vêm ligadas. Para desligar, toque no microfone e use a chave **Respostas engraçadas**. O app lembra a escolha.
 
 ### Sobre o microfone
+
+O botão do microfone fica cheio enquanto está ouvindo. Só com a borda, ele está ligado, mas fechado por um instante: a voz está falando ou o navegador está religando. Espere encher para falar.
 
 Ele começa desligado toda vez que o app abre e só ouve com a cartela na tela. O placar não grava nada, e o botão **O que é bom?** funciona sem ele. Ao ligar, você escolhe, e o app lembra a escolha:
 

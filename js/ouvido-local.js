@@ -9,6 +9,7 @@
   const FOLGA = 400; // depois que a voz termina, ainda sobra um resto de som na sala
   const ECO = 2000;
   const MAX_ATRASO = 8; // segundos de som na fila; em celular lento, passar disso é responder tarde demais
+  const EMENDA = 3000; // "dezesseis", uma pausa, "no quatro": o Vosk separa em duas frases
   const SILENCIO = 2; // segundos de silêncio depois da fala, para ele perceber que a frase acabou
   const Contexto = globalThis.AudioContext ?? globalThis.webkitAudioContext;
 
@@ -75,7 +76,7 @@
 
   // Devolve uma função que liga (true) e desliga (false), como a de `P.criarOuvido`. Antes de ligar, chame `preparar` em um
   // toque: ele baixa o que falta. `soltar` devolve a memória e também cancela o que estiver baixando.
-  P.criarOuvidoLocal = ({ partida, comGracas, comMarcas, entender, aoPerguntar, aoFalhar }) => {
+  P.criarOuvidoLocal = ({ partida, comGracas, comMarcas, entender, aoPerguntar, aoFalhar, aoOuvir }) => {
     let modelo = null;
     let conhecidas = null;
     let contexto = null;
@@ -92,6 +93,7 @@
       if (!aberto) return;
       const { som, fonte, no, ouvinte } = aberto;
       aberto = null;
+      aoOuvir?.(false);
       no.onaudioprocess = null;
       fonte.disconnect();
       no.disconnect();
@@ -119,6 +121,8 @@
       let lento = false; // com atraso na fila: só passa o que o porteiro deixar
       let atrasado = false;
       let calouEm = -Infinity;
+      let sobra = null; // a frase anterior, se não entendeu
+      let ouvindo = null;
       let respondido = null; // o último pedido, para não responder ao eco da própria voz
 
       ouvinte.on('partialresult', () => { naFila--; });
@@ -127,7 +131,9 @@
         naFila--;
         if (aberto !== este || P.falando()) return;
         const texto = P.arrumarOuvido(m.result.text ?? '', vocabulario);
-        const pedido = texto && entender([[texto]]);
+        const agora = performance.now();
+        const pedido = texto && entender(sobra && agora - sobra.quando < EMENDA && calouEm < sobra.quando ? [[sobra.texto], [texto]] : [[texto]]);
+        if (texto) sobra = pedido ? null : { texto, quando: agora };
         if (texto) P.espiar?.({ texto, pedido });
         if (!pedido || (performance.now() - calouEm < ECO && P.ehEco(pedido, respondido))) return;
         respondido = pedido;
@@ -139,6 +145,7 @@
         if (P.falando()) calouEm = performance.now();
         // O microfone continua aberto enquanto a voz fala, mas o que entra vira silêncio, para não ouvir a si mesmo.
         const surdo = performance.now() - calouEm < FOLGA;
+        if (ouvindo !== !surdo) aoOuvir?.(ouvindo = !surdo);
         const falas = porteiro(surdo ? null : dados, dados.length);
         // Atrasou demais: perde um trecho só e espera a fila andar. Perder um bloco aqui e outro ali estraga todas as frases.
         const atraso = (naFila * dados.length) / taxa;

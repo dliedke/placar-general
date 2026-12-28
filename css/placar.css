@@ -121,7 +121,10 @@ input::placeholder { color: var(--suave); font-weight: 500; opacity: 1; }
 .microfone { flex: none; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: none; }
 .microfone svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
 .microfone rect { fill: currentColor; }
-.microfone[aria-pressed=true] { background: var(--sobre-fundo); color: var(--fundo); }
+.microfone { border: 3px solid transparent; }
+/* Cheio quando está ouvindo. Só com a borda, está ligado mas fechado: a voz fala ou ele está religando. */
+.microfone[aria-pressed=true] { border-color: currentColor; }
+.microfone[aria-pressed=true][data-ouvindo] { background: var(--sobre-fundo); border-color: var(--sobre-fundo); color: var(--fundo); }
 .microfone[aria-pressed=true] .corte, .microfone[aria-busy=true] .corte { display: none; }
 .microfone[aria-busy=true] { border: 3px dotted currentColor; }
 

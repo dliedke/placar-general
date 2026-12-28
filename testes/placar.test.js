@@ -266,10 +266,10 @@ test('o ouvido deixa passar a conversa da mesa', () => {
   const p = nova(['Ana', 'Beto'], { cartela: 'completa' });
   for (const t of [
     '', 'acho que é bom', 'isso é bom', 'que bom', 'o que é bombeiro', 'o que é isso', 'ainda é bom: o um e o dois', 'qual é a boa', 'o que você fez', 'o que que tem',
-    'três quatro cinco', 'deu três cincos', 'tirei general', 'general', 'fiz general', 'falta um ponto', 'faltam três pontos', 'tem três cincos', 'é bom um café',
+    'três quatro cinco', 'deu três cincos', 'general', 'falta um ponto', 'faltam três pontos', 'tem três cincos', 'é bom um café',
     'vinte e três é bom', 'qualquer um serve', 'cada um é bom em alguma coisa', 'vocês dois são bons', 'general vale 50', 'ganhei por três', 'joga os três dados', 'um dois três já',
     'só falta general', 'a vez é do Beto', 'fulano é bom', 'preciso de um general',
-    'é o três', 'é o general', 'e três', 'quem falta', 'tá bom', 'tá bom o jogo', 'marca no três', 'deu fula', 'quase general', 'são três horas', 'me dá os dados',
+    'é o três', 'é o general', 'e três', 'quem falta', 'tá bom', 'tá bom o jogo', 'marca no três', 'quase general', 'são três horas', 'me dá os dados',
   ]) assert.equal(P.entender(p, t), null, t);
 });
 
@@ -347,7 +347,7 @@ test('o ouvido usa o trecho mais novo, as outras alternativas e a pergunta parti
 
 // ---------- Marcar em voz alta ----------
 const marcou = (p, frases, j, id, pontos) => { for (const t of frases) assert.deepEqual(P.entender(p, t), { j, casas: null, marca: { id, pontos } }, t); };
-const avisou = (p, t) => P.entender(p, t)?.marca?.aviso;
+const recusou = (p, t, falada) => { const r = P.entender(p, t); return r?.marca?.erro && P.dizerMarca(p, r.j, r.marca, falada); };
 
 test('marca pelos pontos e pela casa', () => {
   const p = nova();
@@ -388,23 +388,56 @@ test('na cartela completa marca a soma dos dados, e a sequência sai pelos ponto
   marcou(p, ['25 no livre', '25 na livre'], 0, 'livre', 25);
   marcou(p, ['30 na sequência', 'sequência menor de mão', 'marca a sequência menor'], 0, 'menor', 30);
   marcou(p, ['40 na sequência', 'marca a sequência maior'], 0, 'maior', 40);
-  assert.equal(avisou(p, 'marca a sequência'), 'Diga qual: a sequência menor ou a sequência maior.');
-  assert.equal(avisou(p, 'marca a quadra'), 'Diga também os pontos: vinte na quadra.');
+  assert.equal(recusou(p, 'marca a sequência'), 'Ana, diga qual: a sequência menor ou a sequência maior.');
+  assert.equal(recusou(p, 'marca a quadra'), 'Ana, na quadra diga também os pontos.');
 });
 
-test('o que não dá para marcar vira aviso, e casa preenchida não troca', () => {
+test('entende os muitos jeitos de mandar marcar e riscar', () => {
   const p = nova();
+  const marcaTudo = (lista, id, pontos) => marcou(p, lista.split('|'), 0, id, pontos);
+  marcaTudo('riscar o 3|risque o 3|risca 3|risca aí o três|risca o três aí|risca pra mim o três|risca o número três|risca a casa do três|risca no três|risquei o três|eu risquei o três|um risco no três|bota um risco no três|quero riscar o três|vou ter que riscar o três|pode riscar o três|pode riscar aí o três|não deu nada, risca o três|três riscado|o três riscado|deixa riscado o três|corta o três|zera o três|zero no três|zero pro três|marca 0 no 3', 'n3', 0);
+  // O que o celular escreve no lugar de "risca".
+  marcaTudo('risco o três|arrisca o três|frisca o três|pisca o três|isca o três|risk o três', 'n3', 0);
+  marcaTudo('risca general|risca o geral|eu vou riscar o general então|que droga, risca o general|nossa senhora, risca o general', 'general', 0);
+  marcaTudo('16 do 4|16 ao 4|16 pro 4|16 para o 4|marca aí 16 no 4|marca pra mim 16 no 4|marca 16 pra mim no 4|quero marcar 16 no 4|vou fazer 16 no 4|consegui 16 no 4|saiu 16 no 4|no 4 16|no 4 marca 16|no 4 deu 16|no quatro dezesseis pontos|marca no 4 16|16 na casa do 4|16 no número 4|marca quatro quatros|dezesseis nos quatros', 'n4', 16);
+  marcaTudo('vai lá, 16 no 4, agora é você|joguei e deu 16 no 4|16 no 4, agora é a tua vez|tá bom, 16 no 4|16 no 4, passa os dados', 'n4', 16);
+  marcaTudo('16 no 4, não, 12 no 4|espera, não, 12 no 4', 'n4', 12);
+  marcaTudo('pula de mão|fura de mão|fula de mau|fula da mão|fula na primeira|de mão fula|marca fula de mão pra mim|olha só, fula de mão, gente|25 na fula', 'fula', 25);
+  marcaTudo('marca pra mim a fula|marca a fula pra mim|quero marcar a fula|vou marcar fula|pode marcar a fula|pode botar a fula|fiz fula|fiz uma fula|deu fula|saiu fula|tirei fula|fula normal|fula sem ser de mão|fula 20|fula vinte pontos', 'fula', 20);
+  marcaTudo('quadro de mão|quatro de mão', 'quadra', 45);
+  marcaTudo('geral de mão|general de mamão|marca um general de mão', 'general', 55);
+  marcaTudo('fiz general|tirei general|general cinquenta|marca general de seis', 'general', 50);
+  marcaTudo('frequência de mão', 'sequencia', 35);
+  marcou(p, ['risca a fula do Beto', 'risca a fula pro Beto', 'Beto, risca a fula'], 1, 'fula', 0);
+});
+
+test('o que não dá para marcar é recusado, na tela e em voz alta, e casa preenchida não troca', () => {
+  const p = nova();
+  P.ensinarFala(p, 'Ana', 'Âna');
   P.marcar(p, 0, 'fula', 20);
   P.marcar(p, 0, 'n4', 12);
   P.marcar(p, 1, 'n1', 1);
   P.marcar(p, 1, 'n2', 2);
-  assert.equal(avisou(p, 'fula de mão'), 'Ana: a fula já está marcada.');
-  assert.equal(avisou(p, '16 no 4'), 'Ana: o quatro já está marcado.');
-  assert.equal(avisou(p, '5 no 6'), 'Não dá para marcar 5 no seis.');
-  assert.equal(avisou(p, '99 no general'), 'Não dá para marcar 99 no general.');
-  assert.equal(avisou(p, '20 na trinca'), 'Trinca não existe nesta cartela.');
+  assert.equal(recusou(p, '8 no 3'), 'Ana, não posso marcar 8 no três.');
+  assert.equal(recusou(p, '8 no 3', true), 'Âna, não posso marcar 8 no três.');
+  assert.equal(recusou(p, '8 no 3 pro Beto'), 'Beto, não posso marcar 8 no três.');
+  assert.equal(recusou(p, '99 no general'), 'Ana, não posso marcar 99 no general.');
+  assert.equal(recusou(p, 'fula de mão'), 'Ana, não posso marcar 25 na fula. Essa já foi.');
+  assert.equal(recusou(p, '16 no 4'), 'Ana, não posso marcar 16 no quatro. Essa já foi.');
+  assert.equal(recusou(p, 'risca a fula'), 'Ana, não posso riscar a fula. Essa já foi.');
+  assert.equal(recusou(p, '20 na trinca'), 'Trinca não existe nesta cartela.');
   assert.equal(P.dizerMarca(p, 0, { id: 'n3', pontos: 9 }), 'Ana: 9 no três');
   assert.equal(P.dizerMarca(p, 1, { id: 'fula', pontos: 0 }), 'Beto: riscou a fula');
+  // No meio de conversa, o que não dá para marcar não é ordem.
+  assert.equal(P.entender(p, 'ela chegou e tinha 8 no 3'), null);
+  assert.equal(P.entender(p, 'olha lá em casa 8 no 3 gente'), null);
+});
+
+test('só o nome da jogada não marca, mas o app sabe explicar', () => {
+  const p = nova();
+  assert.equal(P.soJogada(p, 'o general').id, 'general');
+  assert.equal(P.soJogada(p, 'Fula!').id, 'fula');
+  for (const t of ['', undefined, 'general é bom', 'dezesseis', 'risca o general', 'oi gente', 'trinca']) assert.equal(P.soJogada(p, t), null, t);
 });
 
 test('entre o que o microfone acha que ouviu, vale a marca possível, e a mais nova', () => {
@@ -413,7 +446,7 @@ test('entre o que o microfone acha que ouviu, vale a marca possível, e a mais n
   assert.deepEqual(marca(['seis no quatro', 'dezesseis no quatro']), { id: 'n4', pontos: 16 });
   assert.deepEqual(marca(['dezesseis'], ['no quatro']), { id: 'n4', pontos: 16 });
   assert.deepEqual(marca(['dezesseis no quatro'], ['não, doze no quatro']), { id: 'n4', pontos: 12 });
-  assert.ok(marca(['seis no quatro']).aviso);
+  assert.equal(marca(['seis no quatro']).erro, 'impossivel');
 });
 
 test('a mesma casa logo em seguida é repetição ou correção, não a vez do próximo', () => {
@@ -421,7 +454,8 @@ test('a mesma casa logo em seguida é repetição ou correção, não a vez do p
   assert.equal(P.ehRepeticao({ id: 'n4', pontos: 16 }, ultima, 5000), true);
   assert.equal(P.ehRepeticao({ id: 'n4', pontos: 16 }, ultima, 20000), false);
   assert.equal(P.ehRepeticao({ id: 'n3', pontos: 9 }, ultima, 5000), false);
-  assert.equal(P.ehRepeticao({ aviso: 'x' }, ultima, 5000), false);
+  assert.equal(P.ehRepeticao({ id: 'n4', pontos: 16, erro: 'cheia' }, ultima, 5000), true);
+  assert.equal(P.ehRepeticao({ id: 'n4', pontos: 5, erro: 'impossivel' }, ultima, 5000), false);
   assert.equal(P.ehRepeticao({ id: 'n4', pontos: 16 }, null, 5000), false);
 });
 
@@ -429,31 +463,51 @@ test('conversa sobre os pontos não marca nada', () => {
   for (const cartela of ['classica', 'completa']) {
     const p = nova(['Ana', 'Beto'], { cartela });
     for (const t of [
-      'general', 'fula', 'a fula', 'fiz fula', 'tirei general', 'deu quadra', 'quase general de mão', 'general de mão vale quanto', 'ia ser fula de mão', 'marca aí', 'marca no três', 'marca três',
-      'não marca a fula', 'não bota 16 no 4', 'queria 16 no 4', 'se eu fizer 16 no 4 eu ganho', '16 no 4 é bom', 'ele tinha 16 no 4', 'faltam 4 no 1', 'dezesseis', 'quatro no', 'no quatro', 'dois a um', 'são quatro e dez', 'um no outro', 'três no copo',
-      'risca', 'risca isso', 'quem riscou o general', 'trinca de seis', 'mão', 'de mão',
+      'general', 'fula', 'a fula', 'quase general de mão', 'general de mão vale quanto', 'ia ser fula de mão', 'marca aí', 'marca no três', 'marca três', 'não marca a fula',
+      'não risca o general', 'não bota 16 no 4', 'queria 16 no 4', 'quero 16 no 4', 'se eu fizer 16 no 4 eu ganho', '16 no 4 é bom', 'ele tinha 16 no 4', 'faltam 4 no 1',
+      'dezesseis', 'quatro no', 'no quatro', 'dois a um', 'três a zero', 'são quatro e dez', 'um no outro', 'três no copo', 'risca', 'risca isso', 'quem riscou o general',
+      'trinca de seis', 'quadra de quatro', 'mão', 'de mão', 'vou arriscar o general', 'arrisco no três', 'vou na fula', 'vou de general', 'quero general', 'quero a fula',
+      'três quatro cinco', 'um dois três', 'dois dados no chão', 'me dá um dado', 'vinte e três', 'o general', 'a quadra', 'cinco e seis', 'falta a fula', 'tenho 16 no 4',
+      'já risquei o general', 'já fiz general', 'posso riscar o general', 'posso marcar a fula', 'dá pra riscar o general', 'será que eu risco o general',
+      'acho que vou riscar o general', 'melhor riscar o general', 'se eu riscar o general', 'nunca fiz general de mão', 'ontem fiz general de mão', 'imagina general de mão',
+      'precisa de 16 no 4', 'tenta 16 no 4', 'a Ana já fez 16 no 4', 'joga os três dados', 'deu três cincos', 'tem três cincos', 'tirei dois cincos', 'deu quatro dois e um',
+      'falta um ponto', 'ganhei por três', 'são três horas', 'coloca os dados no copo', 'bota a mesa', 'marca a hora', 'marca um dez', 'corta o bolo', 'passa o três',
+      'zera o jogo', 'o disco', 'três discos', 'um risco', 'que risco', 'passa os dados', 'uns dois', 'deixa pra lá', 'vai no quatro', 'vou no três', 'general de seis',
+      'dois general',
     ]) assert.ok(!P.entender(p, t)?.marca, t);
     entendeu(p, ['posso riscar o general', 'posso marcar o general', 'dá pra marcar general'], 0, ['general']);
   }
 });
 
-test('a voz confirma o que marcou, com o nome falado, e a confirmação não vira outra marca', () => {
+test('a voz confirma ou recusa com o nome falado, e o que ela diz não vira outra ordem', () => {
   const p = nova();
   P.ensinarFala(p, 'Beto', 'Bêto');
-  assert.equal(P.falarMarca(p, 0, { id: 'n4', pontos: 16 }), 'Ana, no quatro, 16 pontos.');
-  assert.equal(P.falarMarca(p, 0, { id: 'n1', pontos: 1 }), 'Ana, no um, 1 ponto.');
-  assert.equal(P.falarMarca(p, 1, { id: 'fula', pontos: 25 }), 'Bêto, na fula, 25 pontos.');
-  assert.equal(P.falarMarca(p, 1, { id: 'general', pontos: 0 }), 'Bêto, risquei o general.');
-  // O microfone pode pegar só o fim dela.
+  assert.equal(P.dizerMarca(p, 0, { id: 'n4', pontos: 16 }, true), 'Ana, no quatro, 16 pontos.');
+  assert.equal(P.dizerMarca(p, 0, { id: 'n1', pontos: 1 }, true), 'Ana, no um, 1 ponto.');
+  assert.equal(P.dizerMarca(p, 1, { id: 'fula', pontos: 25 }, true), 'Bêto, na fula, 25 pontos.');
+  assert.equal(P.dizerMarca(p, 1, { id: 'general', pontos: 0 }, true), 'Bêto, risquei o general.');
+  // O microfone pode pegar só o fim dela: ou não quer dizer nada, ou é o eco do que acabou de ser respondido.
   for (const cartela of ['classica', 'completa']) {
     const c = nova(['Ana', 'Beto'], { cartela });
     for (const casa of P.casas(c)) {
-      for (const pontos of [0, ...P.opcoes(c, casa).map((o) => o.pontos)]) {
-        const palavras = P.falarMarca(c, 0, { id: casa.id, pontos }).split(' ');
-        palavras.forEach((_, i) => { const fim = palavras.slice(i).join(' '); assert.equal(P.entender(c, fim), null, fim); });
+      const { id } = casa;
+      const validos = [0, ...P.opcoes(c, casa).map((o) => o.pontos)];
+      const falas = [{ id, erro: 'pontos' }, { id, erro: 'qual' }, { id, erro: 'inexistente' }];
+      for (let pontos = 0; pontos <= 60; pontos++) falas.push(...(validos.includes(pontos) ? [{ id, pontos }, { id, pontos, erro: 'cheia' }] : [{ id, pontos, erro: 'impossivel' }]));
+      for (const marca of falas) {
+        if (marca.erro === 'inexistente' && !P.CARTELAS.completa.casas.some((x) => x.id === id)) continue;
+        const palavras = P.dizerMarca(c, 0, marca, true).split(' ');
+        palavras.forEach((_, i) => {
+          const fim = palavras.slice(i).join(' ');
+          const pedido = P.entender(c, fim);
+          assert.ok(!pedido || P.ehEco(pedido, { j: 0, casas: null, marca }), `${palavras.join(' ')} -> ${fim}`);
+        });
       }
     }
   }
+  // Corrigir logo depois da resposta não é eco.
+  assert.ok(!P.ehEco({ marca: { id: 'n4', pontos: 12 } }, { marca: { id: 'n4', pontos: 16 } }));
+  assert.ok(!P.ehEco({ marca: { id: 'n3', pontos: 9 } }, { marca: { id: 'n3', pontos: 8, erro: 'impossivel' } }));
 });
 
 test('com o marcar por voz desligado, nada marca e as perguntas continuam', () => {
@@ -461,7 +515,7 @@ test('com o marcar por voz desligado, nada marca e as perguntas continuam', () =
   for (const t of ['16 no 4', 'fula de mão', 'marca a fula', 'risca o general', 'Beto, 16 no 4']) assert.equal(P.escutar(p, [[t]], true, false), null, t);
   assert.deepEqual(P.escutar(p, [['o três é bom']], true, false), { j: 0, casas: ['n3'] });
   assert.equal(P.escutar(p, [['por que eu sou tão ruim']], true, false).graca, 'ruim');
-  assert.ok(P.vocabulario(p, null).frases.includes('dezesseis no quatro'));
+  for (const t of ['dezesseis no quatro', 'risca o três', 'pode riscar o general', 'deu fula']) assert.ok(P.vocabulario(p, null).frases.includes(t), t);
   assert.ok(!P.vocabulario(p, null, true, false).frases.some((f) => P.entender(p, f)?.marca));
 });
 
