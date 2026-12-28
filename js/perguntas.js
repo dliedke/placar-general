@@ -96,13 +96,13 @@
   // O celular troca palavras por outras parecidas. Como aqui a frase inteira tem que ser uma ordem, dá para destrocar.
   const TROCAS = [
     ['pula|fura|bula|mula|fulo|fulano|fuga|gula', 'fula'], ['quadros?|quadrado', 'quadra'], ['geral|gerais', 'general'], ['(?:con)?frequencia|consequencia', 'sequencia'],
-    ['brinca|tranca', 'trinca'], ['livro', 'livre'], ['quartos?', 'quatro'], ['num$', 'no um'], ['quatro(?= d?[ean] ?(?:mao|boca)\\b)', 'quadra'],
+    ['brinca|tranca', 'trinca'], ['livro', 'livre'], ['hum|uno', 'um'], ['quartos?', 'quatro'], ['num$', 'no um'], ['quatro(?= d?[ean] ?(?:mao|boca)\\b)', 'quadra'],
   ].map(([r, certo]) => [new RegExp(`\\b(?:${r})(?![a-z])`, 'g'), certo]);
 
   // As peças de uma ordem. O que não está aqui é conversa em volta dela.
   // "Risca" é o que o celular mais erra, então vale quase tudo o que soa como ela. "Vou arriscar o general" é outra coisa.
   const PECAS = [
-    ['mao', '(?:de|da|na|di) ?(?:maos?|mau|mal|mae|maio|mamao|boca|primeira)'],
+    ['mao', '(?:de|da|na|di) ?(?!normal)(?:[a-z]{0,3}m(?:aos?|au|al|ae|aio)|boca|primeira)'], // "de irmão", "de mau"
     ['normal', 'normal|simples|comum|sem ser (?:de|da) mao'],
     ['risca', '(?!arrisc(?:ar|o|ou|ando|ado)\\b|arrisquei|disc|visc|bisco|fisc)[a-z]{0,6}[iy][sx](?:c|k|qu)[a-z]{0,3}|cort(?:a|ar|e|ei)|zer(?:a|ar|e|ei|ou|ado|ada)'],
     ['jogada', JOGADA],
@@ -179,7 +179,12 @@
 
   // Acha a casa e os pontos, em qualquer ordem: "dezesseis no quatro", "no quatro deu dezesseis", "fula de mão", "marca a fula",
   // "pode riscar o três". O nome da jogada sozinho não marca: "general!" é conversa da mesa.
+  // "Risca o um", dito depressa, chega sem o "um". Também pode ser só o começo de "risca o três", então fica como dúvida:
+  // perde para qualquer ordem completa, e o microfone espera mais antes de responder.
+  const SO_O_UM = /^(?:e |entao |vou |pode )?(?:risco|riscam)$/;
+
   const acharOrdem = (fala) => {
+    if (SO_O_UM.test(fala)) return { ids: ['n1'], pontos: 0, duvida: true };
     const texto = TROCAS.reduce((t, [r, certo]) => t.replace(r, certo), fala).replace(/^(?:nao (?:deu|fiz|fez|saiu|tirei|veio) nada|(?:ta|muito) bom|que (?:droga|pena|azar|sorte|saco)) /, '');
     if (/\bda (?:pra|para|pro)\b/.test(texto)) return null; // "dá pra marcar o general" é pergunta
     const pecas = separar(texto);
@@ -240,12 +245,15 @@
     return falada ? `${nome}, n${casa}, ${pontos} ${pontos === 1 ? 'ponto' : 'pontos'}.` : `${nome}: ${pontos} n${casa}`;
   };
 
-  // Só o nome da jogada, sem dizer o que fazer com ela: devolve a casa, para o app explicar na tela. Pode ser conversa, ou o
-  // microfone que perdeu o começo de "risca o general".
-  P.soJogada = (partida, fala) => {
+  // O que dizer na tela para quem falou só metade: o nome da jogada, sem mandar marcar, ou "risca", sem a casa. Pode ser
+  // conversa, ou o microfone que perdeu o resto.
+  P.faltouDizer = (partida, fala) => {
     const pecas = separar(TROCAS.reduce((t, [r, certo]) => t.replace(r, certo), limpar(fala ?? '')));
-    const casa = pecas.length === 1 && pecas[0].tipo === 'jogada' ? idsDe(pecas[0].texto).map((id) => P.casa(partida, id)).find(Boolean) : null;
-    return casa ?? null;
+    if (pecas.length !== 1) return null;
+    const [{ tipo, texto }] = pecas;
+    if (tipo === 'risca' && texto.startsWith('risc')) return `Ouvi só "${texto}". Diga também a casa, como "zero no um".`;
+    const casa = tipo === 'jogada' && idsDe(texto).map((id) => P.casa(partida, id)).find(Boolean);
+    return casa ? `Ouvi só "${casa.nome}". Diga "marca" ou "risca" antes.` : null;
   };
 
   // Quem não sabe se foi ouvido repete, e quem foi mal ouvido corrige. Só que a vez já é do próximo. Por isso, a mesma casa
@@ -276,6 +284,7 @@
     if (ordem) {
       const quem = solto?.j ?? j;
       const marca = lerMarca(partida, quem, ordem);
+      if (ordem.duvida) marca.duvida = true;
       if (ordem.inteira || !marca.erro) return { j: quem, casas: null, marca };
     }
     if (LISTA.some((r) => r.test(resto))) return { j, casas: null };
@@ -302,8 +311,8 @@
     let reserva = null;
     for (const frase of frases) {
       const pedido = P.entender(partida, frase, comGracas, comMarcas);
-      if (pedido && pedido.graca !== P.QUALQUER && !pedido.marca?.erro) return pedido;
-      reserva ??= pedido;
+      if (pedido && pedido.graca !== P.QUALQUER && !pedido.marca?.erro && !pedido.marca?.duvida) return pedido;
+      if (!reserva || (reserva.marca?.erro && pedido?.marca?.duvida)) reserva = pedido;
     }
     return reserva;
   };

@@ -397,17 +397,18 @@ test('entende os muitos jeitos de mandar marcar e riscar', () => {
   const marcaTudo = (lista, id, pontos) => marcou(p, lista.split('|'), 0, id, pontos);
   marcaTudo('riscar o 3|risque o 3|risca 3|risca aí o três|risca o três aí|risca pra mim o três|risca o número três|risca a casa do três|risca no três|risquei o três|eu risquei o três|um risco no três|bota um risco no três|quero riscar o três|vou ter que riscar o três|pode riscar o três|pode riscar aí o três|não deu nada, risca o três|três riscado|o três riscado|deixa riscado o três|corta o três|zera o três|zero no três|zero pro três|marca 0 no 3', 'n3', 0);
   // O que o celular escreve no lugar de "risca".
+  marcaTudo('risca hum|risca o uno|risco um|risca 1', 'n1', 0);
   marcaTudo('risco o três|arrisca o três|frisca o três|pisca o três|isca o três|risk o três', 'n3', 0);
   marcaTudo('risca general|risca o geral|eu vou riscar o general então|que droga, risca o general|nossa senhora, risca o general', 'general', 0);
   marcaTudo('16 do 4|16 ao 4|16 pro 4|16 para o 4|marca aí 16 no 4|marca pra mim 16 no 4|marca 16 pra mim no 4|quero marcar 16 no 4|vou fazer 16 no 4|consegui 16 no 4|saiu 16 no 4|no 4 16|no 4 marca 16|no 4 deu 16|no quatro dezesseis pontos|marca no 4 16|16 na casa do 4|16 no número 4|marca quatro quatros|dezesseis nos quatros', 'n4', 16);
   marcaTudo('vai lá, 16 no 4, agora é você|joguei e deu 16 no 4|16 no 4, agora é a tua vez|tá bom, 16 no 4|16 no 4, passa os dados', 'n4', 16);
   marcaTudo('16 no 4, não, 12 no 4|espera, não, 12 no 4', 'n4', 12);
-  marcaTudo('pula de mão|fura de mão|fula de mau|fula da mão|fula na primeira|de mão fula|marca fula de mão pra mim|olha só, fula de mão, gente|25 na fula', 'fula', 25);
+  marcaTudo('pula de mão|fura de mão|fula de mau|fula de irmão|fula de limão|fula da mão|fula na primeira|de mão fula|marca fula de mão pra mim|olha só, fula de mão, gente|25 na fula', 'fula', 25);
   marcaTudo('marca pra mim a fula|marca a fula pra mim|quero marcar a fula|vou marcar fula|pode marcar a fula|pode botar a fula|fiz fula|fiz uma fula|deu fula|saiu fula|tirei fula|fula normal|fula sem ser de mão|fula 20|fula vinte pontos', 'fula', 20);
   marcaTudo('quadro de mão|quatro de mão', 'quadra', 45);
   marcaTudo('geral de mão|general de mamão|marca um general de mão', 'general', 55);
   marcaTudo('fiz general|tirei general|general cinquenta|marca general de seis', 'general', 50);
-  marcaTudo('frequência de mão', 'sequencia', 35);
+  marcaTudo('frequência de mão|marca sequência de irmão|marca a sequência de irmão', 'sequencia', 35);
   marcou(p, ['risca a fula do Beto', 'risca a fula pro Beto', 'Beto, risca a fula'], 1, 'fula', 0);
 });
 
@@ -433,11 +434,23 @@ test('o que não dá para marcar é recusado, na tela e em voz alta, e casa pree
   assert.equal(P.entender(p, 'olha lá em casa 8 no 3 gente'), null);
 });
 
-test('só o nome da jogada não marca, mas o app sabe explicar', () => {
+test('"risco" sozinho é "risca o um", se nada mais completo apareceu', () => {
   const p = nova();
-  assert.equal(P.soJogada(p, 'o general').id, 'general');
-  assert.equal(P.soJogada(p, 'Fula!').id, 'fula');
-  for (const t of ['', undefined, 'general é bom', 'dezesseis', 'risca o general', 'oi gente', 'trinca']) assert.equal(P.soJogada(p, t), null, t);
+  const marca = (...trechos) => P.escutar(p, trechos)?.marca;
+  for (const x of ['risco', 'Risco', 'riscam', 'vou risco', 'risco pro Ana']) assert.deepEqual(marca([x]), { id: 'n1', pontos: 0, duvida: true }, x);
+  assert.deepEqual(marca(['risco', 'risca o três']), { id: 'n3', pontos: 0 });
+  assert.deepEqual(marca(['risco'], ['três']), { id: 'n3', pontos: 0 });
+  for (const x of ['o risco', 'que risco', 'corro risco', 'um risco', 'risca', 'riscou']) assert.equal(marca([x]), undefined, x);
+  P.marcar(p, 0, 'n1', 1);
+  P.marcar(p, 1, 'n1', 1);
+  assert.equal(P.escutar(p, [['risco']]), null); // o um já foi: era outra casa
+});
+
+test('só metade da ordem não marca, mas o app sabe dizer o que faltou', () => {
+  const p = nova();
+  for (const t of ['o general', 'General!']) assert.match(P.faltouDizer(p, t), /Ouvi só "General"/);
+  assert.match(P.faltouDizer(p, 'risca'), /Ouvi só "risca". Diga também a casa/);
+  for (const t of ['', undefined, 'general é bom', 'dezesseis', 'risca o general', 'oi gente', 'trinca', 'corta', 'pisca']) assert.equal(P.faltouDizer(p, t), null, t);
 });
 
 test('entre o que o microfone acha que ouviu, vale a marca possível, e a mais nova', () => {

@@ -84,8 +84,8 @@
     const pedido = P.escutar(partida, trechos, ligado.gracas, ligado.marcas);
     clearTimeout(dica);
     // "General" sozinho não marca. Espera um instante, porque ainda pode virar "general é bom".
-    const casa = !pedido && ligado.marcas && P.soJogada(partida, trechos.at(-1)?.[0]);
-    if (casa) dica = setTimeout(() => avisar(`Ouvi só "${casa.nome}". Diga "marca" ou "risca" antes.`), 1200);
+    const faltou = !pedido && ligado.marcas && P.faltouDizer(partida, trechos.at(-1)?.[0]);
+    if (faltou) dica = setTimeout(() => avisar(faltou), 1200);
     return pedido;
   };
   const aoOuvir = (sim) => partes?.microfone.toggleAttribute('data-ouvindo', sim);

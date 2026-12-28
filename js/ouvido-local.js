@@ -9,6 +9,7 @@
   const FOLGA = 400; // depois que a voz termina, ainda sobra um resto de som na sala
   const ECO = 2000;
   const MAX_ATRASO = 8; // segundos de som na fila; em celular lento, passar disso é responder tarde demais
+  const DUVIDA = 1500; // "risca o", uma pausa, "três"
   const EMENDA = 3000; // "dezesseis", uma pausa, "no quatro": o Vosk separa em duas frases
   const SILENCIO = 2; // segundos de silêncio depois da fala, para ele perceber que a frase acabou
   const Contexto = globalThis.AudioContext ?? globalThis.webkitAudioContext;
@@ -122,6 +123,7 @@
       let atrasado = false;
       let calouEm = -Infinity;
       let sobra = null; // a frase anterior, se não entendeu
+      let espera = 0;
       let ouvindo = null;
       let respondido = null; // o último pedido, para não responder ao eco da própria voz
 
@@ -133,11 +135,19 @@
         const texto = P.arrumarOuvido(m.result.text ?? '', vocabulario);
         const agora = performance.now();
         const pedido = texto && entender(sobra && agora - sobra.quando < EMENDA && calouEm < sobra.quando ? [[sobra.texto], [texto]] : [[texto]]);
-        if (texto) sobra = pedido ? null : { texto, quando: agora };
-        if (texto) P.espiar?.({ texto, pedido });
+        if (!texto) return;
+        clearTimeout(espera);
+        sobra = pedido && !pedido.marca?.duvida ? null : { texto, quando: agora };
+        P.espiar?.({ texto, pedido });
         if (!pedido || (performance.now() - calouEm < ECO && P.ehEco(pedido, respondido))) return;
-        respondido = pedido;
-        aoPerguntar(pedido);
+        const responder = () => {
+          if (aberto !== este || P.falando()) return;
+          sobra = null;
+          respondido = pedido;
+          aoPerguntar(pedido);
+        };
+        if (pedido.marca?.duvida) espera = setTimeout(responder, DUVIDA);
+        else responder();
       });
       ouvinte.on('error', () => { naFila--; });
       no.onaudioprocess = (e) => {
