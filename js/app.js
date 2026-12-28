@@ -1,6 +1,7 @@
 // As telas: montar a mesa, a cartela com o placar ao vivo e a folha de marcar.
 (() => {
   const P = globalThis.Placar;
+  const VERSAO = new URL(document.currentScript.src).searchParams.get('v');
   const tela = document.getElementById('tela');
   const folha = document.getElementById('folha');
   const aviso = document.getElementById('aviso');
@@ -123,9 +124,9 @@
     let surdo = false;
     P.espiar = (e) => {
       if (e.dados) { pico = e.dados.reduce((m, x) => Math.max(m, Math.abs(x)), pico * 0.9); ({ atraso, surdo } = e); }
-      if (e.texto) { frases.push(`${e.pedido ? '✓' : '✗'} ${e.texto}`); frases.splice(0, frases.length - 4); }
+      if (e.texto) { frases.push(`${e.pedido ? '✓' : '✗'} ${[e.texto, ...(e.pedido ? [] : e.outras ?? [])].join(' | ')}`); frases.splice(0, frases.length - 4); }
       const som = ouvido === 'local' ? `, som ${(pico * 100).toFixed(1)}, atraso ${atraso.toFixed(1)} s${surdo ? ', falando' : ''}` : '';
-      painel.textContent = [`${OUVIDOS[ouvido][0]}${som}`, ...frases].join('\n');
+      painel.textContent = [`${OUVIDOS[ouvido][0]}, versão ${VERSAO}${som}`, ...frases].join('\n');
     };
   }
 

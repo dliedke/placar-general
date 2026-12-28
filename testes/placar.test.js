@@ -434,21 +434,39 @@ test('o que não dá para marcar é recusado, na tela e em voz alta, e casa pree
   assert.equal(P.entender(p, 'olha lá em casa 8 no 3 gente'), null);
 });
 
-test('"risco" sozinho é "risca o um", se nada mais completo apareceu', () => {
+test('"pau no três" risca, em qualquer casa', () => {
+  const p = nova();
+  const risca = (lista, id) => marcou(p, lista.split('|'), 0, id, 0);
+  risca('pau no um|pau no 1|pau num|bota pau no 1|mete pau no um|mete o pau no um|dá pau no um|bota um pau no um|pal no um|pão no 1|bota um X no um', 'n1');
+  risca('pau no três|bota pau no 3|pau pro três|vai pau no três|nada no três|não deu nada no três|bota um zero no três', 'n3');
+  risca('pau na fula|mete um pau na fula|xis na fula', 'fula');
+  risca('pau no general|bota um pau no general', 'general');
+  for (const casa of P.casas(p)) risca(`pau n${P.comArtigo(casa)}`, casa.id);
+  for (const x of ['pau', 'que pau', 'pau no gato', 'pão com queijo', 'quem deu pau no três', 'quase deu pau no três', 'não tem nada no três', 'mete aí']) assert.ok(!P.entender(p, x)?.marca, x);
+});
+
+test('o "um" que o celular engole: vale a ordem cortada, se nada mais completo apareceu', () => {
   const p = nova();
   const marca = (...trechos) => P.escutar(p, trechos)?.marca;
-  for (const x of ['risco', 'Risco', 'riscam', 'vou risco', 'risco pro Ana']) assert.deepEqual(marca([x]), { id: 'n1', pontos: 0, duvida: true }, x);
+  for (const x of ['zero no um', '0 no 1', 'zero num', '0 1', '01', 'zero um', '0 a 1', 'risca o um', 'risca ou um', 'risca hum']) assert.deepEqual(marca([x]), { id: 'n1', pontos: 0 }, x);
+  for (const x of ['risco', 'Riscou', 'risca', 'risca o', 'risca ou', 'riscão', 'riscaum', 'riscam', 'vou risca o', 'zero no', 'zero nu', '0 no', 'pau no', 'bota pau no', 'risco pro Ana']) assert.deepEqual(marca([x]), { id: 'n1', pontos: 0, duvida: true }, x);
+  for (const x of ['quatro no', '4 no', 'bota 4 no', 'quatro pontos no']) assert.deepEqual(marca([x]), { id: 'n1', pontos: 4, duvida: true }, x);
+  // A ordem completa ganha, na outra alternativa ou no trecho seguinte.
   assert.deepEqual(marca(['risco', 'risca o três']), { id: 'n3', pontos: 0 });
   assert.deepEqual(marca(['risco'], ['três']), { id: 'n3', pontos: 0 });
-  for (const x of ['o risco', 'que risco', 'corro risco', 'um risco', 'risca', 'riscou']) assert.equal(marca([x]), undefined, x);
+  assert.deepEqual(marca(['quatro no'], ['dois']), { id: 'n2', pontos: 4 });
+  assert.deepEqual(marca(['quatro no'], ['']), { id: 'n1', pontos: 4, duvida: true });
+  assert.equal(marca(['quatro no'], ['copo de água']), undefined); // era conversa
+  for (const x of ['o risco', 'que risco', 'corro risco', 'um risco', 'risca aí', 'pode riscar', 'arrisca', 'dezesseis no', 'seis no', 'tem dois no', 'no um', 'risca o quatro ou o cinco', 'zero a zero']) assert.equal(marca([x]), undefined, x);
   P.marcar(p, 0, 'n1', 1);
   P.marcar(p, 1, 'n1', 1);
-  assert.equal(P.escutar(p, [['risco']]), null); // o um já foi: era outra casa
+  assert.equal(marca(['risco']), undefined); // o um já foi: era outra casa
 });
 
 test('só metade da ordem não marca, mas o app sabe dizer o que faltou', () => {
   const p = nova();
   for (const t of ['o general', 'General!']) assert.match(P.faltouDizer(p, t), /Ouvi só "General"/);
+  P.marcar(p, 0, 'n1', 1);
   assert.match(P.faltouDizer(p, 'risca'), /Ouvi só "risca". Diga também a casa/);
   for (const t of ['', undefined, 'general é bom', 'dezesseis', 'risca o general', 'oi gente', 'trinca', 'corta', 'pisca']) assert.equal(P.faltouDizer(p, t), null, t);
 });
@@ -478,7 +496,7 @@ test('conversa sobre os pontos não marca nada', () => {
     for (const t of [
       'general', 'fula', 'a fula', 'quase general de mão', 'general de mão vale quanto', 'ia ser fula de mão', 'marca aí', 'marca no três', 'marca três', 'não marca a fula',
       'não risca o general', 'não bota 16 no 4', 'queria 16 no 4', 'quero 16 no 4', 'se eu fizer 16 no 4 eu ganho', '16 no 4 é bom', 'ele tinha 16 no 4', 'faltam 4 no 1',
-      'dezesseis', 'quatro no', 'no quatro', 'dois a um', 'três a zero', 'são quatro e dez', 'um no outro', 'três no copo', 'risca', 'risca isso', 'quem riscou o general',
+      'dezesseis', 'no quatro', 'dois a um', 'três a zero', 'são quatro e dez', 'um no outro', 'três no copo', 'risca isso', 'quem riscou o general',
       'trinca de seis', 'quadra de quatro', 'mão', 'de mão', 'vou arriscar o general', 'arrisco no três', 'vou na fula', 'vou de general', 'quero general', 'quero a fula',
       'três quatro cinco', 'um dois três', 'dois dados no chão', 'me dá um dado', 'vinte e três', 'o general', 'a quadra', 'cinco e seis', 'falta a fula', 'tenho 16 no 4',
       'já risquei o general', 'já fiz general', 'posso riscar o general', 'posso marcar a fula', 'dá pra riscar o general', 'será que eu risco o general',
@@ -528,7 +546,7 @@ test('com o marcar por voz desligado, nada marca e as perguntas continuam', () =
   for (const t of ['16 no 4', 'fula de mão', 'marca a fula', 'risca o general', 'Beto, 16 no 4']) assert.equal(P.escutar(p, [[t]], true, false), null, t);
   assert.deepEqual(P.escutar(p, [['o três é bom']], true, false), { j: 0, casas: ['n3'] });
   assert.equal(P.escutar(p, [['por que eu sou tão ruim']], true, false).graca, 'ruim');
-  for (const t of ['dezesseis no quatro', 'risca o três', 'pode riscar o general', 'deu fula']) assert.ok(P.vocabulario(p, null).frases.includes(t), t);
+  for (const t of ['dezesseis no quatro', 'risca o três', 'pau no um', 'pau na fula', 'pode riscar o general', 'deu fula']) assert.ok(P.vocabulario(p, null).frases.includes(t), t);
   assert.ok(!P.vocabulario(p, null, true, false).frases.some((f) => P.entender(p, f)?.marca));
 });
 

@@ -40,7 +40,7 @@ A partida fica guardada só no aparelho. Quando sai versão nova, o app se atual
 | fula de mão, general de mão | a jogada com o prêmio de mão |
 | marca a fula, deu fula, 20 na fula | a jogada normal |
 | 22 na trinca | a soma dos dados, na cartela Completa |
-| risca o general, pode riscar o três, zero no general | a casa riscada |
+| risca o general, pau no três, zero no um | a casa riscada |
 | 16 no 4 pro Beto | para o Beto, mesmo fora da vez dele |
 
 Sem dizer o nome de alguém, a marca vai para quem está na vez. A voz confirma o que marcou, como em "Ana, no quatro, 16 pontos", e o mesmo aparece escrito no topo por uns segundos. Se não der para marcar, ela também diz: "Ana, não posso marcar 8 no três". Entendeu errado? Use **Desfazer**, ou diga logo os pontos certos da mesma casa: "não, 12 no 4".

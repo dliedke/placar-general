@@ -2,7 +2,7 @@
 // O GitHub Pages manda o navegador guardar tudo por 10 minutos. Por isso toda busca aqui confere com o
 // servidor ('reload' e 'no-cache'): sem isso, a versão velha continua aparecendo depois de publicar.
 // Ao publicar uma mudança, aumente VERSAO aqui e o ?v= dos arquivos no index.html e no frases.html: os testes conferem se batem.
-const VERSAO = 28;
+const VERSAO = 29;
 const CACHE = `placar-general-${VERSAO}`;
 // O reconhecedor do microfone sem apito vem de fora e não muda. Fica em um cache à parte, para não baixar de novo a cada
 // versão do placar. O mesmo endereço está no js/ouvido-local.js. O modelo, que é o arquivo grande, o próprio Vosk guarda.

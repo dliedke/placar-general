@@ -23,7 +23,7 @@
     const nome = casa.slice(2);
     const lugares = [`n${casa}`, ...(c.id === 'n1' ? ['num'] : [])];
     const pontos = P.opcoes(partida, c).map((o) => P.porExtenso(o.pontos));
-    return [...['zero', ...pontos].flatMap((n) => lugares.map((x) => `${n} ${x}`)), ...pontos.map((n) => `${n} pontos n${casa}`), ...pontos.map((n) => `n${casa} ${n}`),
+    return [...['zero', 'pau', 'bota pau', 'mete pau', ...pontos].flatMap((n) => lugares.map((x) => `${n} ${x}`)), ...pontos.map((n) => `${n} pontos n${casa}`), ...pontos.map((n) => `n${casa} ${n}`),
       ...pontos.flatMap((n) => MANDA.map((m) => `${m} ${n}`)), ...RISCA.flatMap((r) => [`${r} ${casa}`, `${r} ${nome}`]), `${casa} riscado`, `vou arriscar ${casa}`,
       ...(c.tipo === 'fixa' ? [`marca ${nome}`, `marca ${casa}`, `pode marcar ${casa}`, `vou marcar ${casa}`, `deu ${nome}`, `${nome} normal`, `${nome} de mão`, `${casa} de mão`, `marca ${nome} de mão`] : [])];
   });

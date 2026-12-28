@@ -45,7 +45,7 @@
         const trechos = [...e.results].slice(ignorar).map((t) => [...t].map((a) => a.transcript));
         const novo = entender(sobra && inicio - sobra.quando < EMENDA ? [sobra.trecho, ...trechos] : trechos);
         ultimo = trechos.at(-1);
-        P.espiar?.({ texto: trechos.map((t) => t[0]).join(' '), pedido: novo });
+        P.espiar?.({ texto: trechos.map((t) => t[0]).join(' '), outras: ultimo?.slice(1), pedido: novo });
         if (novo && Date.now() - voltou < ECO && P.ehEco(novo, respondido)) {
           ignorar = e.results.length;
           pedido = null;

@@ -96,7 +96,7 @@
   // O celular troca palavras por outras parecidas. Como aqui a frase inteira tem que ser uma ordem, dá para destrocar.
   const TROCAS = [
     ['pula|fura|bula|mula|fulo|fulano|fuga|gula', 'fula'], ['quadros?|quadrado', 'quadra'], ['geral|gerais', 'general'], ['(?:con)?frequencia|consequencia', 'sequencia'],
-    ['brinca|tranca', 'trinca'], ['livro', 'livre'], ['hum|uno', 'um'], ['quartos?', 'quatro'], ['num$', 'no um'], ['quatro(?= d?[ean] ?(?:mao|boca)\\b)', 'quadra'],
+    ['brinca|tranca', 'trinca'], ['livro', 'livre'], ['hum|uno', 'um'], ['quartos?', 'quatro'], ['num$', 'no um'], ['nu', 'no'], [`(?:nao (?:deu|fiz|fez|saiu|tirei|veio) )?nada(?= n[oa] )`, 'zero'], ['da(?= (?:um )?(?:pau|zero|0) )', 'bota'], ['quatro(?= d?[ean] ?(?:mao|boca)\\b)', 'quadra'],
   ].map(([r, certo]) => [new RegExp(`\\b(?:${r})(?![a-z])`, 'g'), certo]);
 
   // As peças de uma ordem. O que não está aqui é conversa em volta dela.
@@ -104,14 +104,14 @@
   const PECAS = [
     ['mao', '(?:de|da|na|di) ?(?!normal)(?:[a-z]{0,3}m(?:aos?|au|al|ae|aio)|boca|primeira)'], // "de irmão", "de mau"
     ['normal', 'normal|simples|comum|sem ser (?:de|da) mao'],
-    ['risca', '(?!arrisc(?:ar|o|ou|ando|ado)\\b|arrisquei|disc|visc|bisco|fisc)[a-z]{0,6}[iy][sx](?:c|k|qu)[a-z]{0,3}|cort(?:a|ar|e|ei)|zer(?:a|ar|e|ei|ou|ado|ada)'],
+    ['risca', '(?!arrisc(?:ar|o|ou|ando|ado)\\b|arrisquei|disc|visc|bisco|fisc)[a-z]{0,6}[iy][sx](?:c|k|qu)[a-z]{0,3}|cort(?:a|ar|e|ei)|zer(?:a|ar|e|ei|ou|ado|ada)|paus?|pal|pao|xis|x'], // "pau no três"
     ['jogada', JOGADA],
     ['plural', 'uns|quatros|cincos'],
     ['numero', `\\d{1,3}|${[...PONTOS_FALADOS.keys()].sort((a, b) => b.length - a.length).join('|')}`],
-    ['manda', 'marc(?:a|ar|o|ou|ei|amos|ado|ada)|marque|marquei|anot(?:a|ar|e|o|ei|ou)|bot(?:a|ar|e|o|ei|ou)|coloc(?:a|ar|o|ou)|coloque|coloquei|poe|ponha|por|pus'],
+    ['manda', 'marc(?:a|ar|o|ou|ei|amos|ado|ada)|marque|marquei|anot(?:a|ar|e|o|ei|ou)|bot(?:a|ar|e|o|ei|ou)|coloc(?:a|ar|o|ou)|coloque|coloquei|poe|ponha|por|pus|met(?:e|er|i|eu)|tac(?:a|ar|ou|o)|mand(?:a|ar|o|ou|ei)'],
     ['fez', 'fiz|fez|fizemos|deu|saiu|tirei|tirou|consegui|conseguiu'],
     ['quer', 'quero|queremos'],
-    ['solta', '(?:pra|para) (?:mim|ele|ela|nos|a gente|gente)|por favor|ter que|a gente|e|eh|ai|la|aqui|entao|olha|vai|agora|ok|placar|ei|oi|ta|isso|certo|beleza|pronto|opa|eu|ele|ela|me|pontos?|casa|numero|jogo|jogada|so|mesmo|pode|vou|vamos|deixa|fica|ficou|sao|foi|fazer|o|a|os|as|uma'],
+    ['solta', '(?:pra|para) (?:mim|ele|ela|nos|a gente|gente)|por favor|ter que|a gente|e|eh|ai|la|aqui|entao|olha|vai|agora|ok|placar|ei|oi|ta|isso|certo|beleza|pronto|opa|eu|ele|ela|me|pontos?|casa|numero|jogo|jogada|so|mesmo|pode|vou|vamos|deixa|fica|ficou|sao|foi|fazer|ou|o|a|os|as|uma'],
     ['em', '(?:pra|para) [oa]s?|n[oa]?s?|em|d[oa]s?|aos?|pr[oa]s?'],
     ['de', 'de'],
     ['nao', 'nao'],
@@ -146,8 +146,9 @@
   // Lê uma ordem sem nada em volta. `clara` é a que não se confunde com conversa: tem pontos e casa, "de mão" ou "risca".
   const lerOrdem = (pecas) => {
     const tem = (tipo) => pecas.some((p) => p.tipo === tipo);
-    // "Um general" e "um risco": aqui o "um" não é número.
-    const contas = pecas.filter((p, i) => p.tipo === 'numero' && !(p.texto === 'um' && !p.em && /jogada|risca/.test(pecas[i + 1]?.tipo) && !pecas[i + 1].em))
+    // "Um general", "um risco" e "um zero": aqui o "um" não é número.
+    const artigo = (p, seguinte) => p.texto === 'um' && !p.em && seguinte && !seguinte.em && (/jogada|risca/.test(seguinte.tipo) || /^(?:zero|0)$/.test(seguinte.texto));
+    const contas = pecas.filter((p, i) => p.tipo === 'numero' && !artigo(p, pecas[i + 1]))
       .map((p) => ({ ...p, n: PONTOS_FALADOS.get(p.texto) ?? Number(p.texto) }));
     const jogadas = pecas.filter((p) => p.tipo === 'jogada');
     const plurais = pecas.filter((p) => p.tipo === 'plural').map((p) => ({ ...p, n: NUMEROS.findIndex(([r]) => new RegExp(`^(?:${r})$`).test(p.texto)) + 1 }));
@@ -171,6 +172,10 @@
       const [quantos] = contas;
       return tem('manda') && contas.length === 1 && !quantos.em && quantos.n >= 1 && quantos.n <= 5 ? { ids: numero(plurais[0].n), pontos: quantos.n * plurais[0].n } : null;
     }
+    if (contas.length === 2 && !plurais.length && !contas.some((c) => c.em) && contas[0].n === 0) { // "zero um", "0 a 1"
+      const ids = numero(contas[1].n);
+      return ids && { ids, pontos: 0 };
+    }
     const lugares = [...contas, ...plurais].filter((c) => c.em);
     const pontos = contas.filter((c) => !c.em);
     const ids = lugares.length === 1 && pontos.length === 1 ? numero(lugares[0].n) : null;
@@ -179,13 +184,22 @@
 
   // Acha a casa e os pontos, em qualquer ordem: "dezesseis no quatro", "no quatro deu dezesseis", "fula de mão", "marca a fula",
   // "pode riscar o três". O nome da jogada sozinho não marca: "general!" é conversa da mesa.
-  // "Risca o um", dito depressa, chega sem o "um". Também pode ser só o começo de "risca o três", então fica como dúvida:
-  // perde para qualquer ordem completa, e o microfone espera mais antes de responder.
-  const SO_O_UM = /^(?:e |entao |vou |pode )?(?:risco|riscam)$/;
+  // O "um" é tão curto que o celular engole: "risca o um" chega "risco" ou "risca o", e "quatro no um", "quatro no". Também pode
+  // ser só o começo de "risca o três", então fica como dúvida: perde para qualquer ordem completa, e o microfone espera mais
+  // antes de responder. "Riscar" e "arrisca" sozinhos são conversa.
+  const ANTES_DO_UM = '^(?:(?:e|ai|ok|entao|placar|olha|vou|pode|marca|bota|mete|poe|coloca) )*';
+  const RISCA_O = new RegExp(`${ANTES_DO_UM}(?:(?:risc(?:a|o|ou|ao|am|aum|aom|om|on|un)|isca)(?: (?:o|ou|on|ao))?|(?:arrisca|pisca|frisca) (?:o|ou|ao))$`);
+  const PONTOS_NO = new RegExp(`${ANTES_DO_UM}(?:(?:o |um )?(?:pau|pal|pao|zero|0)|(um|dois|tres|quatro|cinco)(?: pontos?)?) no$`);
+  const ordemNoUm = (texto) => {
+    const [, pontos] = texto.match(PONTOS_NO) ?? [];
+    return pontos || PONTOS_NO.test(texto) || RISCA_O.test(texto) ? { ids: ['n1'], pontos: PONTOS_FALADOS.get(pontos) ?? 0, duvida: true } : null;
+  };
 
   const acharOrdem = (fala) => {
-    if (SO_O_UM.test(fala)) return { ids: ['n1'], pontos: 0, duvida: true };
-    const texto = TROCAS.reduce((t, [r, certo]) => t.replace(r, certo), fala).replace(/^(?:nao (?:deu|fiz|fez|saiu|tirei|veio) nada|(?:ta|muito) bom|que (?:droga|pena|azar|sorte|saco)) /, '');
+    const texto = TROCAS.reduce((t, [r, certo]) => t.replace(r, certo), fala).replace(/^(?:nao (?:deu|fiz|fez|saiu|tirei|veio) nada|(?:ta|muito) bom|que (?:droga|pena|azar|sorte|saco)) /, '')
+      .replace(/\b0([1-6])\b/, (_, n) => `zero ${POR_EXTENSO[n]}`); // "zero um" pode chegar "01"
+    const noUm = ordemNoUm(texto);
+    if (noUm) return noUm;
     if (/\bda (?:pra|para|pro)\b/.test(texto)) return null; // "dá pra marcar o general" é pergunta
     const pecas = separar(texto);
     const conversa = pecas.filter((p) => p.tipo === 'fora');
@@ -306,11 +320,14 @@
   // Começa pelo trecho mais novo. A pergunta também pode vir partida em dois. A brincadeira que serve para qualquer pergunta
   // e a ordem que não dá para cumprir só valem se nada mais serviu: "seis no quatro" pode ter sido "dezesseis no quatro".
   P.escutar = (partida, trechos, comGracas = true, comMarcas = true) => {
-    const frases = [...trechos].reverse().flat();
-    if (trechos.length > 1) frases.push(trechos.slice(-2).map((t) => t[0]).join(' '));
+    const cheios = trechos.filter((t) => t[0]?.trim());
+    const novas = cheios.at(-1) ?? [];
+    const antigas = cheios.slice(0, -1).reverse().flat();
+    const juntas = cheios.length > 1 ? [cheios.slice(-2).map((t) => t[0]).join(' ')] : [];
     let reserva = null;
-    for (const frase of frases) {
+    for (const frase of [...novas, ...antigas, ...juntas]) {
       const pedido = P.entender(partida, frase, comGracas, comMarcas);
+      if (pedido?.marca?.duvida && antigas.includes(frase) && !novas.includes(frase)) continue; // já se falou outra coisa depois
       if (pedido && pedido.graca !== P.QUALQUER && !pedido.marca?.erro && !pedido.marca?.duvida) return pedido;
       if (!reserva || (reserva.marca?.erro && pedido?.marca?.duvida)) reserva = pedido;
     }
@@ -321,7 +338,7 @@
   // Para a página de frases. Só com palavras que o microfone sem apito também espera ouvir: os testes conferem.
   P.EXEMPLOS = [
     { titulo: 'Marcar os pontos', ajuda: 'Diga os pontos e a casa. Vai para quem está na vez, ou para quem você disser. De mão é a jogada pronta no primeiro lance.', ordem: true,
-      frases: ['dezesseis no quatro', 'quatro no um', 'no quatro deu dezesseis', 'fula de mão', 'general de mão', 'marca a fula', 'deu fula', 'vinte na fula', 'risca o general', 'pode riscar o três', 'zero no três', 'doze no três pro Beto'] },
+      frases: ['dezesseis no quatro', 'quatro no um', 'no quatro deu dezesseis', 'fula de mão', 'general de mão', 'marca a fula', 'deu fula', 'vinte na fula', 'risca o general', 'pode riscar o três', 'pau no três', 'zero no três', 'doze no três pro Beto'] },
     { titulo: 'O que ainda é bom', ajuda: 'Responde tudo o que está em aberto para quem está na vez.',
       frases: ['o que é bom', 'o que ainda é bom', 'o que falta', 'o que ainda falta', 'falta o que', 'o que sobrou', 'quais são bons', 'quais faltam', 'quais são as opções',
         'o que eu posso fazer', 'o que eu posso marcar', 'o que dá para fazer', 'o que ainda vale'] },
