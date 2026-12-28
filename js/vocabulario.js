@@ -24,7 +24,7 @@
     const lugares = [`n${casa}`, ...(c.id === 'n1' ? ['num'] : [])];
     const pontos = P.opcoes(partida, c).map((o) => P.porExtenso(o.pontos));
     return [...['zero', 'pau', 'bota pau', 'mete pau', ...pontos].flatMap((n) => lugares.map((x) => `${n} ${x}`)), ...pontos.map((n) => `${n} pontos n${casa}`), ...pontos.map((n) => `n${casa} ${n}`),
-      ...pontos.flatMap((n) => MANDA.map((m) => `${m} ${n}`)), ...RISCA.flatMap((r) => [`${r} ${casa}`, `${r} ${nome}`]), `${casa} riscado`, `vou arriscar ${casa}`,
+      ...pontos.flatMap((n) => MANDA.map((m) => `${m} ${n}`)), ...RISCA.flatMap((r) => [`${r} ${casa}`, `${r} ${nome}`]), `${casa} riscado`, `apaga ${casa}`, `apaga ${nome}`, `limpa ${casa}`, `vou arriscar ${casa}`,
       ...(c.tipo === 'fixa' ? [`marca ${nome}`, `marca ${casa}`, `pode marcar ${casa}`, `vou marcar ${casa}`, `deu ${nome}`, `${nome} normal`, `${nome} de mão`, `${casa} de mão`, `marca ${nome} de mão`] : [])];
   });
   const CONVERSA = `agora vez sua seu minha meu jogar joga jogo jogou jogada vai vamos vou não sim é foi era está tá eu você ele ela a gente quem quando

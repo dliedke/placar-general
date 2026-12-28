@@ -21,7 +21,7 @@ Feito para o celular, direto no navegador. Para usar como app, toque em **Adicio
 - **Marcar em voz alta**: ligue o microfone no topo da cartela e diga "16 no 4" ou "fula de mão". Veja [como marcar falando](#como-marcar-falando).
 - **Perguntar em voz alta**: com o microfone ligado, pergunte e o placar responde, sem ninguém tocar no celular. Veja [o que dá para perguntar](#o-que-dá-para-perguntar).
 - **Fim do jogo**: a voz diz quem ganhou, por quantos pontos e o total de cada um. Fora isso, ela só fala quando você pede ou quando marca por voz.
-- **Trocar a vez**: toque em **Vez de**, no rodapé, e escolha quem joga agora. Se for no começo da rodada, a ordem da mesa segue a partir dessa pessoa. No meio, ela passa na frente, e quem ficou para trás joga em seguida.
+- **Trocar a vez**: toque em **Vez de**, no rodapé, e escolha quem joga agora. Também dá para tocar no nome da pessoa, no topo, e em **Passar a vez**. Se for no começo da rodada, a ordem da mesa segue a partir dessa pessoa. No meio, ela passa na frente, e quem ficou para trás joga em seguida.
 - **Mudar um nome**: toque no nome, no topo da cartela. Os pontos e as vitórias continuam com a pessoa.
 - **A voz fala um nome errado?** Na mesma janela do nome, ouça e escreva do jeito que soa. Isso não muda o nome na tela.
 - **Calar a voz**: toque em qualquer lugar da tela.
@@ -43,13 +43,16 @@ A partida fica guardada só no aparelho. Quando sai versão nova, o app se atual
 | marca a fula, deu fula, 20 na fula | a jogada normal |
 | 22 na trinca | a soma dos dados, na cartela Completa |
 | risca o general, pau no três, zero no um | a casa riscada |
+| apaga o 4, apaga a fula | limpa a casa |
 | 16 no 4 pro Beto | para o Beto, mesmo fora da vez dele |
 
-Sem dizer o nome de alguém, a marca vai para quem está na vez. A voz confirma o que marcou, como em "Ana, no quatro, 16 pontos", e o mesmo aparece escrito no topo por uns segundos. Se não der para marcar, ela também diz: "Ana, não posso marcar 8 no três". Entendeu errado? Use **Desfazer**, ou diga logo os pontos certos da mesma casa: "não, 12 no 4".
+Sem dizer o nome de alguém, a marca vai para quem está na vez. A voz confirma o que marcou, como em "Ana, no quatro, 16 pontos", e o mesmo aparece escrito no topo por uns segundos. Se não der para marcar, ela também diz: "Ana, não posso marcar 8 no três". Entendeu errado? Use **Desfazer**, diga logo os pontos certos da mesma casa ("não, 12 no 4") ou diga "apaga o 4".
+
+"Apaga o 4" vale para quem acabou de marcar o quatro. Se a última marca foi em outra casa, vale para quem está na vez. Para apagar de outra pessoa, diga o nome: "apaga o 4 do Beto".
 
 Não precisa decorar a frase, e conversa em volta não atrapalha: "vai lá, 16 no 4, agora é você" também marca. Mas "quase general de mão", "queria 16 no 4" e "não marca a fula" não marcam.
 
-O nome da jogada sozinho, como "general!", não marca, porque a mesa fala isso o tempo todo. O app mostra na tela que ouviu só o nome. Casa já preenchida também não muda por voz: para trocar, toque nela.
+O nome da jogada sozinho, como "general!", não marca, porque a mesa fala isso o tempo todo. O app mostra na tela que ouviu só o nome. Casa já preenchida também não muda por voz: para trocar, toque nela ou apague antes.
 
 Marcar por voz vem ligado. Para desligar, toque no microfone e use a chave **Marcar por voz**. O microfone continua respondendo às perguntas, e o app lembra a escolha.
 

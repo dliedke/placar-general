@@ -118,6 +118,7 @@
   // Para descobrir por que um celular não entende: abrindo o app com ?ouvi, o pé da tela mostra o que o microfone escuta.
   if (new URLSearchParams(location.search).has('ouvi')) {
     const painel = document.body.appendChild(el('pre', { class: 'espia' }, 'Ligue o microfone'));
+    new ResizeObserver(() => document.documentElement.style.setProperty('--espia', `${painel.offsetHeight}px`)).observe(painel); // para não tapar o rodapé
     const frases = [];
     let pico = 0;
     let atraso = 0;
@@ -421,10 +422,10 @@
   };
 
   let ultimaFalada = null;
-  const marcarFalado = ({ j, marca }) => {
+  const marcarFalado = ({ j, marca, comNome }) => {
     if (escrevendo) return;
     const agora = Date.now();
-    const repetida = P.ehRepeticao(marca, ultimaFalada, agora);
+    const repetida = !comNome && marca.pontos !== null && P.ehRepeticao(marca, ultimaFalada, agora);
     if (marca.erro && !repetida) {
       avisar(P.dizerMarca(partida, j, marca));
       P.falar(P.dizerMarca(partida, j, marca, true), 1, ajustarOuvido);
@@ -494,7 +495,9 @@
     const dicas = sugestao && el('div', { class: 'linha-fala' }, 'Tente:', tentar(sugestao), tentar(antes));
     escrevendo = true;
     sairDaTelaCheia();
-    abrirFolha(antes, null,
+    const naVez = P.vez(partida) === j;
+    abrirFolha(antes, naVez && 'Está na vez.',
+      !naVez && P.abertas(partida, j).length > 0 && el('button', { type: 'button', class: 'tentar passar', onclick: () => passarVez(j) }, `Passar a vez para ${antes}`),
       el('form', { class: 'fala', onsubmit: (e) => {
         e.preventDefault();
         P.renomear(partida, j, nome.value);
@@ -510,10 +513,18 @@
       el('button', { type: 'submit', class: 'principal' }, 'Guardar')));
   };
 
+  const passarVez = (j) => {
+    P.passarVez(partida, j);
+    P.salvar(partida);
+    folha.close();
+    atualizar();
+    avisar(`Vez de ${partida.jogadores[j].nome}`);
+  };
+
   const folhaVez = () => abrirFolha('De quem é a vez?', 'Depois segue a ordem da mesa.',
     el('div', { class: 'vezes' }, partida.jogadores.map((x, j) => el('button', {
       type: 'button', class: 'tentar', 'aria-pressed': String(j === P.vez(partida)), disabled: !P.abertas(partida, j).length,
-      onclick: () => { P.passarVez(partida, j); P.salvar(partida); folha.close(); atualizar(); },
+      onclick: () => passarVez(j),
     }, x.nome))));
 
   const folhaResultado = () => {

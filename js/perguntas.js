@@ -103,7 +103,7 @@
   const TROCAS = [
     ['pula|fura|bula|mula|fulo|fulano|fuga|gula', 'fula'], ['quadros?|quadrado', 'quadra'], ['geral|gerais', 'general'], ['(?:con)?frequencia|consequencia', 'sequencia'],
     ['brinca|tranca', 'trinca'], ['livro', 'livre'], ['hum|uno', 'um'], ['quartos?', 'quatro'], ['num$', 'no um'], ['nu', 'no'], [`(?:nao (?:deu|fiz|fez|saiu|tirei|veio) )?nada(?= n[oa] )`, 'zero'], ['da(?= (?:um )?(?:pau|zero|0) )', 'bota'], ['quatro(?= d?[ean] ?(?:mao|boca)\\b)', 'quadra'],
-    [`(?:${COMO_PAU})${SO_A_CASA('n[oa]|[oa]')}`, 'pau'], [`(?<!\\b(?:o|um|que) )(?:${COMO_RISCA})${SO_A_CASA('[oa]')}`, 'risca'],
+    [`(?:a )?pagar?${SO_A_CASA('[oa]')}`, 'apaga'], [`(?:${COMO_PAU})${SO_A_CASA('n[oa]|[oa]')}`, 'pau'], [`(?<!\\b(?:o|um|que) )(?:${COMO_RISCA})${SO_A_CASA('[oa]')}`, 'risca'],
   ].map(([r, certo]) => [new RegExp(`\\b(?:${r})(?![a-z])`, 'g'), certo]);
 
   // As peças de uma ordem. O que não está aqui é conversa em volta dela.
@@ -112,6 +112,7 @@
     ['mao', '(?:de|da|na|di) ?(?!normal)(?:[a-z]{0,3}m(?:aos?|au|al|ae|aio)|boca|primeira)'], // "de irmão", "de mau"
     ['normal', 'normal|simples|comum|sem ser (?:de|da) mao'],
     ['risca', '(?!arrisc(?:ar|o|ou|ando|ado)\\b|arrisquei|disc|visc|bisco|fisc)[a-z]{0,6}[iy][sx](?:c|k|qu)[a-z]{0,3}|cort(?:a|ar|e|ei)|zer(?:a|ar|e|ei|ou|ado|ada)|paus?|pal|pao|xis|x'], // "pau no três"
+    ['apaga', 'apag(?:a|ar|ue|uei|o|ou|ada|ado)|limp(?:a|ar|e|ei)|desmarc(?:a|ar|ou|ado)|cancel(?:a|ar|e)|delet(?:a|ar|e)|remov(?:e|er|a)|desfaz|desfazer|exclui|excluir'],
     ['jogada', JOGADA],
     ['plural', 'uns|quatros|cincos'],
     ['numero', `\\d{1,3}|${[...PONTOS_FALADOS.keys()].sort((a, b) => b.length - a.length).join('|')}`],
@@ -162,6 +163,12 @@
     if (jogadas.length > 1 || plurais.length > 1 || (jogadas.length && plurais.length) || (tem('quer') && !tem('manda') && !tem('risca'))) return null;
     const numero = (n) => (n >= 1 && n <= 6 ? [`n${n}`] : null);
 
+    if (tem('apaga')) { // "apaga o quatro", "apaga o dezesseis do quatro"
+      const numeros = [...contas, ...plurais];
+      const lugares = numeros.some((c) => c.em) ? numeros.filter((c) => c.em) : numeros;
+      const ids = jogadas.length ? idsDe(jogadas[0].texto) : lugares.length === 1 ? numero(lugares[0].n) : null;
+      return ids && { ids, apaga: true, clara: true };
+    }
     if (tem('risca')) {
       const casas = [...contas.filter((c) => c.n), ...plurais];
       const ids = jogadas.length ? (casas.length ? null : idsDe(jogadas[0].texto)) : casas.length === 1 ? numero(casas[0].n) : null;
@@ -197,7 +204,9 @@
   const ANTES_DO_UM = '^(?:(?:e|ai|ok|entao|placar|olha|vou|pode|marca|bota|mete|poe|coloca) )*';
   const RISCA_O = new RegExp(`${ANTES_DO_UM}(?:(?:risc(?:a|o|ou|ao|am|aum|aom|om|on|un)|isca)(?: (?:o|ou|on|ao))?|(?:arrisca|pisca|frisca) (?:o|ou|ao))$`);
   const PONTOS_NO = new RegExp(`${ANTES_DO_UM}(?:(?:o |um )?(?:pau|pal|pao|zero|0)|(um|dois|tres|quatro|cinco)(?: pontos?)?) no$`);
+  const APAGA_O = new RegExp(`${ANTES_DO_UM}(?:apago|apagum|apaga (?:o|ou|on|ao))$`);
   const ordemNoUm = (texto) => {
+    if (APAGA_O.test(texto)) return { ids: ['n1'], apaga: true, duvida: true };
     const [, pontos] = texto.match(PONTOS_NO) ?? [];
     return pontos || PONTOS_NO.test(texto) || RISCA_O.test(texto) ? { ids: ['n1'], pontos: PONTOS_FALADOS.get(pontos) ?? 0, duvida: true } : null;
   };
@@ -218,7 +227,7 @@
       else grupos.at(-1).push(p);
     }
     for (const grupo of grupos.reverse()) {
-      if (!grupo.length || (grupo.negado && /manda|fez|risca/.test(grupo[0].tipo))) continue; // "não marca a fula" é o contrário
+      if (!grupo.length || (grupo.negado && /manda|fez|risca|apaga/.test(grupo[0].tipo))) continue; // "não marca a fula" é o contrário
       const ordem = lerOrdem(grupo);
       if (ordem && (!conversa.length || ordem.clara)) return { ...ordem, inteira: !conversa.length };
     }
@@ -252,16 +261,34 @@
     return { id: c.id, pontos: valor(c), ...(livres.length ? {} : { erro: 'cheia' }) };
   };
 
-  // O que o placar marcou, ou por que não marcou. Falada, a casa vem antes dos pontos.
+  // De quem é a marca que mandaram apagar: de quem disserem o nome, de quem acabou de marcar essa casa, de quem está na vez ou,
+  // por fim, do último que marcou nela.
+  const lerApaga = (partida, j, { ids }, citado) => {
+    const casas = ids.map((id) => P.casa(partida, id)).filter(Boolean);
+    if (!casas.length) return { j, marca: { id: ids[0], pontos: null, erro: 'inexistente' } };
+    const lances = partida.historico.filter((l) => ids.includes(l.id)).reverse();
+    const agora = partida.historico.at(-1);
+    const donos = citado ? [j] : [...(lances[0] && lances[0] === agora ? [agora.j] : []), j, ...lances.map((l) => l.j)];
+    for (const dono of donos) {
+      const cheias = casas.filter((c) => partida.jogadores[dono].marcas[c.id] !== undefined);
+      const certa = cheias.length > 1 ? cheias.find((c) => agora?.j === dono && agora.id === c.id) : cheias[0];
+      if (cheias.length) return { j: dono, marca: { id: (certa ?? cheias[0]).id, pontos: null, ...(!certa && { erro: 'qual' }) } };
+    }
+    return { j, marca: { id: casas[0].id, pontos: null, erro: 'vazia' } };
+  };
+
+  // O que o placar marcou ou apagou (`pontos` null), ou por que não. Falada, a casa vem antes dos pontos.
   P.dizerMarca = (partida, j, { id, pontos, erro }, falada = false) => {
     if (erro === 'inexistente') return `${P.CARTELAS.completa.casas.find((c) => c.id === id).nome} não existe nesta cartela.`;
     const nome = falada ? P.falado(partida, partida.jogadores[j].nome) : partida.jogadores[j].nome;
     const casa = P.comArtigo(P.casa(partida, id));
     const ordem = pontos ? `marcar ${pontos} n${casa}` : `riscar ${casa}`;
+    if (erro === 'vazia') return `${nome}, ${casa} já está vazi${P.feminina(P.casa(partida, id)) ? 'a' : 'o'}.`;
     if (erro === 'pontos') return `${nome}, n${casa} diga também os pontos.`;
     if (erro === 'qual') return `${nome}, diga qual: a sequência menor ou a sequência maior.`;
     if (erro === 'impossivel') return `${nome}, não posso ${ordem}.`;
     if (erro === 'cheia') return `${nome}, não posso ${ordem}. Essa já foi.`;
+    if (pontos === null) return falada ? `${nome}, apaguei ${casa}.` : `${nome}: apagou ${casa}`;
     if (!pontos) return falada ? `${nome}, risquei ${casa}.` : `${nome}: riscou ${casa}`;
     return falada ? `${nome}, n${casa}, ${pontos} ${pontos === 1 ? 'ponto' : 'pontos'}.` : `${nome}: ${pontos} n${casa}`;
   };
@@ -272,6 +299,7 @@
     const pecas = separar(TROCAS.reduce((t, [r, certo]) => t.replace(r, certo), limpar(fala ?? '')));
     if (pecas.length !== 1) return null;
     const [{ tipo, texto }] = pecas;
+    if (tipo === 'apaga') return `Ouvi só "${texto}". Diga também a casa, como "apaga o quatro".`;
     if (tipo === 'risca' && texto.startsWith('risc')) return `Ouvi só "${texto}". Diga também a casa, como "zero no um".`;
     const casa = tipo === 'jogada' && idsDe(texto).map((id) => P.casa(partida, id)).find(Boolean);
     return casa ? `Ouvi só "${casa.nome}". Diga "marca" ou "risca" antes.` : null;
@@ -288,25 +316,25 @@
     const nomes = partida.jogadores.map((x, j) => ({ j, nome: limpar(x.nome) })).filter((x) => x.nome && !SO_CASA.test(x.nome));
     for (const { j, nome } of nomes.sort((a, b) => b.nome.length - a.nome.length)) {
       const citado = new RegExp(`\\b(?:(?:para|pra|pro|do|da|de|o|a) )+${nome}\\b`);
-      if (citado.test(fala)) return { j, resto: fala.replace(citado, ' ').replace(/ +/g, ' ').trim() };
+      if (citado.test(fala)) return { j, citado: true, resto: fala.replace(citado, ' ').replace(/ +/g, ' ').trim() };
     }
     return { j: P.vez(partida), resto: fala };
   };
 
   // Entende uma frase. Devolve de quem se pergunta (`j`) e as casas, ou `casas` null quando é a lista toda. Quem está ganhando
-  // vem com `lider`, e a ordem de marcar, com `marca`. Pergunta de
+  // vem com `lider`, e a ordem de marcar, com `marca`, e com `comNome` se disseram de quem é. Pergunta de
   // brincadeira vem com o tema em `graca`, e `comGracas` false deixa todas passarem. `comMarcas` false
   // faz o mesmo com as ordens. Sem pergunta, null.
   P.entender = (partida, texto, comGracas = true, comMarcas = true) => {
-    const { j, resto } = acharPessoa(partida, limpar(texto).slice(-200));
+    const { j, resto, citado } = acharPessoa(partida, limpar(texto).slice(-200));
     if (j < 0) return null;
     const solto = comMarcas ? nomeSolto(partida, resto) : null;
     const ordem = comMarcas ? acharOrdem(solto?.resto ?? resto) : null;
     if (ordem) {
-      const quem = solto?.j ?? j;
-      const marca = lerMarca(partida, quem, ordem);
+      const comNome = Boolean(solto ?? citado);
+      const { j: quem, marca } = ordem.apaga ? lerApaga(partida, solto?.j ?? j, ordem, comNome) : { j: solto?.j ?? j, marca: lerMarca(partida, solto?.j ?? j, ordem) };
       if (ordem.duvida) marca.duvida = true;
-      if (ordem.inteira || !marca.erro) return { j: quem, casas: null, marca };
+      if (ordem.inteira || !marca.erro) return { j: quem, casas: null, marca, ...(comNome && { comNome }) };
     }
     if (LISTA.some((r) => r.test(resto))) return { j, casas: null };
     if (LIDER.some((r) => r.test(resto))) return { j, casas: null, lider: true };
@@ -345,7 +373,7 @@
   // Para a página de frases. Só com palavras que o microfone sem apito também espera ouvir: os testes conferem.
   P.EXEMPLOS = [
     { titulo: 'Marcar os pontos', ajuda: 'Diga os pontos e a casa. Vai para quem está na vez, ou para quem você disser. De mão é a jogada pronta no primeiro lance.', ordem: true,
-      frases: ['dezesseis no quatro', 'quatro no um', 'no quatro deu dezesseis', 'fula de mão', 'general de mão', 'marca a fula', 'deu fula', 'vinte na fula', 'risca o general', 'pode riscar o três', 'pau no três', 'zero no três', 'doze no três pro Beto'] },
+      frases: ['dezesseis no quatro', 'quatro no um', 'no quatro deu dezesseis', 'fula de mão', 'general de mão', 'marca a fula', 'deu fula', 'vinte na fula', 'risca o general', 'pode riscar o três', 'pau no três', 'zero no três', 'doze no três pro Beto', 'apaga o quatro', 'apaga a fula'] },
     { titulo: 'O que ainda é bom', ajuda: 'Responde tudo o que está em aberto para quem está na vez.',
       frases: ['o que é bom', 'o que ainda é bom', 'o que falta', 'o que ainda falta', 'falta o que', 'o que sobrou', 'quais são bons', 'quais faltam', 'quais são as opções',
         'o que eu posso fazer', 'o que eu posso marcar', 'o que dá para fazer', 'o que ainda vale'] },

@@ -403,7 +403,7 @@ test('o ouvido usa o trecho mais novo, as outras alternativas e a pergunta parti
 });
 
 // ---------- Marcar em voz alta ----------
-const marcou = (p, frases, j, id, pontos) => { for (const t of frases) assert.deepEqual(P.entender(p, t), { j, casas: null, marca: { id, pontos } }, t); };
+const marcou = (p, frases, j, id, pontos) => { for (const t of frases) { const { comNome, ...r } = P.entender(p, t) ?? {}; assert.deepEqual(r, { j, casas: null, marca: { id, pontos } }, t); } };
 const recusou = (p, t, falada) => { const r = P.entender(p, t); return r?.marca?.erro && P.dizerMarca(p, r.j, r.marca, falada); };
 
 test('marca pelos pontos e pela casa', () => {
@@ -502,6 +502,37 @@ test('"pau no três" risca, em qualquer casa', () => {
   for (const x of ['pau', 'que pau', 'pau no gato', 'pão com queijo', 'quem deu pau no três', 'quase deu pau no três', 'não tem nada no três', 'mete aí']) assert.ok(!P.entender(p, x)?.marca, x);
 });
 
+test('apaga a marca de quem disserem, de quem acabou de marcar ou de quem está na vez', () => {
+  const p = nova(['Magda', 'Dani', 'Edelmar']);
+  for (const [j, id, n] of [[0, 'n1', 1], [1, 'fula', 20], [2, 'general', 0], [0, 'fula', 25], [1, 'n4', 16]]) P.marcar(p, j, id, n);
+  const apaga = (lista, j, id) => marcou(p, lista.split('|'), j, id, null);
+  apaga('apaga o 4|apaga 4|apagar o quatro|apague o quatro|limpa o 4|desmarca o 4|cancela o 4|desfaz o 4|a paga o 4|paga o quatro|pode apagar o 4|apaga aí o 4|apaga o 16 do 4|errei, apaga o 4|Dani, apaga o 4|apaga o 4 da Dani', 1, 'n4');
+  apaga('apaga full|apaga a fula|apaga fula|apaga a pula|apaga a fula da Magda', 0, 'fula'); // a última fula foi dela
+  apaga('apaga a fula da Dani|Dani, apaga full', 1, 'fula');
+  apaga('apaga o general|apaga o risco do general', 2, 'general'); // é quem está na vez
+  apaga('apaga o um|apaga 1', 0, 'n1');
+  assert.deepEqual(P.entender(p, 'apaga o').marca, { id: 'n1', pontos: null, duvida: true });
+  assert.equal(recusou(p, 'apaga o 3'), 'Edelmar, o três já está vazio.');
+  assert.equal(recusou(p, 'apaga a quadra da Dani'), 'Dani, a quadra já está vazia.');
+  assert.equal(P.dizerMarca(p, 1, { id: 'n4', pontos: null }), 'Dani: apagou o quatro');
+  assert.equal(P.dizerMarca(p, 1, { id: 'n4', pontos: null }, true), 'Dani, apaguei o quatro.');
+  for (const x of ['apaga', 'apaga a luz', 'apaga isso', 'apagou', 'apaga tudo', 'não apaga o 4', 'já apagou o 4', 'quem apagou o 4', 'posso apagar o 4', 'limpa a mesa', 'quem paga a pizza', 'cancela']) assert.ok(!P.entender(p, x)?.marca, x);
+  assert.match(P.faltouDizer(p, 'apaga'), /Diga também a casa/);
+  // Apagou: a vez volta para a pessoa, e Desfazer traz a marca de volta.
+  P.marcar(p, 1, 'n4', null);
+  assert.equal(P.vez(p), 1);
+  P.desfazer(p);
+  assert.equal(p.jogadores[1].marcas.n4, 16);
+  // Com as duas sequências cheias, vale a que acabou de entrar.
+  const c = nova(['Ana', 'Beto'], { cartela: 'completa' });
+  P.marcar(c, 0, 'menor', 30);
+  assert.equal(P.entender(c, 'apaga a sequência').marca.id, 'menor');
+  P.marcar(c, 0, 'maior', 40);
+  assert.equal(P.entender(c, 'apaga a sequência').marca.id, 'maior');
+  P.marcar(c, 0, 'n1', 1);
+  assert.equal(P.entender(c, 'apaga a sequência da Ana').marca.erro, 'qual');
+});
+
 test('antes só da casa, palavra que soa como "pau no" ou "risca" vale como ela', () => {
   const p = nova();
   const risca = (lista, id) => marcou(p, lista.split('|'), 0, id, 0);
@@ -595,7 +626,7 @@ test('a voz confirma ou recusa com o nome falado, e o que ela diz não vira outr
     for (const casa of P.casas(c)) {
       const { id } = casa;
       const validos = [0, ...P.opcoes(c, casa).map((o) => o.pontos)];
-      const falas = [{ id, erro: 'pontos' }, { id, erro: 'qual' }, { id, erro: 'inexistente' }];
+      const falas = [{ id, pontos: null }, { id, pontos: null, erro: 'vazia' }, { id, erro: 'pontos' }, { id, erro: 'qual' }, { id, erro: 'inexistente' }];
       for (let pontos = 0; pontos <= 60; pontos++) falas.push(...(validos.includes(pontos) ? [{ id, pontos }, { id, pontos, erro: 'cheia' }] : [{ id, pontos, erro: 'impossivel' }]));
       for (const marca of falas) {
         if (marca.erro === 'inexistente' && !P.CARTELAS.completa.casas.some((x) => x.id === id)) continue;
@@ -618,7 +649,7 @@ test('com o marcar por voz desligado, nada marca e as perguntas continuam', () =
   for (const t of ['16 no 4', 'fula de mão', 'marca a fula', 'risca o general', 'Beto, 16 no 4']) assert.equal(P.escutar(p, [[t]], true, false), null, t);
   assert.deepEqual(P.escutar(p, [['o três é bom']], true, false), { j: 0, casas: ['n3'] });
   assert.equal(P.escutar(p, [['por que eu sou tão ruim']], true, false).graca, 'ruim');
-  for (const t of ['dezesseis no quatro', 'risca o três', 'pau no um', 'pau na fula', 'pode riscar o general', 'deu fula']) assert.ok(P.vocabulario(p, null).frases.includes(t), t);
+  for (const t of ['dezesseis no quatro', 'risca o três', 'pau no um', 'pau na fula', 'apaga o quatro', 'apaga a fula', 'pode riscar o general', 'deu fula']) assert.ok(P.vocabulario(p, null).frases.includes(t), t);
   assert.ok(!P.vocabulario(p, null, true, false).frases.some((f) => P.entender(p, f)?.marca));
 });
 
