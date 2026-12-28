@@ -150,6 +150,14 @@
     return `${partida.jogadores[j].nome}: ${pontos ? `${pontos} n${casa}` : `riscou ${casa}`}`;
   };
 
+  // A confirmação em voz alta. A casa vem antes dos pontos porque "dezesseis no quatro" é uma ordem, e o microfone pode pegar a
+  // própria voz.
+  P.falarMarca = (partida, j, { id, pontos }) => {
+    const nome = P.falado(partida, partida.jogadores[j].nome);
+    const casa = P.comArtigo(P.casa(partida, id));
+    return pontos ? `${nome}, n${casa}, ${pontos} ${pontos === 1 ? 'ponto' : 'pontos'}.` : `${nome}, risquei ${casa}.`;
+  };
+
   // Quem não sabe se foi ouvido repete, e quem foi mal ouvido corrige. Só que a vez já é do próximo. Por isso, a mesma casa
   // logo em seguida ainda é da mesma pessoa.
   const REPETIDA = 8000;

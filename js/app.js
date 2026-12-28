@@ -399,7 +399,7 @@
     P.falar(P.falaFinal(partida));
   };
 
-  // A voz não fala ao marcar: o que o placar entendeu aparece escrito por um instante.
+  // O que o placar entendeu, ou por que não marcou, aparece escrito por um instante.
   let apagar = 0;
   const avisar = (texto) => {
     aviso.textContent = texto;
@@ -418,6 +418,11 @@
     ultimaFalada = { j: dono, id: marca.id, quando: agora };
     marcar(dono, P.casa(partida, marca.id), marca.pontos);
     avisar(P.dizerMarca(partida, dono, marca));
+    if (P.acabou(partida)) return; // a voz já está dizendo quem ganhou
+    // Quem ouve um erro corrige em seguida: o tempo para isso conta a partir do fim da fala.
+    const falada = ultimaFalada;
+    P.falar(P.falarMarca(partida, dono, marca), 1, () => { falada.quando = Date.now(); ajustarOuvido(); });
+    ajustarOuvido();
   };
 
   // A lista sai devagar, para dar tempo de acompanhar na cartela. Se uma casa é boa ou não sai no ritmo normal, que é curto, e também a brincadeira e quem está ganhando.

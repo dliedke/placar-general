@@ -437,6 +437,25 @@ test('conversa sobre os pontos não marca nada', () => {
   }
 });
 
+test('a voz confirma o que marcou, com o nome falado, e a confirmação não vira outra marca', () => {
+  const p = nova();
+  P.ensinarFala(p, 'Beto', 'Bêto');
+  assert.equal(P.falarMarca(p, 0, { id: 'n4', pontos: 16 }), 'Ana, no quatro, 16 pontos.');
+  assert.equal(P.falarMarca(p, 0, { id: 'n1', pontos: 1 }), 'Ana, no um, 1 ponto.');
+  assert.equal(P.falarMarca(p, 1, { id: 'fula', pontos: 25 }), 'Bêto, na fula, 25 pontos.');
+  assert.equal(P.falarMarca(p, 1, { id: 'general', pontos: 0 }), 'Bêto, risquei o general.');
+  // O microfone pode pegar só o fim dela.
+  for (const cartela of ['classica', 'completa']) {
+    const c = nova(['Ana', 'Beto'], { cartela });
+    for (const casa of P.casas(c)) {
+      for (const pontos of [0, ...P.opcoes(c, casa).map((o) => o.pontos)]) {
+        const palavras = P.falarMarca(c, 0, { id: casa.id, pontos }).split(' ');
+        palavras.forEach((_, i) => { const fim = palavras.slice(i).join(' '); assert.equal(P.entender(c, fim), null, fim); });
+      }
+    }
+  }
+});
+
 test('com o marcar por voz desligado, nada marca e as perguntas continuam', () => {
   const p = nova();
   for (const t of ['16 no 4', 'fula de mão', 'marca a fula', 'risca o general', 'Beto, 16 no 4']) assert.equal(P.escutar(p, [[t]], true, false), null, t);

@@ -20,7 +20,7 @@ Feito para o celular, direto no navegador. Para usar como app, toque em **Adicio
 - **O que é bom?** O botão chama pelo nome quem está na vez e fala devagar o que ainda está em aberto. Sem nada preenchido, diz "faltam todos". Com até três casas preenchidas, diz "tudo menos o dois". Depois disso, fala a lista, do um ao seis e depois as jogadas.
 - **Marcar em voz alta**: ligue o microfone no topo da cartela e diga "16 no 4" ou "fula de mão". Veja [como marcar falando](#como-marcar-falando).
 - **Perguntar em voz alta**: com o microfone ligado, pergunte e o placar responde, sem ninguém tocar no celular. Veja [o que dá para perguntar](#o-que-dá-para-perguntar).
-- **Fim do jogo**: a voz diz quem ganhou, por quantos pontos e o total de cada um. Fora isso, ela só fala quando você pede.
+- **Fim do jogo**: a voz diz quem ganhou, por quantos pontos e o total de cada um. Fora isso, ela só fala quando você pede ou quando marca por voz.
 - **A voz fala um nome errado?** Toque no nome, no topo da cartela, ouça e escreva do jeito que soa. Na tela, o nome não muda.
 - **Calar a voz**: toque em qualquer lugar da tela.
 - **Tela cheia**: no Android, entra sozinha quando você toca em **Começar** ou na cartela. Para sair, use o voltar do celular; ela volta na próxima partida. Onde tem nome para escrever, o app sai dela sozinho, para o teclado não cobrir o campo, e volta depois. No iPhone, use pela tela inicial.
@@ -43,7 +43,7 @@ A partida fica guardada só no aparelho. Quando sai versão nova, o app se atual
 | risca o general, zero no general | a casa riscada |
 | 16 no 4 pro Beto | para o Beto, mesmo fora da vez dele |
 
-Sem dizer o nome de alguém, a marca vai para quem está na vez. A voz não fala nada: o que o placar entendeu aparece escrito no topo por uns segundos. Entendeu errado? Use **Desfazer**, ou diga logo os pontos certos da mesma casa: "não, 12 no 4".
+Sem dizer o nome de alguém, a marca vai para quem está na vez. A voz confirma o que marcou, como em "Ana, no quatro, 16 pontos", e o mesmo aparece escrito no topo por uns segundos. Se não der para marcar, o motivo aparece só na tela. Entendeu errado? Use **Desfazer**, ou diga logo os pontos certos da mesma casa: "não, 12 no 4".
 
 O nome da jogada sozinho, como "general!", não marca, porque a mesa fala isso o tempo todo. Casa já preenchida também não muda por voz: para trocar, toque nela.
 
