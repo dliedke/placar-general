@@ -93,10 +93,17 @@
   P.porExtenso = (n) => ATE_DEZENOVE[n] ?? `${DEZENAS[Math.floor(n / 10)]}${n % 10 ? ` e ${ATE_DEZENOVE[n % 10]}` : ''}`;
   const PONTOS_FALADOS = new Map([...Array.from({ length: 60 }, (_, n) => [limpar(P.porExtenso(n)), n]), ['catorze', 14]]);
 
+  // Antes só da casa, no fim da frase, estas palavras são "pau no" e "risca" mal ouvidos: "Paulo um", "palmo 1", "Paula fula",
+  // "rica três". Em qualquer outro lugar são conversa.
+  const SO_A_CASA = (antes) => `(?= (?:(?:${antes}) )?(?:${JOGADA}|${NUMERO})(?: (?:ai|agora|entao))?$)`;
+  const COMO_PAU = 'paul|(?:paul|palm|pal|palc|pan|paun|paln|plan|pian|paulin|pauzinh)[oa]s?|pablo';
+  const COMO_RISCA = '(?:r|d|c|f|b|l|v|t|fr|ar|p)isc[oa]s?|r[aeou]sc[oa]s?|ri[csxz][oa]s?|risk|francisco';
+
   // O celular troca palavras por outras parecidas. Como aqui a frase inteira tem que ser uma ordem, dá para destrocar.
   const TROCAS = [
     ['pula|fura|bula|mula|fulo|fulano|fuga|gula', 'fula'], ['quadros?|quadrado', 'quadra'], ['geral|gerais', 'general'], ['(?:con)?frequencia|consequencia', 'sequencia'],
     ['brinca|tranca', 'trinca'], ['livro', 'livre'], ['hum|uno', 'um'], ['quartos?', 'quatro'], ['num$', 'no um'], ['nu', 'no'], [`(?:nao (?:deu|fiz|fez|saiu|tirei|veio) )?nada(?= n[oa] )`, 'zero'], ['da(?= (?:um )?(?:pau|zero|0) )', 'bota'], ['quatro(?= d?[ean] ?(?:mao|boca)\\b)', 'quadra'],
+    [`(?:${COMO_PAU})${SO_A_CASA('n[oa]|[oa]')}`, 'pau'], [`(?<!\\b(?:o|um|que) )(?:${COMO_RISCA})${SO_A_CASA('[oa]')}`, 'risca'],
   ].map(([r, certo]) => [new RegExp(`\\b(?:${r})(?![a-z])`, 'g'), certo]);
 
   // As peças de uma ordem. O que não está aqui é conversa em volta dela.

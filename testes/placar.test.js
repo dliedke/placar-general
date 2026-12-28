@@ -445,6 +445,21 @@ test('"pau no três" risca, em qualquer casa', () => {
   for (const x of ['pau', 'que pau', 'pau no gato', 'pão com queijo', 'quem deu pau no três', 'quase deu pau no três', 'não tem nada no três', 'mete aí']) assert.ok(!P.entender(p, x)?.marca, x);
 });
 
+test('antes só da casa, palavra que soa como "pau no" ou "risca" vale como ela', () => {
+  const p = nova();
+  const risca = (lista, id) => marcou(p, lista.split('|'), 0, id, 0);
+  risca('Paulo um|palmo 1|Paulo 1|Paulo no um|Paul um|plano um|bota Paulo um|palno 1|rica um|disco um|rosca o um|riso um|Francisco 1', 'n1');
+  risca('Paulo três|palmo 3|Paulo três aí|rica o três', 'n3');
+  risca('Paula fula|palma fula|Paula pula', 'fula');
+  risca('Paulo general|palmo geral', 'general');
+  assert.deepEqual(P.escutar(p, [[' Paulo um'], [' palmo 1']])?.marca, { id: 'n1', pontos: 0 });
+  for (const x of ['Paulo', 'o Paulo', 'chama o Paulo', 'é a vez do Paulo', 'o Paulo fez três', 'Paulo três quatro cinco', 'esse é o plano', 'bate palma', 'o disco três', 'que rico', 'mais um', 'só um', 'busca um', 'para um', 'esse dois']) assert.ok(!P.entender(p, x)?.marca, x);
+  // Com um Paulo na mesa, o nome é dele.
+  const comPaulo = nova(['Ana', 'Paulo']);
+  assert.ok(!P.entender(comPaulo, 'Paulo três')?.marca);
+  marcou(comPaulo, ['Paulo, 16 no 4'], 1, 'n4', 16);
+});
+
 test('o "um" que o celular engole: vale a ordem cortada, se nada mais completo apareceu', () => {
   const p = nova();
   const marca = (...trechos) => P.escutar(p, trechos)?.marca;
