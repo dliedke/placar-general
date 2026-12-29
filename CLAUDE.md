@@ -22,6 +22,7 @@ Scripts clássicos, não módulos. Cada arquivo é uma função imediata que pen
 
 - `regras.js`, `gracas.js`, `perguntas.js`, `estado.js` e `vocabulario.js` não tocam no DOM, porque os testes os carregam no Node. Mantenha assim.
 - `frases.html` é a página com todas as frases, ligada na tela inicial e na folha do microfone. Abre em outra aba, e o "Voltar" fecha essa aba, para o placar não ficar aberto em duas. O `frases.js` monta a lista a partir de `P.EXEMPLOS` (`perguntas.js`) e `P.GRACAS`: não escreva frase no HTML.
+- `dados.html` é um teste, sem link no app: lê os cinco dados com a câmera ou de uma foto. O leitor é o `dados.js` (`P.lerDados`, sem DOM e sem biblioteca) e a página é o `dados-teste.js`. Ele acha as bolinhas e encaixa nelas os desenhos das faces, em vez de juntar bolinhas próximas, para dois dados encostados não virarem um. Não mexe na partida e fica fora de `ARQUIVOS` e da versão enquanto for teste. Mudou um dos dois arquivos, aumente só o `?v=` deles no `dados.html`.
 - `app.js` monta a cartela uma vez por partida (`telaCartela`) e depois só atualiza o que mudou (`atualizar`).
 
 ## Decisões do dono
