@@ -1,6 +1,6 @@
-// A melhor opção para quem jogou: a que deixa a maior soma esperada até o fim da partida. São os pontos de agora mais o que as casas que
-// sobram ainda rendem, em média, para quem joga bem os três lances. Por isso às vezes ela manda riscar o um em vez de gastar o seis com
-// um dado só. Não olha o placar dos outros. Não toca no DOM, porque os testes carregam no Node.
+// As melhores opções para quem jogou. A primeira é a que deixa a maior soma esperada até o fim da partida: os pontos de agora mais o que
+// as casas que sobram ainda rendem, em média, para quem joga bem os três lances. Por isso às vezes ela manda riscar o um em vez de gastar
+// o seis com um dado só. A outra é a de mais pontos agora. Não olha o placar dos outros. Não toca no DOM, porque os testes carregam no Node.
 (() => {
   const P = (globalThis.Placar ??= {});
 
@@ -68,14 +68,20 @@
 
   P.quantoRende = (partida, casas) => { const c = contasDe(partida); return rendeAte(c, conjuntoDe(c, casas), cabe(c, casas.length)); };
 
-  // A casa para marcar, ou para riscar, com `pontos` zero. A de mão não entra na escolha, porque só a pessoa sabe se foi no primeiro lance.
-  P.melhorOpcao = (partida, casas, dados) => {
+  // As duas para a pessoa escolher, cada uma com a casa e os `pontos`, que são zero na de riscar. Primeiro a que rende mais até o fim, e
+  // depois a de mais pontos agora, com o que ela perde até o fim (`perde`, ou null quando a conta é aproximada, porque aí o número
+  // engana). Se as duas são a mesma, vem uma só. A de mão não entra, porque só a pessoa sabe se foi no primeiro lance.
+  const IGUAL = 1e-9;
+  P.melhoresOpcoes = (partida, casas, dados) => {
     const c = contasDe(partida);
     const todas = conjuntoDe(c, casas);
     const exata = cabe(c, casas.length);
-    return casas.map((casa) => {
+    const contas = casas.map((casa) => {
       const pontos = P.pontosCom(partida, casa, dados);
       return { casa, pontos, soma: pontos + rendeAte(c, todas & ~(1 << c.casas.indexOf(casa)), exata) };
-    }).reduce((a, b) => (b.soma > a.soma + 1e-9 || (Math.abs(b.soma - a.soma) <= 1e-9 && b.pontos > a.pontos) ? b : a));
+    });
+    const doFim = contas.reduce((a, b) => (b.soma > a.soma + IGUAL || (Math.abs(b.soma - a.soma) <= IGUAL && b.pontos > a.pontos) ? b : a));
+    const deAgora = contas.reduce((a, b) => (b.pontos > a.pontos || (b.pontos === a.pontos && b.soma > a.soma) ? b : a));
+    return deAgora.pontos > doFim.pontos ? [doFim, { ...deAgora, perde: exata ? doFim.soma - deAgora.soma : null }] : [doFim];
   };
 })();

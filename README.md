@@ -22,8 +22,8 @@ Ou toque na câmera, no rodapé, e deixe o celular ler os dados por você.
 - **Uma cor para cada um**: azul, vermelha, verde e roxa, pela ordem da mesa. A coluna pintada é a de quem está na vez.
 - **O que é fula mesmo?** Toque no nome da casa, à esquerda, para ver a regra, quanto vale e um exemplo com os dados.
 - **O que é bom?** O botão chama pelo nome quem está na vez e fala devagar o que ainda está em aberto. Sem nada preenchido, diz "faltam todos". Com até três casas preenchidas, diz "tudo menos o dois". Depois disso, fala a lista, do um ao seis e depois as jogadas.
-- **Ler os dados com a câmera**: toque na câmera, no rodapé, e aponte bem de cima para os dados, em uma mesa ou toalha lisa. Podem ser de cores diferentes. Ela lê sozinha e mostra o que dá para marcar para quem está na vez, com a melhor opção já em destaque. Um toque marca, e a voz confirma: "9 no três". Leu errado? Toque no dado até ficar certo, ou em **Ler de novo**. A imagem não sai do celular.
-- **Melhor opção**: é a que rende mais até o fim da partida, contando os pontos de agora e o que as outras casas ainda podem dar. Por isso às vezes é riscar o um, em vez de gastar o seis com um dado só. Ela não olha o placar dos outros, e quem escolhe é você.
+- **Ler os dados com a câmera**: toque na câmera, no rodapé, e aponte bem de cima para os dados, em uma mesa ou toalha lisa. Podem ser de cores diferentes. Ela lê sozinha e mostra o que dá para marcar para quem está na vez, com as melhores opções já em destaque. Um toque marca, e a voz confirma: "9 no três". Leu errado? Toque no dado até ficar certo, ou em **Ler de novo**. A imagem não sai do celular.
+- **Melhores opções**: a que **rende mais até o fim** conta os pontos de agora e o que as outras casas ainda podem dar. Por isso às vezes é riscar o um, em vez de gastar o seis com um dado só. Quando ela não é a de **mais pontos agora**, aparecem as duas, lado a lado, e a segunda diz quanto costuma perder até o fim. Se as duas são a mesma, aparece uma só. A conta não olha o placar dos outros, e quem escolhe é você.
 - **Marcar em voz alta**: ligue o microfone no topo da cartela e diga "16 no 4" ou "fula de mão". Veja [como marcar falando](#como-marcar-falando).
 - **Perguntar em voz alta**: com o microfone ligado, pergunte e o placar responde, sem ninguém tocar no celular. Veja [o que dá para perguntar](#o-que-dá-para-perguntar).
 - **Fim do jogo**: a voz diz quem ganhou, por quantos pontos e o total de cada um. Fora isso, ela só fala quando você pede, quando marca por voz ou depois da câmera.
@@ -136,7 +136,7 @@ A escolha fica na tela inicial, em **Quantos dados?**, e vale para a partida int
 | Livre | não tem | soma dos dez dados |
 | Prêmio de mão | 10 | não tem |
 
-Na câmera, os dados que não entram na melhor opção ficam apagados. Com dez dados o general sai na maioria das vezes, e por isso ela costuma mandar guardar a jogada e marcar um número antes.
+Na câmera, os dados que não entram nas melhores opções ficam apagados. Com dez dados e três lances, quem tenta o general consegue em 78% das vezes. Por isso, no começo da Clássica, a opção que rende mais até o fim costuma ser marcar um número e deixar a jogada para depois. A de mais pontos agora aparece ao lado.
 
 ## Para desenvolver
 

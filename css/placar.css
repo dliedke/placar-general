@@ -359,6 +359,9 @@ progress { display: block; width: 100%; height: 12px; margin-bottom: 10px; accen
 .jogadas .melhor b { font-size: 2.4rem; }
 .jogadas .melhor small { color: inherit; font-size: 1rem; }
 .jogadas .melhor small:first-child { margin: 0 0 2px; }
+/* As duas para escolher, lado a lado: nome em cima, pontos embaixo. */
+.jogadas .dupla { grid-column: auto; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 4px; padding: 10px 12px 12px; }
+.jogadas .dupla small { font-size: .95rem; }
 .jogadas + .dica, .dica + .estado { margin-top: 14px; }
 .riscaveis { display: flex; flex-wrap: wrap; gap: 12px 8px; margin: 8px 0 6px; }
 .riscaveis .tentar { color: var(--risco); }
@@ -488,6 +491,7 @@ progress { display: block; width: 100%; height: 12px; margin-bottom: 10px; accen
   .ponto { min-height: 104px; }
   .fixa .ponto { min-height: 128px; }
   .soma .ponto, .ponto.riscar { min-height: 66px; }
+  .lidos.muitos { grid-template-columns: repeat(10, 1fr); gap: 6px; }
   .quantos { height: 46px; max-width: 72px; font-size: .62rem; }
   .quantos.quatro { width: 46px; }
   .podio { gap: 12px; margin-top: 34px; }

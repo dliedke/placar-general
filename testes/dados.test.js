@@ -136,9 +136,9 @@ test('quanto cada casa ainda rende bate com as chances conhecidas do jogo de tr�
   perto(rende('general', { cartela: 'classica', pontos: {}, boca: 5 }), 50 * 0.04603 + (5 * 6) / 7776);
 });
 
-test('a melhor opção olha o que ainda vem, e não só os pontos de agora', () => {
+test('a que rende mais até o fim olha o que ainda vem, e não só os pontos de agora', () => {
   const partida = { cartela: 'classica', pontos: {}, boca: 5 };
-  const melhor = (dados, ids, p = partida) => { const m = P.melhorOpcao(p, ids ? ids.split(' ').map((id) => P.casa(p, id)) : P.casas(p), dados); return `${m.casa.id} ${m.pontos}`; };
+  const melhor = (dados, ids, p = partida) => { const [m] = P.melhoresOpcoes(p, ids ? ids.split(' ').map((id) => P.casa(p, id)) : P.casas(p), dados); return `${m.casa.id} ${m.pontos}`; };
   assert.equal(melhor([2, 3, 3, 3, 6]), 'n3 9');
   assert.equal(melhor([3, 3, 3, 5, 5]), 'fula 20');
   assert.equal(melhor([5, 5, 5, 5, 2]), 'quadra 40');
@@ -148,7 +148,7 @@ test('a melhor opção olha o que ainda vem, e não só os pontos de agora', () 
   assert.equal(melhor([2, 3, 3, 4, 6], 'n1 n6 general fula'), 'n1 0');
   assert.equal(melhor([2, 3, 3, 4, 6], 'n6 general'), 'general 0');
   assert.equal(melhor([2, 3, 3, 4, 6], 'n5'), 'n5 0');
-  // Com dez dados, o general sai em quase 80% das vezes: no começo ele espera, e com poucas casas não vale o risco.
+  // Com dez dados e três lances, o general sai em 78% das vezes: no começo ele espera, e com poucas casas não vale o risco.
   const dez = { cartela: 'classica', dados: 10, pontos: {}, boca: 10 };
   const general = [2, 2, 2, 2, 2, 1, 3, 4, 6, 6];
   assert.equal(melhor(general, null, dez), 'n2 10');
@@ -156,14 +156,45 @@ test('a melhor opção olha o que ainda vem, e não só os pontos de agora', () 
   assert.equal(melhor([1, 1, 1, 1, 1, 1, 2, 3, 4, 6], 'n1 n6 fula', dez), 'n1 6');
   // Vale para os valores de uma partida antiga.
   assert.equal(melhor([3, 3, 3, 5, 5], 'fula n3', { ...partida, pontos: { fula: 1 } }), 'n3 9');
-  // A escolhida é sempre uma das que aparecem na folha.
+  // As escolhidas são sempre das que aparecem na folha, e a segunda só vem quando dá mais pontos agora.
   for (const [cartela, quantos] of [['classica', 5], ['completa', 5], ['classica', 10], ['completa', 10]]) {
     const p = { cartela, dados: quantos, pontos: {}, boca: P.CARTELAS[cartela].boca };
     for (let n = 0; n < 6 ** 5; n += 11) {
       const dados = [0, 1, 2, 3, 4, 2, 0, 4, 1, 3].slice(0, quantos).map((i) => (Math.floor(n / 6 ** i) % 6) + 1);
       const casas = P.casas(p).filter((_, i) => (n >> (i % 7)) & 1 || i === n % 10);
-      const m = P.melhorOpcao(p, casas, dados); const r = P.jogadasCom(p, casas, dados);
+      const [m, agora] = P.melhoresOpcoes(p, casas, dados); const r = P.jogadasCom(p, casas, dados);
       assert.ok(m.pontos ? r.da.some((x) => x.casa === m.casa && x.pontos === m.pontos) : r.riscar.includes(m.casa), `${cartela} ${dados}`);
+      const mais = Math.max(0, ...r.da.filter((x) => !x.mao).map((x) => x.pontos));
+      assert.equal((agora ?? m).pontos, mais, `${cartela} ${dados}`);
+      assert.equal(Boolean(agora), m.pontos < mais, `${cartela} ${dados}`);
+      if (agora) assert.ok(r.da.some((x) => x.casa === agora.casa) && (agora.perde === null || agora.perde > 0), `${cartela} ${dados}`);
     }
   }
+});
+
+test('quando render até o fim e fazer mais pontos agora não são a mesma jogada, vêm as duas', () => {
+  const p = { cartela: 'classica', dados: 10, pontos: {}, boca: 10 };
+  const ver = (dados, ids, mesa = p) => P.melhoresOpcoes(mesa, ids ? ids.split(' ').map((id) => P.casa(mesa, id)) : P.casas(mesa), dados);
+  const curto = (lista) => lista.map((x) => `${x.casa.id} ${x.pontos}`).join(', ');
+  const general = [2, 2, 2, 2, 2, 1, 3, 4, 6, 6];
+  assert.equal(curto(ver(general)), 'n2 10, general 100');
+  // O que a segunda perde é a diferença do que as duas rendem até o fim.
+  const casas = P.casas(p); const sem = (id) => P.quantoRende(p, casas.filter((c) => c.id !== id));
+  const [, agora] = ver(general);
+  assert.ok(Math.abs(agora.perde - (10 + sem('n2') - 100 - sem('general'))) < 1e-9);
+  // Se são a mesma, vem uma só.
+  assert.equal(curto(ver(general, 'n2 general')), 'general 100');
+  // Com cinco dados também, e a que rende mais pode ser riscar.
+  assert.equal(curto(ver([2, 3, 3, 4, 6], 'n1 n6 general fula', { ...p, dados: 5, boca: 5 })), 'n1 0, n6 6');
+  // Nada para marcar: só a de riscar.
+  assert.equal(curto(ver([2, 3, 3, 4, 6], 'n5 general', { ...p, dados: 5, boca: 5 })).split(', ').length, 1);
+  // Na conta aproximada, sem o número.
+  const cheia = ver([3, 4, 4, 4, 4, 5, 5, 6, 6, 6], null, { cartela: 'completa', dados: 10, pontos: {}, boca: 0 });
+  assert.equal(curto(cheia), 'quadra 47, menor 60');
+  assert.equal(cheia[1].perde, null);
+});
+
+test('com dez dados e três lances, o general sai em 78% das rodadas', () => {
+  const p = { cartela: 'classica', dados: 10, pontos: {}, boca: 0 };
+  assert.ok(Math.abs(P.quantoRende(p, [P.casa(p, 'general')]) / 100 - 0.77936) < 1e-4);
 });
