@@ -7,7 +7,7 @@
   const PAUSA_CURTA = 80; // sem resposta no meio, religa logo: o que se fala com ele fechado se perde
   const EMENDA = 3000; // "dezesseis", o navegador fecha e abre, "no quatro"
   const SILENCIO = 500;
-  const SILENCIO_MARCA = 1000; // "marca a fula" ainda pode virar "marca a fula de mão"
+  const SILENCIO_MARCA = 1000; // "marca a fula" ainda pode virar "marca a fula de mão", e "desfaz", "desfaz o três"
   const SILENCIO_DUVIDA = 2000; // "risca o" ainda pode virar "risca o três"
   const ECO = 2000;
   const MAX_CURTAS = 5;
@@ -76,7 +76,7 @@
         if (JSON.stringify(novo) === JSON.stringify(pedido)) return;
         pedido = novo;
         clearTimeout(silencio);
-        const quanto = !continuo ? SEM_FECHAR : pedido?.marca?.duvida ? SILENCIO_DUVIDA : pedido?.marca ? SILENCIO_MARCA : SILENCIO;
+        const quanto = !continuo ? SEM_FECHAR : pedido?.marca?.duvida ? SILENCIO_DUVIDA : pedido?.marca || pedido?.desfaz ? SILENCIO_MARCA : SILENCIO;
         if (pedido) silencio = setTimeout(cortar, quanto);
       };
       r.onstart = () => { if (!acabou) aoOuvir?.(true); };

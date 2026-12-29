@@ -2,7 +2,9 @@
 (() => {
   const P = (globalThis.Placar ??= {});
   const CHAVE = 'placar-general:v1';
+  const CHAVE_PARTIDAS = 'placar-general:partidas';
   const MAX_HISTORICO = 300;
+  const MAX_PARTIDAS = 300;
 
   P.MIN_JOGADORES = 2;
   P.MAX_JOGADORES = 4;
@@ -75,6 +77,7 @@
     const vitorias = anterior ? P.vitorias(anterior) : new Map();
     const jogadores = P.arrumarNomes(nomes).map((nome) => ({ nome, vitorias: vitorias.get(nome) ?? 0, marcas: {} }));
     return {
+      id: Date.now(), // liga a partida à cópia dela nas partidas terminadas
       cartela,
       pontos: arrumarPontos(cartela, pontos),
       boca: inteiro(boca, 0, P.MAX_PONTOS, P.CARTELAS[cartela].boca),
@@ -130,6 +133,7 @@
       j.vitorias = inteiro(salvo?.vitorias, 0, 9999, 0);
       P.casas(p).forEach((c) => { if (vale(c, salvo?.marcas?.[c.id])) j.marcas[c.id] = salvo.marcas[c.id]; });
     });
+    if (Number.isSafeInteger(d.id)) p.id = d.id;
     p.contada = d.contada === true && P.acabou(p);
     if (Number.isInteger(d.vezDe) && p.jogadores[d.vezDe]) p.vezDe = d.vezDe;
     if (d.falas && typeof d.falas === 'object') {
@@ -141,6 +145,27 @@
     }
     return p;
   };
+
+  // ---------- Partidas terminadas ----------
+  // Cada uma guarda o bastante para as contas do `regras.js` funcionarem nela: `P.frase`, `P.classificacao`.
+  const resumir = ({ id, cartela, pontos, boca, jogadores }, quando) => ({ id, quando, cartela, pontos: { ...pontos }, boca, jogadores: jogadores.map(({ nome, marcas }) => ({ nome, marcas: { ...marcas } })) });
+
+  // Devolve a lista com a partida em dia. Ela só entra com `quando`, na hora em que termina. Depois, corrigir um ponto ou um
+  // nome muda a cópia, e desfazer o fim tira. Assim, a que a pessoa limpou da lista não volta sozinha.
+  P.registrar = (partidas, p, quando = null) => {
+    const velha = partidas.find((x) => x.id === p.id);
+    const outras = partidas.filter((x) => x !== velha);
+    return P.acabou(p) && (velha || quando) ? [...outras, resumir(p, velha?.quando ?? quando)].slice(-MAX_PARTIDAS) : outras;
+  };
+
+  // Como a partida em andamento: refaz cada uma e descarta a que não vale.
+  P.completarPartidas = (lista) => (Array.isArray(lista) ? lista : []).map((d) => {
+    const p = P.completar(d);
+    return p && P.acabou(p) && Number.isSafeInteger(d.id) && Number.isFinite(d.quando) && Math.abs(d.quando) < 8e15 ? resumir(p, d.quando) : null;
+  }).filter(Boolean).slice(-MAX_PARTIDAS);
+
+  P.salvarPartidas = (partidas) => { try { localStorage.setItem(CHAVE_PARTIDAS, JSON.stringify(partidas)); } catch { /* sem espaço ou navegação privada */ } };
+  P.carregarPartidas = () => { try { return P.completarPartidas(JSON.parse(localStorage.getItem(CHAVE_PARTIDAS))); } catch { return []; } };
 
   P.salvar = (p) => { try { localStorage.setItem(CHAVE, JSON.stringify(p)); } catch { /* sem espaço ou navegação privada: segue só na memória */ } };
   P.carregar = () => { try { return P.completar(JSON.parse(localStorage.getItem(CHAVE))); } catch { return null; } };

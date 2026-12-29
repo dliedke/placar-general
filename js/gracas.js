@@ -116,9 +116,8 @@
         `\\bquem${QUE} (?:vai|pode) (?:ganhar|vencer)\\b`,
         '\\bquem ganha (?:esse|este|o) jogo\\b',
         `\\bsera que${QUEM}(?: ainda)? (?:(?:vou|vai|vamos|posso|pode|consigo|consegue|da ${PRA}) (?:ganhar|vencer)|ganho|ganha)\\b`,
-        `^(?:(?:eu|a gente) )?(?:ainda (?:posso|consigo|da ${PRA}) (?:ganhar|vencer)|(?:ainda )?(?:tenho|tem)(?: alguma)? chance)\\b`,
       ],
-      frases: ['quem vai ganhar', 'quem vai ganhar esse jogo', 'será que eu ganho', 'será que eu vou ganhar', 'eu ainda tenho chance'],
+      frases: ['quem vai ganhar', 'quem vai ganhar esse jogo', 'será que eu ganho', 'será que eu vou ganhar'],
       respostas: [
         'Eu já sei, mas não conto para não estragar a surpresa.',
         'Quem fizer mais pontos. Pode anotar.',

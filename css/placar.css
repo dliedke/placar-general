@@ -17,6 +17,8 @@
   --forte: #14225f;
   --sobre-forte: #ffffff;
   --destaque: #ffcb2e;
+  --festa-dado: #14225f;
+  --festa-pino: #ffffff;
   --raio: 14px;
 }
 /* js/tema.js põe o data-tema: a escolha da pessoa ou, sem ela, o tema do aparelho. */
@@ -33,6 +35,8 @@
   --vez: #34408f;
   --forte: #ffcb2e;
   --sobre-forte: #14225f;
+  --festa-dado: #ffffff;
+  --festa-pino: #14225f;
 }
 
 * { box-sizing: border-box; }
@@ -238,7 +242,34 @@ progress { display: block; width: 100%; height: 12px; margin-bottom: 10px; accen
 .lugares strong { font-size: 1.6rem; font-weight: 800; }
 .lugares .primeiro { background: var(--destaque); color: #14225f; }
 
+/* ---------- Partidas anteriores ---------- */
+.partidas { display: grid; margin: 0 0 14px; padding: 0; list-style: none; }
+.partidas > li { padding: 12px 0; border-bottom: 1px solid var(--linha); overflow-wrap: anywhere; }
+.partidas > li:last-child { border-bottom: 0; }
+.partidas time { color: var(--suave); }
+.partidas > li > b { display: block; font-size: 1.2rem; font-weight: 800; line-height: 1.2; }
+.partidas ol { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 0; list-style: none; }
+.partidas ol strong { font-weight: 800; }
+
+/* ---------- Festa ---------- */
+.confete { position: fixed; inset: 0; z-index: 3; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: none; pointer-events: none; }
+.general {
+  position: fixed; inset: 0; z-index: 2; display: grid; place-content: center; justify-items: center; gap: 14px; pointer-events: none;
+}
+.general > * { background: var(--forte); color: var(--sobre-forte); }
+.general b { padding: 6px 26px 10px; border-radius: 20px; font-size: clamp(2.8rem, 15vw, 4rem); font-weight: 800; line-height: 1; letter-spacing: -.02em; }
+.general div { display: flex; gap: 8px; padding: 12px 14px; border-radius: 20px; font-size: 1.6rem; }
+.general .dado rect { fill: var(--sobre-forte); }
+.general .dado circle { fill: var(--forte); }
+
 @media (prefers-reduced-motion: no-preference) {
+  .general { animation: sumir .35s ease-in 2.05s forwards; }
+  .general b { animation: carimbo .4s cubic-bezier(.2, 1.5, .4, 1) .35s backwards; }
+  .general .dado { animation: rolar .5s cubic-bezier(.2, 1.3, .4, 1) backwards; }
+  .general .dado:nth-child(2) { animation-delay: .06s; }
+  .general .dado:nth-child(3) { animation-delay: .12s; }
+  .general .dado:nth-child(4) { animation-delay: .18s; }
+  .general .dado:nth-child(5) { animation-delay: .24s; }
   .folha[open] { animation: subir .22s cubic-bezier(.2, .8, .3, 1); }
   .nova-marca { animation: carimbo .3s cubic-bezier(.2, 1.5, .4, 1); }
   .boa::before { animation: pulsar .5s ease-in-out 3; }
@@ -246,6 +277,8 @@ progress { display: block; width: 100%; height: 12px; margin-bottom: 10px; accen
   .tema span::before, .chave i::before { transition: translate .18s ease-out; }
   .frase.mudou, .dito { animation: chegar .3s ease-out; }
 }
+@keyframes sumir { to { opacity: 0; } }
+@keyframes rolar { from { translate: 0 -60vh; rotate: -260deg; opacity: 0; } }
 @keyframes esperar { 50% { opacity: .35; } }
 @keyframes subir { from { translate: 0 40px; opacity: 0; } }
 @keyframes carimbo { from { scale: 1.7; opacity: 0; } }

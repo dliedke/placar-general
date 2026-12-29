@@ -104,6 +104,19 @@
     return { lideres, vantagem: lideres.length === 1 ? lista[0].total - segundo.total : 0 };
   };
 
+  // Quem ainda consegue ganhar. `resta` é o que a pessoa faz se der tudo certo nas casas abertas, com o prêmio de mão. Os outros
+  // podem riscar tudo, então basta passar o que eles já têm (`topo`). `garantido`: nem dando tudo certo alguém alcança.
+  P.chance = (partida, j) => {
+    const totais = partida.jogadores.map(P.total);
+    const resta = (i) => P.abertas(partida, i).reduce((s, c) => s + Math.max(...P.opcoes(partida, c).map((o) => o.pontos)), 0);
+    const outros = totais.map((_, i) => i).filter((i) => i !== j);
+    const topo = Math.max(...outros.map((i) => totais[i]));
+    return {
+      total: totais[j], topo, resta: resta(j), donos: outros.filter((i) => totais[i] === topo),
+      garantido: outros.every((i) => totais[i] + resta(i) < totais[j]),
+    };
+  };
+
   P.juntarNomes = (nomes) => (nomes.length < 2 ? nomes.join('') : `${nomes.slice(0, -1).join(', ')} e ${nomes.at(-1)}`);
 
   // Como a voz diz um nome: do jeito que a pessoa ensinou ou, sem isso, como está escrito.

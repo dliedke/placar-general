@@ -11,6 +11,7 @@
     'o que eu posso fazer', 'o que eu posso marcar', 'o que dá para fazer', 'o que sobrou', 'o que ainda vale', 'falta o que',
     'quem tá ganhando', 'quem está ganhando', 'quem tá na frente', 'quem está na frente', 'quem está vencendo', 'como tá o jogo', 'como está o jogo', 'qual é o placar',
     'de quem é a vez', 'quem é a vez', 'quem é agora', 'quem é que é agora', 'agora é quem', 'quem joga', 'quem joga agora', 'quem vai agora', 'quem vai jogar', 'quem tá na vez', 'quem está na vez', 'quem tá jogando', 'é a vez de quem',
+    'dá para ganhar', 'ainda dá para ganhar', 'dá para virar', 'ainda dá para virar', 'tem como ganhar', 'ainda tem como ganhar', 'tem como virar', 'eu ainda posso ganhar', 'eu ainda tenho chance', 'ainda tem chance', 'quanto falta para ganhar', 'quanto falta para virar',
     'quem é o próximo', 'quem é depois', 'quem joga depois', 'quem vem depois',
     'o que tá bom', 'o que que é bom', 'que que é bom', 'o que é bom agora', 'o que é bom para mim', 'o que é bom pra mim', 'o que falta para mim', 'o que falta pra mim'];
   const CASAS = ['um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'general', 'quadra', 'fula', 'sequência', 'seguida', 'trinca', 'livre',
@@ -21,6 +22,7 @@
   // "Marque", sem estar aqui, chegava como "que", e a marca se perdia. O mesmo vale para "bote" e as outras.
   const RISCA = ['risca', 'risque', 'riscar', 'risco', 'risquei', 'pode riscar', 'vou riscar', 'corta', 'isca', 'pisca'];
   const MANDA = ['marca', 'marque', 'bota', 'bote', 'coloca', 'coloque', 'põe', 'ponha', 'anota', 'anote', 'pode marcar', 'vou marcar', 'deu', 'saiu'];
+  const DESFAZ = ['desfaz', 'desfazer', 'pode desfazer', 'desfaz isso', 'desfaz a última', 'desfaz a última marca', 'apaga a última'];
   const ordens = (partida) => P.casas(partida).flatMap((c) => {
     const casa = P.comArtigo(c);
     const nome = casa.slice(2);
@@ -120,9 +122,10 @@
     const frases = [...new Set([
       ...PERGUNTAS,
       ...gracas,
-      ...nomes.flatMap(({ forma }) => ['pro', 'pra', 'para o', 'para a'].flatMap((x) => [`${x} ${forma}`, `o que falta ${x} ${forma}`, `o que é bom ${x} ${forma}`, `é bom ${x} ${forma}`])),
+      ...nomes.flatMap(({ forma }) => ['pro', 'pra', 'para o', 'para a'].flatMap((x) => [`${x} ${forma}`, `o que falta ${x} ${forma}`, `o que é bom ${x} ${forma}`, `é bom ${x} ${forma}`, `dá ${x} ${forma} ganhar`])),
+      ...nomes.flatMap(({ forma }) => ['o', 'a'].flatMap((x) => [`${x} ${forma} ainda pode ganhar`, `${x} ${forma} ainda tem chance`])),
       ...CASAS.flatMap((c) => [`o ${c} é bom`, `a ${c} é boa`, `${c} é bom`, `${c} ainda dá`, `posso marcar o ${c}`, `falta o ${c}`, `é bom o ${c}`, `o ${c} tá livre`, `a ${c} já foi`]),
-      ...(comMarcas ? ordens(partida) : []),
+      ...(comMarcas ? [...DESFAZ, ...ordens(partida)] : []),
       ...CONVERSA, '[unk]',
     ])];
     return { frases, nomes, duvidosos, quase: new Map(gracas.map((g) => [semCurtas(g), g])) };
@@ -148,7 +151,7 @@
     for (const { forma, nome } of nomes) texto = texto.replaceAll(` ${forma} `, ` ${nome} `);
     const certos = [...new Set(nomes.map((x) => x.nome))].map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') || '[]';
     const alguem = new RegExp(` (?:pro|pra|para)(?: [oa])? (?:${certos}) `);
-    const outraCoisa = / (?:pra|para) (?:mim|ela|ele|nós|nos|gente|a gente|eu|que|fazer|marcar|usar|botar|colocar|riscar|ganhar|vencer|tirar|roubar|acabar|terminar) /;
+    const outraCoisa = / (?:pra|para) (?:mim|ela|ele|nós|nos|gente|a gente|eu|que|fazer|marcar|usar|botar|colocar|riscar|desfazer|ganhar|vencer|virar|alcançar|recuperar|tirar|roubar|acabar|terminar) /;
     const perdido = / (pro|(?:pra|para)(?: [oa](?= ))?)(?:(?: \S+){0,3} $| \S+(?= ))/;
     if (!alguem.test(texto) && !outraCoisa.test(texto) && perdido.test(texto)) {
       if (duvidosos.length !== 1) return null;

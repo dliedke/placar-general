@@ -2,7 +2,7 @@
 // O GitHub Pages manda o navegador guardar tudo por 10 minutos. Por isso toda busca aqui confere com o
 // servidor ('reload' e 'no-cache'): sem isso, a versão velha continua aparecendo depois de publicar.
 // Ao publicar uma mudança, aumente VERSAO aqui e o ?v= dos arquivos no index.html e no frases.html: os testes conferem se batem.
-const VERSAO = 38;
+const VERSAO = 39;
 const CACHE = `placar-general-${VERSAO}`;
 // O reconhecedor do microfone sem apito vem de fora e não muda. Fica em um cache à parte, para não baixar de novo a cada
 // versão do placar. O mesmo endereço está no js/ouvido-local.js. O modelo, que é o arquivo grande, o próprio Vosk guarda.
@@ -10,7 +10,7 @@ const VOSK = 'https://cdn.jsdelivr.net/npm/vosk-browser@0.0.8/dist/vosk.js';
 const CACHE_VOSK = 'placar-general-vosk-0.0.8';
 const ARQUIVOS = [
   './', 'index.html', 'frases.html',
-  ...['manifest.webmanifest', 'css/placar.css', 'js/tema.js', 'js/regras.js', 'js/gracas.js', 'js/perguntas.js', 'js/estado.js', 'js/voz.js', 'js/ouvido.js', 'js/vocabulario.js', 'js/ouvido-local.js', 'js/app.js', 'js/frases.js'].map((a) => `${a}?v=${VERSAO}`),
+  ...['manifest.webmanifest', 'css/placar.css', 'js/tema.js', 'js/regras.js', 'js/gracas.js', 'js/perguntas.js', 'js/estado.js', 'js/voz.js', 'js/ouvido.js', 'js/vocabulario.js', 'js/ouvido-local.js', 'js/festa.js', 'js/app.js', 'js/frases.js'].map((a) => `${a}?v=${VERSAO}`),
   'fontes/barlow-500.woff2', 'fontes/barlow-700.woff2', 'fontes/barlow-800.woff2',
   'icones/icone.svg', 'icones/icone-192.png', 'icones/icone-512.png',
 ];

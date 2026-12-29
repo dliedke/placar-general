@@ -7,9 +7,18 @@
   const aviso = document.getElementById('aviso');
   const calmo = matchMedia('(prefers-reduced-motion: reduce)');
   let partida = P.carregar();
+  let partidas = P.carregarPartidas(); // as que terminaram
   const DEVAGAR = 0.75;
   let naCartela = false;
   let microfone = false;
+
+  // Guarda a partida e deixa em dia a cópia dela nas partidas anteriores. `terminou` é a hora de ela entrar lá.
+  const guardar = (terminou = false) => {
+    P.salvar(partida);
+    if (!terminou && !partidas.some((x) => x.id === partida.id)) return;
+    partidas = P.registrar(partidas, partida, terminou ? Date.now() : null);
+    P.salvarPartidas(partidas);
+  };
 
   // Todo texto entra como texto, nunca como HTML: os nomes são livres.
   const el = (tag, props = {}, ...filhos) => {
@@ -97,7 +106,7 @@
     return pedido;
   };
   const aoOuvir = (sim) => partes?.microfone.toggleAttribute('data-ouvindo', sim);
-  const aoPerguntar = (pedido) => (pedido.marca ? marcarFalado(pedido) : responder(pedido));
+  const aoPerguntar = (pedido) => (pedido.marca ? marcarFalado(pedido) : pedido.desfaz ? desfazerFalado() : responder(pedido));
   const aoFalhar = (erro) => {
     microfone = false;
     lembrarMicrofone();
@@ -319,6 +328,7 @@
           el('button', { type: 'submit', class: 'principal' }, 'Começar'),
           emAndamento && el('p', { class: 'cuidado' }, 'Começar apaga a partida em andamento.'),
           base && el('button', { type: 'button', class: 'simples', onclick: telaCartela }, 'Voltar para a cartela'),
+          botaoPartidas(),
           linkFrases('O que dizer em voz alta'),
           botaoInstalar(),
           limpar)),
@@ -426,15 +436,32 @@
 
   const marcar = (j, casa, pontos) => {
     const antes = P.acabou(partida);
+    const tinha = partida.jogadores[j].marcas[casa.id]; // corrigir o general não é outro general
     folha.close();
     if (!P.marcar(partida, j, casa.id, pontos)) return;
-    P.salvar(partida);
+    const terminou = !antes && P.acabou(partida);
+    guardar(terminou);
     atualizar();
     animar(partes.casas.get(`${j}:${casa.id}`), 'nova-marca');
     P.calar();
-    if (antes || !P.acabou(partida)) return;
+    if (!terminou) {
+      if (casa.id === 'general' && pontos && !tinha) festaDoGeneral();
+      return;
+    }
     folhaResultado();
+    if (P.lideranca(partida).lideres.length) { P.confete(2.5); P.vibrar([200, 90, 200, 90, 500]); }
     P.falar(P.falaFinal(partida));
+  };
+
+  // Cinco dados iguais merecem. Sem voz: ela só fala quando pedem. O último general do jogo já cai na festa do fim.
+  let festa = null;
+  const festaDoGeneral = () => {
+    festa?.remove();
+    const esta = festa = el('div', { class: 'general', 'aria-hidden': 'true' }, el('div', {}, [6, 6, 6, 6, 6].map(dado)), el('b', {}, 'General!'));
+    document.body.append(esta);
+    setTimeout(() => esta.remove(), 2400);
+    P.confete(.9);
+    P.vibrar([90, 60, 90, 60, 260]);
   };
 
   // O que o placar entendeu, ou por que não marcou, aparece escrito por um instante.
@@ -472,23 +499,32 @@
   // A lista sai devagar, para dar tempo de acompanhar na cartela. Se uma casa é boa ou não sai no ritmo normal, que é curto, e também a brincadeira, a vez e quem está ganhando.
   // E mexe nas casas da resposta, para quem está sem som.
   const responder = (pedido) => {
+    if (pedido.chance) avisar(P.dizerChance(partida, pedido.j)); // são muitos números para guardar de ouvido
     const { texto, abertas, usadas } = P.responder(partida, pedido);
     abertas.forEach((c) => animar(partes.casas.get(`${pedido.j}:${c.id}`), 'boa'));
     usadas.forEach((c) => animar(partes.casas.get(`${pedido.j}:${c.id}`), 'nova-marca'));
     if (pedido.vez) animar(partes.vez.querySelector('b'), 'nova-marca');
-    dizer(texto, pedido.casas || pedido.graca || pedido.lider || pedido.vez ? 1 : DEVAGAR);
+    dizer(texto, pedido.casas || pedido.graca || pedido.lider || pedido.vez || pedido.chance ? 1 : DEVAGAR);
   };
   const dizerOQueEBom = () => responder({ j: P.vez(partida), casas: null });
 
   const desfazer = () => {
     const lance = P.desfazer(partida);
-    if (!lance) return;
+    if (!lance) return null;
     ultimaFalada = null;
-    P.salvar(partida);
+    guardar();
     atualizar();
     animar(partes.casas.get(`${lance.j}:${lance.id}`), 'nova-marca');
     P.calar();
-    aviso.textContent = `Desfeito: ${partida.jogadores[lance.j].nome}, ${P.casa(partida, lance.id).nome}`;
+    aviso.textContent = P.dizerDesfeito(partida, lance);
+    return lance;
+  };
+  const desfazerFalado = () => {
+    if (escrevendo) return;
+    folha.close(); // a folha aberta pode ser da casa que mudou
+    const lance = desfazer();
+    avisar(P.dizerDesfeito(partida, lance));
+    dizer(P.dizerDesfeito(partida, lance, true));
   };
 
   const folhaMarcar = (j, casa) => {
@@ -527,7 +563,7 @@
         P.renomear(partida, j, nome.value);
         // Apagou a fala: volta a falar como está escrito.
         P.ensinarFala(partida, partida.jogadores[j].nome, fala.value.trim() === nome.value.trim() ? '' : fala.value);
-        P.salvar(partida);
+        guardar();
         folha.close();
         atualizar();
       } },
@@ -551,6 +587,30 @@
       onclick: () => passarVez(j),
     }, x.nome))));
 
+  // ---------- Partidas anteriores ----------
+  const quando = (ms) => {
+    const data = new Date(ms);
+    const ano = data.getFullYear() !== new Date().getFullYear() && { year: 'numeric' };
+    return `${data.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', ...ano })}, ${data.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+  };
+  const folhaPartidas = () => abrirFolha('Partidas anteriores', `${partidas.length === 1 ? 'Uma partida guardada' : `${partidas.length} partidas guardadas`} neste aparelho.`,
+    el('ul', { class: 'partidas' }, [...partidas].reverse().map((p) => el('li', {},
+      el('time', { datetime: new Date(p.quando).toISOString() }, `${quando(p.quando)} · ${P.CARTELAS[p.cartela].nome}`),
+      el('b', {}, P.frase(p)),
+      el('ol', {}, P.classificacao(p).map((x) => el('li', {}, `${x.nome} `, el('strong', {}, String(x.total)))))))),
+    el('div', { class: 'acoes' }, el('button', { type: 'button', class: 'simples', onclick: folhaLimparPartidas }, 'Limpar as partidas anteriores')));
+  const folhaLimparPartidas = () => abrirFolha('Limpar as partidas anteriores?', 'A lista fica vazia, e não dá para desfazer. As vitórias no topo da cartela continuam.',
+    el('div', { class: 'acoes' },
+      el('button', { type: 'button', class: 'principal', onclick: () => {
+        partidas = [];
+        P.salvarPartidas(partidas);
+        folha.close();
+        document.querySelector('.ver-partidas')?.remove();
+        aviso.textContent = 'Partidas anteriores limpas';
+      } }, 'Limpar'),
+      el('button', { type: 'button', class: 'simples', onclick: folhaPartidas }, 'Deixar como está')));
+  const botaoPartidas = () => partidas.length > 0 && el('button', { type: 'button', class: 'simples ver-partidas', 'aria-haspopup': 'dialog', onclick: folhaPartidas }, 'Partidas anteriores');
+
   const folhaResultado = () => {
     abrirFolha(P.frase(partida), null,
       el('ol', { class: 'lugares' }, P.classificacao(partida).map((x) => el('li', { class: x.lugar === 1 && 'primeiro' },
@@ -562,7 +622,8 @@
           P.salvar(partida);
           telaCartela();
         } }, 'Jogar de novo'),
-        el('button', { type: 'button', class: 'simples', onclick: () => folha.close() }, 'Ver a cartela')));
+        el('button', { type: 'button', class: 'simples', onclick: () => folha.close() }, 'Ver a cartela'),
+        botaoPartidas()));
   };
 
   // Enquanto alguém escreve um nome, o que se fala não marca.

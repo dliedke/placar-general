@@ -614,6 +614,7 @@ test('conversa sobre os pontos não marca nada', () => {
       'dois general',
     ]) assert.ok(!P.entender(p, t)?.marca, t);
     entendeu(p, ['posso riscar o general', 'posso marcar o general', 'dá pra marcar general'], 0, ['general']);
+    entendeu(p, ['dá pro Beto marcar o general', 'dá pro Beto fazer general'], 1, ['general']);
   }
 });
 
@@ -708,7 +709,7 @@ test('o ouvido entende as perguntas de brincadeira', () => {
     azar: ['por que eu tenho tanto azar', 'por que os dados me odeiam', 'por que não sai nada', 'por que só sai um'],
     viciados: ['esses dados tão com problema', 'esses dados tão viciados', 'esses dados estão viciados', 'esse dado tá viciado', 'os dados estão com defeito', 'esses dados só podem estar viciados', 'será que esses dados são viciados', 'esses dados não prestam'],
     general: ['como eu faço um general', 'como eu consigo general', 'como é que tira general'],
-    vencedor: ['quem vai ganhar', 'será que eu ganho', 'será que eu vou ganhar', 'eu ainda tenho chance'],
+    vencedor: ['quem vai ganhar', 'será que eu ganho', 'será que eu vou ganhar'],
     melhor: ['quem é o melhor', 'quem joga melhor'],
     pior: ['quem é o pior jogador'],
     roubo: ['quem tá roubando', 'posso roubar', 'como eu faço pra roubar'],
@@ -843,7 +844,7 @@ test('todo arquivo das páginas leva o ?v= da versão do sw.js, para o celular n
   const ler = (f) => require('node:fs').readFileSync(require('node:path').join(__dirname, '..', f), 'utf8');
   const versao = ler('sw.js').match(/const VERSAO = (\d+);/)[1];
   const daPagina = (f) => [...ler(f).matchAll(/(?:src|href)="([^"]+\.(?:js|css|webmanifest)[^"]*)"/g)].map((m) => m[1]);
-  assert.equal(daPagina('index.html').length, 12);
+  assert.equal(daPagina('index.html').length, 13);
   assert.equal(daPagina('frases.html').length, 6);
   assert.ok(ler('sw.js').includes("'frases.html'"));
   const arquivos = [...daPagina('index.html'), ...daPagina('frases.html')];
@@ -915,7 +916,7 @@ test('o microfone sem apito entende as brincadeiras que espera ouvir', () => {
 test('tudo o que está na página de frases é entendido, nos dois microfones', () => {
   const p = nova();
   const palavras = new Set(P.vocabulario(p, CONHECIDAS).frases.flatMap((f) => f.split(' ')));
-  const [marcar, lista, casa, pessoa, vez, lider] = P.EXEMPLOS.map((g) => g.frases);
+  const [marcar, lista, casa, pessoa, vez, lider, chance] = P.EXEMPLOS.map((g) => g.frases);
   const conferir = (frases, certo) => {
     for (const t of frases) {
       assert.ok(certo(P.entender(p, t)), t);
@@ -923,7 +924,8 @@ test('tudo o que está na página de frases é entendido, nos dois microfones', 
       for (const x of t.toLowerCase().split(' ')) assert.ok(palavras.has(x), `${x}, em "${t}"`);
     }
   };
-  conferir(marcar, (r) => r?.marca && !r.marca.aviso);
+  conferir(marcar, (r) => (r?.marca && !r.marca.aviso) || r?.desfaz);
+  conferir(chance, (r) => r?.chance);
   conferir(lista, (r) => r?.j === 0 && !r.casas && !r.graca && !r.lider);
   conferir(vez, (r) => r?.vez);
   conferir(lider, (r) => r?.lider);
@@ -974,6 +976,136 @@ test('quem está ganhando também se responde em voz alta', () => {
   }
   assert.equal(P.entender(p, 'Ana está ganhando por 3 pontos'), null);
   assert.equal(P.entender(p, 'quem vai ganhar').graca, 'vencedor');
+});
+
+test('diz se ainda dá para ganhar, e o que falta', () => {
+  const p = nova();
+  P.ensinarFala(p, 'Beto', 'Bêto');
+  const pede = (lista, j) => { for (const t of lista.split('|')) for (const comGracas of [true, false]) assert.deepEqual(P.entender(p, t, comGracas), { j, casas: null, chance: true }, t); };
+  pede('dá pra ganhar?|ainda dá para ganhar|dá para virar|ainda dá pra virar o jogo|dá pra eu ganhar ainda|será que ainda dá pra ganhar|tem como ganhar|tem como virar esse jogo|eu ainda posso ganhar|ainda consigo virar|será que eu ainda consigo ganhar|eu ainda tenho chance|tenho chance|ainda tem alguma chance|tenho chance de ganhar|quanto falta pra eu ganhar|quantos pontos faltam para virar|falta quanto pra alcançar|quantos pontos eu preciso pra ganhar|placar, dá pra ganhar', 0);
+  pede('o Beto ainda pode ganhar|dá pro Beto ganhar|o Beto tem chance|Beto ainda pode ganhar|ainda dá pra ganhar, Beto|quanto falta pro Beto ganhar|pro Beto ganhar', 1);
+  for (const t of ['dá pra ganhar tempo', 'ele pode ganhar', 'eu quero ganhar', 'vou ganhar', 'não dá mais pra ganhar', 'não tem chance', 'assim não dá pra ganhar', 'preciso ganhar', 'vira os dados', 'dá pra passar', 'ganhar', 'o Beto ganhar', 'é pro Beto ganhar tempo', 'perdi a chance', 'dá pra marcar', 'quem pode ganhar', 'como eu ganho', 'será que eu ganho', 'quanto falta', 'falta muito']) assert.ok(!P.entender(p, t)?.chance, t);
+  assert.equal(P.entender(p, 'quem vai ganhar').graca, 'vencedor');
+
+  const diz = (j) => { assert.equal(P.responder(p, { j, casas: null, chance: true }).texto, P.dizerChance(p, j, true)); return P.dizerChance(p, j); };
+  assert.equal(diz(0), 'Ana, dá sim: ninguém pontuou ainda.');
+  P.marcar(p, 0, 'general', 55);
+  assert.equal(diz(0), 'Ana, dá sim: está na frente por 55 pontos.');
+  assert.equal(diz(1), 'Beto, dá sim: faltam 55 pontos para alcançar Ana, e ainda pode fazer 265.'); // 105 nos números, 25, 35, 45 e 55
+  assert.equal(P.dizerChance(p, 1, true).slice(0, 5), 'Bêto,');
+  P.marcar(p, 1, 'general', 55);
+  assert.equal(diz(1), 'Beto, dá sim: está empatando com Ana.');
+  // No fim, a conta aperta. A Ana já marcou tudo, e falta o três do Beto, que vale até 15.
+  const fim = (ana, beto) => {
+    Object.assign(p, nova());
+    P.casas(p).forEach((c) => { P.marcar(p, 0, c.id, ana[c.id] ?? 0); if (c.id !== 'n3') P.marcar(p, 1, c.id, beto[c.id] ?? 0); });
+  };
+  fim({ n5: 10 }, {});
+  assert.equal(diz(1), 'Beto, dá sim: faltam 10 pontos para alcançar Ana, e ainda pode fazer 15.');
+  assert.equal(diz(0), 'Ana, dá sim: está na frente por 10 pontos.');
+  fim({ n5: 15 }, {});
+  assert.equal(diz(1), 'Beto, no máximo empata: faltam 15 pontos para alcançar Ana, e só pode fazer 15.');
+  fim({ n1: 1, n5: 15 }, {});
+  assert.equal(diz(1), 'Beto, não dá mais: faltam 16 pontos para alcançar Ana, e só pode fazer 15.');
+  assert.equal(diz(0), 'Ana, já está ganho: ninguém mais alcança.');
+  fim({ n1: 1 }, { n1: 2 });
+  assert.equal(diz(0), 'Ana, não dá mais: já marcou tudo.');
+  fim({ n1: 1 }, { n1: 1 });
+  assert.equal(diz(0), 'Ana, no máximo empata com Beto.');
+});
+
+test('a resposta sobre a chance diz a verdade, em qualquer ponto do jogo, e não vira outra pergunta', () => {
+  let semente = 7;
+  const sorteio = (n) => { semente = (semente * 48271) % 2147483647; return semente % n; };
+  const semPergunta = (p, texto) => { const palavras = texto.split(' '); palavras.forEach((_, i) => { const fim = palavras.slice(i).join(' '); assert.equal(P.entender(p, fim), null, `${texto} -> ${fim}`); }); };
+  for (let vezes = 0; vezes < 60; vezes++) {
+    const p = nova(['Ana', 'Beto', 'Caio'].slice(0, 2 + sorteio(2)), { cartela: sorteio(2) ? 'classica' : 'completa' });
+    while (!P.acabou(p)) {
+      p.jogadores.forEach((_, j) => {
+        const texto = P.dizerChance(p, j, true);
+        if (vezes < 12) semPergunta(p, texto);
+        // Tudo certo para a pessoa e tudo riscado para os outros: é o melhor final possível. E o contrário, o pior.
+        const final = (bom) => { const f = P.completar(JSON.parse(JSON.stringify(p))); f.jogadores.forEach((x, i) => P.abertas(f, i).forEach((c) => { x.marcas[c.id] = (i === j) === bom ? Math.max(...P.opcoes(f, c).map((o) => o.pontos)) : 0; })); return P.vencedores(f).map((x) => x.i); };
+        const melhor = final(true);
+        const certo = melhor.length === 1 && melhor[0] === j ? /dá sim|já está ganho/ : melhor.includes(j) ? /no máximo empata/ : /não dá mais/;
+        assert.match(texto, certo);
+        const pior = final(false);
+        assert.equal(/já está ganho/.test(texto), pior.length === 1 && pior[0] === j, texto);
+      });
+      const j = P.vez(p);
+      const livres = P.abertas(p, j);
+      const casa = livres[sorteio(livres.length)];
+      const pontos = [0, ...P.opcoes(p, casa).map((o) => o.pontos)];
+      P.marcar(p, j, casa.id, pontos[sorteio(pontos.length)]);
+    }
+  }
+});
+
+test('"desfaz", sozinho, desfaz a última marca, e com a casa apaga a casa', () => {
+  const p = nova();
+  P.marcar(p, 0, 'n4', 16);
+  for (const t of ['desfaz', 'Desfaz.', 'desfazer', 'desfaz aí', 'desfaz isso', 'desfaz a última', 'desfaz a última marca', 'desfaz a última jogada', 'pode desfazer', 'errei, desfaz', 'placar, desfaz', 'Beto, desfaz', 'desfaz por favor', 'des faz', '10 faz', 'apaga a última', 'volta a última', 'cancela a última']) {
+    assert.deepEqual(P.entender(p, t), { j: 1, casas: null, desfaz: true }, t);
+    assert.equal(P.entender(p, t, true, false), null, t); // com o marcar por voz desligado, não
+  }
+  for (const t of ['não desfaz', 'desfaz a mesa', 'desfaz a cara feia', 'quem desfez', 'ele desfaz tudo', 'dez', 'a última', 'última rodada', 'volta aqui', 'apaga isso', 'apaga a luz', 'cancela', 'é a última']) assert.ok(!P.entender(p, t)?.desfaz, t);
+  assert.deepEqual(P.entender(p, 'desfaz o 4').marca, { id: 'n4', pontos: null });
+  assert.deepEqual(P.escutar(p, [['desfaz'], ['o quatro']]).marca, { id: 'n4', pontos: null });
+  assert.equal(P.escutar(p, [['desfaz'], ['haha']]).desfaz, true);
+  assert.deepEqual(P.escutar(p, [['desfaz'], ['16 no 4']]).marca, { id: 'n4', pontos: 16 });
+
+  // Diz na tela de quem era e, na voz, só a casa. Nada disso vira outra ordem.
+  const falas = [];
+  const desfaz = () => { const lance = P.desfazer(p); falas.push(P.dizerDesfeito(p, lance, true)); return P.dizerDesfeito(p, lance); };
+  P.marcar(p, 0, 'n4', 12);
+  assert.equal(desfaz(), 'Ana: desfez o quatro, voltou para 16');
+  assert.equal(desfaz(), 'Ana: desfez o quatro');
+  assert.equal(falas.at(-1), 'Confirmado, desfiz o quatro.');
+  assert.equal(desfaz(), 'Ninguém marcou nada ainda.');
+  P.marcar(p, 0, 'fula', 0);
+  P.marcar(p, 0, 'fula', null);
+  assert.equal(desfaz(), 'Ana: desfez a fula, voltou para riscado');
+  for (const cartela of ['classica', 'completa']) { const c = nova(['Ana', 'Beto'], { cartela }); for (const casa of P.casas(c)) { P.marcar(c, 0, casa.id, 0); falas.push(P.dizerDesfeito(c, P.desfazer(c), true)); } }
+  for (const fala of falas) { const palavras = fala.split(' '); palavras.forEach((_, i) => { const fim = palavras.slice(i).join(' '); assert.equal(P.entender(p, fim), null, `${fala} -> ${fim}`); }); }
+});
+
+test('a partida terminada entra na lista, segue as correções e não volta depois de limpa', () => {
+  const p = nova(['Ana', 'Beto']);
+  assert.deepEqual(P.registrar([], p, 1000), []); // não terminou
+  encher(p, 0, 50);
+  encher(p, 1, 0);
+  assert.deepEqual(P.registrar([], p), []); // sem a data, só atualiza quem já está
+  let lista = P.registrar([], p, 1000);
+  assert.equal(lista.length, 1);
+  assert.equal(lista[0].quando, 1000);
+  assert.equal(P.frase(lista[0]), 'Ana venceu por 50 pontos!');
+  assert.deepEqual(P.classificacao(lista[0]).map((x) => [x.nome, x.total]), [['Ana', 50], ['Beto', 0]]);
+  // Corrigir um ponto ou um nome muda a mesma linha, com a mesma data.
+  P.marcar(p, 0, 'general', 55);
+  P.renomear(p, 1, 'Bia');
+  lista = P.registrar(lista, p, 2000);
+  assert.deepEqual([lista.length, lista[0].quando, P.frase(lista[0]), lista[0].jogadores[1].nome], [1, 1000, 'Ana venceu por 55 pontos!', 'Bia']);
+  // A cópia não muda junto com a partida, e a guardada volta igual.
+  P.marcar(p, 0, 'general', 50);
+  assert.equal(P.total(lista[0].jogadores[0]), 55);
+  assert.deepEqual(P.completarPartidas(JSON.parse(JSON.stringify(lista))), lista);
+  // Desfazer o fim tira, e terminar de novo põe.
+  P.marcar(p, 0, 'n1', null);
+  assert.deepEqual(P.registrar(lista, p), []);
+  // Outra partida fica depois, e a lista tem limite.
+  const outra = { ...lista[0], id: 5 };
+  assert.deepEqual(P.registrar([outra], P.completar({ ...lista[0] }), 3000).map((x) => x.id), [5, lista[0].id]);
+  assert.equal(P.completarPartidas(Array.from({ length: 400 }, (_, i) => ({ ...lista[0], id: i }))).at(-1).id, 399);
+  assert.equal(P.completarPartidas(Array.from({ length: 400 }, (_, i) => ({ ...lista[0], id: i }))).length, 300);
+});
+
+test('partida estragada na lista é descartada, e as outras continuam', () => {
+  const p = nova();
+  encher(p, 0, 50);
+  encher(p, 1, 0);
+  const [boa] = P.registrar([], p, 1000);
+  for (const ruim of [null, {}, 'x']) assert.deepEqual(P.completarPartidas(ruim), []);
+  assert.deepEqual(P.completarPartidas([null, 3, { ...boa, quando: 'ontem' }, { ...boa, quando: 1e30 }, { ...boa, id: '<b>' }, { ...boa, jogadores: [{ nome: 'Ana', marcas: {} }, {}] }, boa]), [boa]);
 });
 
 test('o microfone sem apito espera ouvir toda marca que a cartela aceita', () => {

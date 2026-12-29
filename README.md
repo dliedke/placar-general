@@ -28,6 +28,8 @@ Feito para o celular, direto no navegador. Para usar como app, toque em **Adicio
 - **Tela acesa**: com a cartela aberta, a tela não apaga sozinha. Na economia de bateria o celular pode não deixar.
 - **Claro ou escuro**: o app segue o tema do aparelho até você mexer no botão do topo. Depois vale a sua escolha.
 - **Errou?** Use **Desfazer**, ou toque na casa para corrigir ou apagar.
+- **Festa**: general marcado tem festa na tela, e o fim do jogo, para quem ganhou, com confete e vibração. O iPhone não vibra, e quem pediu menos movimento no aparelho fica sem o confete.
+- **Partidas anteriores**: na tela inicial, que abre em **Nova**, e no fim do jogo. Mostra o dia, quem jogou, quem ganhou e os pontos de cada um. Só entra partida que chegou ao fim. Ficam as últimas 300, só no aparelho, e dá para limpar a lista.
 - **Jogar de novo** mantém a turma, soma a vitória e passa o começo para o próximo da mesa.
 - **Limpar as vitórias de todos**: na tela inicial, que abre em **Nova**. Só aparece quando alguém tem vitória, pede confirmação e não mexe na partida em andamento.
 
@@ -43,6 +45,7 @@ A partida fica guardada só no aparelho. Quando sai versão nova, o app se atual
 | 22 na trinca | a soma dos dados, na cartela Completa |
 | risca o general, pau no três, zero no um | a casa riscada |
 | apaga o 4, apaga a fula | limpa a casa |
+| desfaz, desfaz a última | o mesmo que o botão **Desfazer** |
 | 16 no 4 pro Beto | para o Beto, mesmo fora da vez dele |
 
 Sem dizer o nome de alguém, a marca vai para quem está na vez. A voz confirma do jeito que você falou: para "bote 3 no 1", ela diz "Confirmado, 3 no um", e para "fula de mão", "Confirmado, fula de mão". O nome só entra se você disser, como em "Confirmado, 16 no quatro pro Beto". No topo aparece por uns segundos o que foi marcado e para quem: "Ana: 3 no um". Se não der para marcar, ela também diz: "Ana, não posso marcar 8 no três". Entendeu errado? Use **Desfazer**, diga logo os pontos certos da mesma casa ("não, 12 no 4") ou diga "apaga o 4".
@@ -65,6 +68,7 @@ A lista completa está na [página de frases](https://dliedke.github.io/placar-g
 | O três é bom? | general ainda dá, é bom a quadra, posso marcar o quatro, tem general, a fula já foi | "Ana, o três é bom." ou "Ana, o general não é bom." |
 | Quem tá ganhando? | quem está na frente, como tá o jogo, qual é o placar | "Ana está ganhando por 3 pontos." |
 | De quem é a vez? | quem é agora, quem joga, quem tá na vez, é a vez de quem | "Ana, é a sua vez." |
+| Ainda dá para ganhar? | dá para virar, eu ainda tenho chance, quanto falta para ganhar, o Beto ainda pode ganhar | "Ana, dá sim: faltam 20 pontos para alcançar Beto, e ainda pode fazer 85." ou "Ana, não dá mais: faltam 60 pontos para alcançar Beto, e só pode fazer 55." |
 | Quem é o próximo? | quem joga depois, quem vem depois, quem joga depois do Beto | "Ana agora, depois Beto." |
 | O que falta pro Beto? | general é bom pro Beto, o que o Beto pode fazer | a mesma resposta, sobre o Beto |
 
@@ -126,7 +130,8 @@ Testes: `node --test testes/*.test.js`
 | Arquivo | O que faz |
 | --- | --- |
 | `js/regras.js` | cartelas, pontos possíveis, soma, vez, frases e o que ainda é bom |
-| `js/estado.js` | criar a partida, marcar, desfazer e guardar |
+| `js/estado.js` | criar a partida, marcar, desfazer e guardar, e a lista das que terminaram |
+| `js/festa.js` | o confete e a vibração |
 | `js/tema.js` | claro ou escuro |
 | `js/voz.js` | a voz do aparelho |
 | `js/perguntas.js` | entender as perguntas em voz alta e montar as respostas |
