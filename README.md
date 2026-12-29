@@ -4,7 +4,7 @@ Marca os pontos do General, o jogo de dados, no celular. Você joga com dados de
 
 ## [▶ Abrir o placar](https://dliedke.github.io/placar-general/)
 
-Feito para o celular, direto no navegador. Para usar como app, toque em **Adicionar à tela inicial**, embaixo de **Começar**. Depois da primeira visita, ele abre até sem internet.
+Feito para o celular e o iPad, em pé ou deitado, direto no navegador. Para usar como app, toque em **Adicionar à tela inicial**, embaixo de **Começar**. Depois da primeira visita, ele abre até sem internet.
 
 | A cartela | Marcar um ponto | Fim do jogo |
 | --- | --- | --- |
@@ -98,7 +98,7 @@ O app lembra se você deixou o microfone ligado. Ao abrir de novo, toque uma vez
 
 Na primeira vez, o sem apito demora para ficar pronto. Dá para fechar a janela e continuar jogando: ele liga sozinho. Só aparece o que o aparelho aceita.
 
-**No iPhone**, use o **Sem apito**, que já vem escolhido. Desde o iOS 27, um defeito do sistema deixa o microfone mudo depois que o celular fala, ou no meio do jogo, sem avisar. O app contorna: fecha o microfone para falar, abre de novo em seguida, confere a cada segundo se ele está ouvindo e o renova de tempos em tempos. Se o Safari pedir permissão toda vez, abra o menu da página, ao lado do endereço, entre nos ajustes do site e deixe o microfone em **Permitir**.
+**No iPhone e no iPad**, use o **Sem apito**, que já vem escolhido. Desde o iOS 27, um defeito do sistema deixa o microfone mudo depois que o celular fala, ou no meio do jogo, sem avisar. O app contorna: fecha o microfone para falar, abre de novo em seguida, confere a cada segundo se ele está ouvindo e o renova de tempos em tempos. Se o Safari pedir permissão toda vez, abra o menu da página, ao lado do endereço, entre nos ajustes do site e deixe o microfone em **Permitir**.
 
 ## Pontos
 

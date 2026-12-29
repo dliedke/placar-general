@@ -120,7 +120,7 @@
     const acima = bottom + no.offsetHeight + 14 > innerHeight;
     no.classList.toggle('acima', acima);
     no.style.top = `${acima ? top - no.offsetHeight - 6 : bottom + 6}px`;
-    no.style.left = `${tela.getBoundingClientRect().left + 10}px`;
+    no.style.left = `${botao.getBoundingClientRect().left + 2}px`;
     botao.setAttribute('aria-expanded', 'true');
     botao.setAttribute('aria-describedby', 'balao');
     balao = { no, botao };
@@ -190,7 +190,7 @@
   };
   const OUVIDOS = {
     local: ['Sem apito', 'O próprio celular entende, sem internet. Baixa 38 MB na primeira vez.'],
-    navegador: ['Do navegador', P.iphone ? 'Não baixa nada, mas no iPhone falha mais, e o som pode ir para a internet.' : 'Não baixa nada, mas alguns celulares apitam, e o som pode ir para a internet.'],
+    navegador: ['Do navegador', P.iphone ? 'Não baixa nada, mas neste aparelho falha mais, e o som pode ir para a internet.' : 'Não baixa nada, mas alguns celulares apitam, e o som pode ir para a internet.'],
   };
   let ouvido = null;
   try { ouvido = localStorage.getItem(CHAVE_OUVIDO); } catch { /* navegação privada */ }
@@ -318,7 +318,7 @@
       : ['Abra o menu do navegador. No Chrome, são os três pontinhos.', 'Toque em "Adicionar à tela inicial" ou "Instalar".', 'Confirme.'];
     abrirFolha('Adicionar à tela inicial', 'O placar abre como um app, sem a barra do navegador, e funciona sem internet.',
       el('ol', { class: 'passos' }, passos.map((x) => el('li', {}, x))),
-      P.iphone && el('p', { class: 'recado' }, 'No iPhone, o app novo começa vazio. Se tiver uma partida em andamento, termine por aqui antes.'),
+      P.iphone && el('p', { class: 'recado' }, 'O app novo começa vazio. Se tiver uma partida em andamento, termine por aqui antes.'),
       el('div', { class: 'acoes' }, el('button', { type: 'button', class: 'principal', onclick: () => folha.close() }, 'Entendi')));
   };
   const comoApp = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;

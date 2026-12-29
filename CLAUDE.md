@@ -1,6 +1,6 @@
 # Placar do General
 
-Placar para o General, jogado com dados de verdade, só para celular. HTML, CSS e JavaScript puros: sem framework, sem npm e sem etapa de build. As regras e o uso estão no `README.md`.
+Placar para o General, jogado com dados de verdade, para celular e iPad. HTML, CSS e JavaScript puros: sem framework, sem npm e sem etapa de build. As regras e o uso estão no `README.md`.
 
 ## Fluxo de trabalho
 
@@ -27,7 +27,7 @@ Scripts clássicos, não módulos. Cada arquivo é uma função imediata que pen
 ## Decisões do dono
 
 - **Nomes das casas**: Um (não Ás), Fula (não Full) e Sequência (não Seguida).
-- **De 2 a 4 jogadores**, e só celular: nada pode passar da largura em uma tela de 360 px com 4 jogadores.
+- **De 2 a 4 jogadores.** O celular vem primeiro: nada pode passar da largura em uma tela de 360 px com 4 jogadores, e a cartela clássica cabe sem rolar a partir de 600 px de altura com dois. No iPad, em pé ou deitado, tudo cresce para a mesa inteira enxergar, as folhas viram janelas no meio da tela e, deitado, a tela inicial fica em duas colunas (bloco "Tablet", no fim do `placar.css`). Mudou tamanho no celular, confira também em 820 × 1106 e 1180 × 746. Computador não é alvo.
 - **Cada um tem a sua caneta** (`.j0` a `.j3`, no CSS): azul, vermelha, verde e roxa, pelo lugar na mesa. A cor vale em tudo que é da pessoa: placa no topo, pontos, coluna da vez, botão "Vez de", folhas (`abrirFolhaDe`), pódio e partidas anteriores. O riscado também sai na caneta da pessoa. Quem está na frente tem coroa, e a placa de quem está na vez aponta para a coluna dela. O letreiro (`.letreiro`, fonte Shrikhand) é só para título: nome de pessoa e número ficam na Barlow.
 - **Tocar no nome da casa** abre um balão com a regra, os pontos e cinco dados de exemplo (`P.explicar`). As jogadas são pontilhadas para mostrar que dá para tocar. Um toque em qualquer lugar fecha.
 - **Fácil de marcar**: um toque na casa e um no ponto. A folha só mostra valores possíveis (`P.opcoes`).
