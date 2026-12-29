@@ -354,6 +354,11 @@
     return citado && !/^[oa]$/.test(citado) ? `${dito} ${citado} ${nome}` : `${nome}, ${dito}`;
   };
   P.confirmar = ({ dito }) => `Ok, ${dito}.`;
+  // A marca escolhida no toque, depois da câmera, vira um pedido igual ao de quem falou: "9 no três", "fula de mão", "risquei o um".
+  P.pedidoDoToque = (partida, j, marca, mao = false) => {
+    const jeito = !marca.pontos ? 'risca' : mao ? 'mao' : 'jogada';
+    return { j, casas: null, marca, comNome: true, dito: repetir(partida, j, marca, jeito) };
+  };
 
   // O que o placar marcou ou apagou (`pontos` null), escrito na tela, ou por que não. `falada` é para a voz dizer por que não.
   P.dizerMarca = (partida, j, { id, pontos, erro }, falada = false) => {

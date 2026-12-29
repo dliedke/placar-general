@@ -22,11 +22,11 @@ Ou toque na câmera, no rodapé, e deixe o celular ler os dados por você.
 - **Uma cor para cada um**: azul, vermelha, verde e roxa, pela ordem da mesa. A coluna pintada é a de quem está na vez.
 - **O que é fula mesmo?** Toque no nome da casa, à esquerda, para ver a regra, quanto vale e um exemplo com os dados.
 - **O que é bom?** O botão chama pelo nome quem está na vez e fala devagar o que ainda está em aberto. Sem nada preenchido, diz "faltam todos". Com até três casas preenchidas, diz "tudo menos o dois". Depois disso, fala a lista, do um ao seis e depois as jogadas.
-- **Ler os dados com a câmera**: toque na câmera, no rodapé, e aponte bem de cima para os cinco dados, em uma mesa ou toalha lisa. Ela lê sozinha e mostra o que dá para marcar para quem está na vez, com a melhor opção já em destaque. Um toque marca. Leu errado? Toque no dado até ficar certo, ou em **Ler de novo**. A imagem não sai do celular.
+- **Ler os dados com a câmera**: toque na câmera, no rodapé, e aponte bem de cima para os cinco dados, em uma mesa ou toalha lisa. Ela lê sozinha e mostra o que dá para marcar para quem está na vez, com a melhor opção já em destaque. Um toque marca, e a voz confirma: "Ok, 9 no três". Leu errado? Toque no dado até ficar certo, ou em **Ler de novo**. A imagem não sai do celular.
 - **Melhor opção**: é a que rende mais até o fim da partida, contando os pontos de agora e o que as outras casas ainda podem dar. Por isso às vezes é riscar o um, em vez de gastar o seis com um dado só. Ela não olha o placar dos outros, e quem escolhe é você.
 - **Marcar em voz alta**: ligue o microfone no topo da cartela e diga "16 no 4" ou "fula de mão". Veja [como marcar falando](#como-marcar-falando).
 - **Perguntar em voz alta**: com o microfone ligado, pergunte e o placar responde, sem ninguém tocar no celular. Veja [o que dá para perguntar](#o-que-dá-para-perguntar).
-- **Fim do jogo**: a voz diz quem ganhou, por quantos pontos e o total de cada um. Fora isso, ela só fala quando você pede ou quando marca por voz.
+- **Fim do jogo**: a voz diz quem ganhou, por quantos pontos e o total de cada um. Fora isso, ela só fala quando você pede, quando marca por voz ou depois da câmera.
 - **Trocar a vez**: toque em **Vez de**, no rodapé, e escolha quem joga agora. Também dá para tocar no nome da pessoa, no topo, e em **Passar a vez**. Se for no começo da rodada, a ordem da mesa segue a partir dessa pessoa. No meio, ela passa na frente, e quem ficou para trás joga em seguida.
 - **Mudar um nome**: toque no nome, no topo da cartela. Os pontos e as vitórias continuam com a pessoa.
 - **A voz fala um nome errado?** Na mesma janela do nome, ouça e escreva do jeito que soa. Isso não muda o nome na tela.

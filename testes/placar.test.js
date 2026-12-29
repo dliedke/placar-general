@@ -667,6 +667,19 @@ test('a voz confirma do jeito que a pessoa falou', () => {
   assert.equal(P.confirmar(P.entender(nova(['Ana', 'Beto'], { cartela: 'completa' }), '30 na sequência')), 'Ok, 30 na sequência menor.');
 });
 
+test('a marca escolhida depois da câmera é confirmada como a de quem falou', () => {
+  const p = nova();
+  const diz = (id, pontos, mao, partida = p) => P.confirmar(P.pedidoDoToque(partida, 0, { id, pontos }, mao));
+  assert.equal(diz('n3', 9), 'Ok, 9 no três.');
+  assert.equal(diz('n1', 0), 'Ok, risquei o um.');
+  assert.equal(diz('fula', 20), 'Ok, fula.');
+  assert.equal(diz('fula', 25, true), 'Ok, fula de mão.');
+  assert.equal(diz('general', 0), 'Ok, risquei o general.');
+  const completa = nova(['Ana', 'Beto'], { cartela: 'completa' });
+  assert.equal(diz('trinca', 17, false, completa), 'Ok, 17 na trinca.');
+  assert.equal(diz('menor', 30, false, completa), 'Ok, sequência menor.');
+});
+
 test('o que a voz diz ao confirmar ou recusar não vira outra ordem', () => {
   // O microfone pode pegar só o fim dela: ou não quer dizer nada, ou é o eco do que acabou de ser respondido.
   const semEco = (partida, texto, marca) => {
@@ -697,6 +710,8 @@ test('o que a voz diz ao confirmar ou recusar não vira outra ordem', () => {
         assert.ok(pedido?.dito, ordem);
         semEco(c, P.confirmar(pedido), pedido.marca);
       }
+      // E a que veio do toque, depois da câmera.
+      for (const pontos of validos) semEco(c, P.confirmar(P.pedidoDoToque(c, 0, { id, pontos }, casa.tipo === 'fixa' && pontos > P.valor(c, casa))), { id, pontos });
       P.marcar(c, 0, id, validos.at(-1));
       const apaga = P.entender(c, `apaga ${o}`);
       semEco(c, P.confirmar(apaga), apaga.marca);

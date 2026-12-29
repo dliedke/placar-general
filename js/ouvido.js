@@ -109,7 +109,7 @@
       try { r.start(); } catch { acabou = true; clearTimeout(renovar); ativo = null; falhar(''); }
     };
 
-    return (novo) => {
+    const ouvir = (novo) => {
       if (novo === quer) return;
       quer = novo;
       clearTimeout(espera);
@@ -119,5 +119,8 @@
       sobra = null; // antes disso a voz falou
       comecar();
     };
+    // A voz vai confirmar algo que veio do toque: o fim dela também é eco.
+    ouvir.respondeu = (outro) => { respondido = outro; };
+    return ouvir;
   };
 })();

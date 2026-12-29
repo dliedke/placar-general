@@ -289,6 +289,7 @@
     };
 
     ouvir.pronto = () => Boolean(modelo);
+    ouvir.respondeu = (outro) => { respondido = outro; }; // a voz vai confirmar algo que veio do toque
 
     ouvir.soltar = () => {
       cancelar?.();

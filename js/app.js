@@ -571,6 +571,13 @@
     dizer(P.confirmar(pedido) + perguntou, 1, () => { falada.quando = Date.now(); });
   };
 
+  // Escolhida no toque, depois da câmera: confirma na tela e na voz, igual a quem marca falando.
+  const marcarDaCamera = (j, casa, pontos, mao) => {
+    const pedido = P.pedidoDoToque(partida, j, { id: casa.id, pontos }, mao);
+    Object.values(ouvidos).forEach((o) => o.respondeu(pedido));
+    marcarFalado(pedido);
+  };
+
   // A lista sai devagar, para dar tempo de acompanhar na cartela. Se uma casa é boa ou não sai no ritmo normal, que é curto, e também a brincadeira, a vez e quem está ganhando.
   // E mexe nas casas da resposta, para quem está sem som.
   const responder = (pedido) => {
@@ -642,9 +649,9 @@
       const abertas = P.abertas(partida, j);
       const { da, riscar } = completo ? P.jogadasCom(partida, abertas, faces) : { da: [], riscar: [] };
       const melhor = completo && P.melhorOpcao(partida, abertas, faces);
-      const jogada = ({ casa, pontos, mao }) => el('button', { type: 'button', class: 'ponto', onclick: () => marcar(j, casa, pontos) }, el('span', {}, casa.nome, mao && el('small', {}, 'de mão')), el('b', {}, String(pontos)));
+      const jogada = ({ casa, pontos, mao }) => el('button', { type: 'button', class: 'ponto', onclick: () => marcarDaCamera(j, casa, pontos, mao) }, el('span', {}, casa.nome, mao && el('small', {}, 'de mão')), el('b', {}, String(pontos)));
       // Já vem realçada, mas quem marca é a pessoa. Se há outra de mais pontos, diz por que não é ela.
-      const realce = () => el('button', { type: 'button', class: 'ponto melhor', onclick: () => marcar(j, melhor.casa, melhor.pontos) },
+      const realce = () => el('button', { type: 'button', class: 'ponto melhor', onclick: () => marcarDaCamera(j, melhor.casa, melhor.pontos) },
         el('span', {}, da.length + riscar.length > 1 && el('small', {}, 'Melhor opção'), melhor.pontos ? melhor.casa.nome : `Riscar ${P.comArtigo(melhor.casa)}`,
           da.length > 0 && melhor.pontos < da[0].pontos && el('small', {}, 'Guarda as outras para uma jogada melhor')),
         el('b', {}, melhor.pontos ? String(melhor.pontos) : '✕'));
@@ -654,7 +661,7 @@
         completo && !da.length && el('p', { class: 'estado' }, 'Nada para marcar com esses dados.'),
         completo && el('div', { class: 'jogadas' }, realce(), da.filter((x) => x.casa !== melhor.casa || x.mao).map(jogada)),
         outras.length > 0 && el('p', { class: 'dica' }, `Ou risque ${melhor.pontos ? 'uma' : 'outra'} casa:`),
-        outras.length > 0 && el('div', { class: 'riscaveis' }, outras.map((casa) => el('button', { type: 'button', class: 'tentar', 'aria-label': `Riscar ${casa.nome}`, onclick: () => marcar(j, casa, 0) }, casa.nome)))].filter(Boolean));
+        outras.length > 0 && el('div', { class: 'riscaveis' }, outras.map((casa) => el('button', { type: 'button', class: 'tentar', 'aria-label': `Riscar ${casa.nome}`, onclick: () => marcarDaCamera(j, casa, 0) }, casa.nome)))].filter(Boolean));
     };
 
     const esta = P.criarCamera({
