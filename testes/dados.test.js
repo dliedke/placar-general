@@ -6,7 +6,7 @@ require('../js/dados.js');
 const P = globalThis.Placar;
 
 const FACES = { 1: [[0, 0]], 2: [[1, 1], [-1, -1]], 3: [[1, 1], [0, 0], [-1, -1]], 4: [[1, 1], [-1, -1], [1, -1], [-1, 1]], 5: [[1, 1], [-1, -1], [1, -1], [-1, 1], [0, 0]], 6: [[1, 1], [-1, -1], [1, -1], [-1, 1], [1, 0], [-1, 0]] };
-const foto = (dados, { mesa = () => [40, 96, 62], corpo = [235, 232, 226], pino = [26, 26, 30], lado = 64 } = {}) => {
+const foto = (dados, { mesa = () => [40, 96, 62], corpo = [235, 232, 226], pino = [26, 26, 30], lado = 64, raio = 0.1, passo = 0.26, seis = 1 } = {}) => {
   const width = 640; const height = 480; const data = new Uint8ClampedArray(width * height * 4);
   let s = 7; const ruido = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return (s / 0x7fffffff - 0.5) * 12; };
   for (let y = 0; y < height; y++) {
@@ -17,7 +17,7 @@ const foto = (dados, { mesa = () => [40, 96, 62], corpo = [235, 232, 226], pino 
         const a = ((x - cx) * Math.cos(g) + (y - cy) * Math.sin(g)) / lado; const b = ((y - cy) * Math.cos(g) - (x - cx) * Math.sin(g)) / lado;
         const m = Math.max(Math.abs(a), Math.abs(b));
         if (m > 0.5) continue;
-        cor = m > 0.47 ? corpo.map((c) => c * 0.7) : FACES[face].some(([p, q]) => Math.hypot(a - p * 0.26, b - q * 0.26) < 0.1) ? pino : corpo;
+        cor = m > 0.47 ? corpo.map((c) => c * 0.7) : FACES[face].some(([p, q]) => Math.hypot(a - (p * passo) / (face === 6 ? seis : 1), b - q * passo * (face === 6 ? seis : 1)) < raio) ? pino : corpo;
       }
       const i = (y * width + x) * 4; const r = ruido();
       data[i] = cor[0] + r; data[i + 1] = cor[1] + r; data[i + 2] = cor[2] + r; data[i + 3] = 255;
@@ -36,6 +36,13 @@ test('a câmera lê os cinco dados, virados de qualquer jeito', () => {
 test('a câmera lê dado de outra cor e em toalha estampada', () => {
   assert.equal(lidos(espalhar([1, 3, 4, 6, 6]), { corpo: [170, 26, 34], pino: [240, 238, 232] }), '13466');
   assert.equal(lidos(espalhar([2, 3, 4, 5, 5]), { mesa: (x, y) => [[236, 232, 226], [214, 112, 108], [186, 40, 44]][(Math.floor(x / 56) & 1) + (Math.floor(y / 56) & 1)] }), '23455');
+});
+
+// Os dados do dono: pretos, com a bolinha grande e perto da vizinha, e o seis mais comprido do que largo.
+test('a câmera lê dado de bolinha grande', () => {
+  const op = { corpo: [16, 16, 18], pino: [236, 236, 232], mesa: () => [184, 186, 178], raio: 0.115, passo: 0.218, seis: 1.2 };
+  for (const faces of [[2, 3, 3, 3, 6], [1, 2, 4, 5, 6], [2, 2, 2, 2, 1], [6, 6, 5, 4, 4]]) assert.equal(lidos(espalhar(faces), op), [...faces].sort().join(''));
+  assert.equal(lidos([[2, 180, 200], [1, 245, 200], [6, 310, 200], [2, 180, 265], [3, 245, 265]], op), '12236');
 });
 
 test('dados encostados não viram um só', () => {

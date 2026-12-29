@@ -5,7 +5,6 @@
   const P = (globalThis.Placar ??= {});
 
   const PASSO = 8; // de quantos em quantos tons de cinza a foto é cortada
-  const MEIO = 1.92; // do centro do dado até a borda, contado em distâncias entre bolinhas vizinhas
   const mediana = (l) => { const o = [...l].sort((a, b) => a - b); return o[o.length >> 1] ?? 0; };
 
   // Cinza, com um borrão leve para tirar o chuvisco.
@@ -117,15 +116,15 @@
   };
 
   // ---------- Das bolinhas aos dados ----------
-  // O dado tem o centro `c` e dois eixos, `u` e `v`, do tamanho da distância entre bolinhas vizinhas. Os cantos ficam em ±u±v.
+  // O dado tem o centro `x`, `y` e dois eixos, `u` e `v`, do tamanho da distância entre bolinhas vizinhas. Os cantos ficam em ±u±v.
+  // Cada fabricante faz bolinha de um tamanho e mais perto ou mais longe da borda: por isso a borda é medida (`meio`), e não calculada.
   const FACES = {
     1: [[0, 0]], 2: [[1, 1], [-1, -1]], 3: [[1, 1], [0, 0], [-1, -1]], 4: [[1, 1], [-1, -1], [1, -1], [-1, 1]],
     5: [[1, 1], [-1, -1], [1, -1], [-1, 1], [0, 0]], 6: [[1, 1], [-1, -1], [1, -1], [-1, 1], [1, 0], [-1, 0]],
   };
-  const VAZIOS = Object.fromEntries(Object.entries(FACES).map(([face, pinos]) => {
-    const grade = [-1.45, -0.72, 0, 0.72, 1.45];
-    return [face, grade.flatMap((a) => grade.map((b) => [a, b])).filter(([a, b]) => pinos.every(([p, q]) => Math.hypot(p - a, q - b) > 0.66))];
-  }));
+  // Os pontos da face, com a distância de cada um até a bolinha mais próxima.
+  const GRADE = [-1.45, -0.97, -0.5, 0, 0.5, 0.97, 1.45];
+  const AMOSTRAS = Object.fromEntries(Object.entries(FACES).map(([face, pinos]) => [face, GRADE.flatMap((a) => GRADE.map((b) => [a, b, Math.min(...pinos.map(([p, q]) => Math.hypot(p - a, q - b)))]))]));
 
   // A cor em um ponto, como [vermelho, verde, azul, cinza], na média com os quatro vizinhos. Fora da foto, null.
   const coresDe = ({ data, width: L, height: A }) => (x, y) => {
@@ -138,30 +137,48 @@
   const corMedia = (cores) => [0, 1, 2, 3].map((c) => mediana(cores.map((x) => x[c])));
   const longe = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]));
 
-  // Entre as bolinhas tem que ter dado: a mesma cor em todo o resto da face. Devolve de 0 a 1.
-  const corpo = (cor, d) => {
-    const amostras = VAZIOS[d.face].map(([a, b]) => cor(d.x + a * d.u[0] + b * d.v[0], d.y + a * d.u[1] + b * d.v[1]));
-    if (amostras.includes(null)) return 0;
+  // Entre as bolinhas tem que ter dado: a mesma cor em todo o resto da face. Devolve a cor e a parte da face que tem essa cor.
+  const corpo = (cor, d, r) => {
+    const amostras = [];
+    for (const [a, b, dist] of AMOSTRAS[d.face]) {
+      if (dist < r / d.d + 0.2) continue;
+      const c = cor(d.x + a * d.u[0] + b * d.v[0], d.y + a * d.u[1] + b * d.v[1]);
+      if (!c) return null;
+      amostras.push(c);
+    }
     const base = corMedia(amostras);
     const contraste = d.pinos[0].sinal * (base[3] - mediana(d.pinos.map((p) => cor(p.x, p.y)?.[3] ?? base[3])));
-    if (contraste < 20) return 0;
-    return amostras.filter((c) => longe(c, base) < Math.max(20, 0.36 * contraste)).length / amostras.length;
+    if (contraste < 20) return null;
+    return { cor: base, contraste, inteiro: amostras.filter((c) => longe(c, base) < Math.max(20, 0.34 * contraste)).length / amostras.length };
   };
 
-  // O dado acaba logo depois das bolinhas: uma quina, uma sombra ou a mesa. É o que separa um dado de uma toalha de bolinhas.
-  // Devolve a parte da volta em que a cor muda no lugar da borda.
-  const VOLTA = Array.from({ length: 28 }, (_, i) => { const g = ((i + 0.5) * 2 * Math.PI) / 28; const m = Math.max(Math.abs(Math.cos(g)), Math.abs(Math.sin(g))); return [Math.cos(g) / m, Math.sin(g) / m]; });
-  const borda = (cor, d) => {
-    const passo = Math.min(0.12, 1 / d.d);
-    return VOLTA.filter(([a, b]) => {
-      const min = [255, 255, 255]; const max = [0, 0, 0];
-      for (let m = 1.55; m < 2.5; m += passo) {
-        const c = cor(d.x + m * (a * d.u[0] + b * d.v[0]), d.y + m * (a * d.u[1] + b * d.v[1]));
-        if (!c) return false;
-        for (let k = 0; k < 3; k++) { if (c[k] < min[k]) min[k] = c[k]; if (c[k] > max[k]) max[k] = c[k]; }
+  // O dado acaba logo depois das bolinhas: uma quina, uma sombra ou a mesa. É o que separa um dado de uma toalha de bolinhas. Sai do
+  // centro para todos os lados e anota onde a cor deixa de ser a do dado.
+  const RAIOS = 32;
+  const VOLTA = Array.from({ length: RAIOS }, (_, i) => { const g = ((i + 0.5) * 2 * Math.PI) / RAIOS; return [Math.cos(g), Math.sin(g)]; });
+  // Cada um dos quatro lados tem a sua medida. Vale a segunda menor: visto de viés, o lado que continua na lateral do dado, da mesma cor,
+  // parece mais longe. `firme` é a parte da volta que concorda com o próprio lado.
+  const medirLados = (lados) => {
+    const medidas = lados.map((l) => (l.length >= 4 ? mediana(l) : null)).filter((m) => m !== null).sort((a, b) => a - b);
+    if (medidas.length < 2) return { meio: 0, firme: 0 };
+    const meio = medidas[1];
+    return { meio, firme: lados.reduce((s, l) => { const m = mediana(l); return s + l.filter((x) => Math.abs(x - m) < 0.13 * meio && x < 1.6 * meio).length; }, 0) / RAIOS };
+  };
+  const ladoDe = (c, s) => (Math.abs(c) > Math.abs(s) ? (c > 0 ? 0 : 2) : s > 0 ? 1 : 3);
+  const borda = (cor, d, corDoDado, contraste, r) => {
+    const limite = Math.max(14, 0.1 * contraste);
+    const passo = Math.min(0.08, 0.7 / d.d);
+    const de = Math.min(1.75, Math.max(1.5, 1 + (r + 2.2) / d.d)); // depois da bolinha do canto
+    const lados = [[], [], [], []];
+    for (const [c, s] of VOLTA) {
+      const k = Math.max(Math.abs(c), Math.abs(s));
+      for (let m = de; m < 3.1; m += passo) {
+        const t = cor(d.x + (m / k) * (c * d.u[0] + s * d.v[0]), d.y + (m / k) * (c * d.u[1] + s * d.v[1]));
+        if (!t || longe(t, corDoDado) > limite) { lados[ladoDe(c, s)].push(m); break; }
       }
-      return longe(min, max) > 13;
-    }).length / VOLTA.length;
+    }
+    const { meio, firme } = medirLados(lados);
+    return { meio: (meio || 2.07) * d.d, firme };
   };
 
   // Procura rápida por perto de um ponto.
@@ -178,12 +195,13 @@
     };
   };
 
-  const FINA = 3.7; // a distância entre as bolinhas, em raios, vai de GROSSA (bolinha grande) a FINA (bolinha pequena)
-  const GROSSA = 1.95;
+  // A distância entre as bolinhas, em raios, vai de GROSSA (bolinha grande) a FINA (bolinha pequena).
+  const FINA = 3.7;
+  const GROSSA = 1.5;
   const doisOuMais = (bolinhas, cor) => {
     const achados = [];
     const vizinhas = indice(bolinhas);
-    const perto = (x, y, ate, r) => vizinhas(x, y, ate).find((p) => p.r > 0.65 * r && p.r < 1.5 * r);
+    const perto = (x, y, ate, r) => vizinhas(x, y, ate).filter((p) => p.r > 0.65 * r && p.r < 1.5 * r).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
     bolinhas.forEach((p, i) => { p.n = i; });
     for (const a of bolinhas) {
       for (const b of vizinhas(a.x, a.y, 2 * Math.SQRT2 * FINA * 1.25 * a.r)) {
@@ -199,7 +217,7 @@
         const outra = vizinhas(x, y, 1.47 * meia).filter((p) => {
           if (p === a || p === b || p.r < 0.65 * r || p.r > 1.5 * r) return false;
           const px = p.x - x; const py = p.y - y; const m = Math.hypot(px, py);
-          return m > 0.68 * meia && Math.abs(ax * px + ay * py) < 0.42 * m * meia && ax * py - ay * px > 0;
+          return m > 0.68 * meia && Math.abs(ax * px + ay * py) < 0.52 * m * meia && ax * py - ay * px > 0;
         }).map((p) => [p, perto(2 * x - p.x, 2 * y - p.y, 0.32 * d, r)]).find(([, q]) => q);
         let face; let pinos; let u; let v;
         if (outra) {
@@ -215,64 +233,91 @@
           pinos = centro ? [a, b, centro] : [a, b];
           face = centro ? 3 : 2;
         }
-        const dado = { face, x, y, u, v, d: Math.sqrt(Math.abs(u[0] * v[1] - u[1] * v[0])), pinos };
+        const det = u[0] * v[1] - u[1] * v[0];
+        const lados = [Math.hypot(...u), Math.hypot(...v)];
+        const comprido = lados[1] / lados[0];
+        if (face === 6 ? comprido < 0.85 || comprido > 2 : comprido < 0.7 || comprido > 1.43) continue;
+        const dado = { face, x, y, u, v, d: Math.sqrt(Math.abs(det)), pinos };
         if (dado.d < GROSSA * r || dado.d > FINA * r) continue;
         // Bolinha sobrando dentro do dado: o desenho é outro.
-        const det = u[0] * v[1] - u[1] * v[0];
         const sobra = vizinhas(x, y, 2.4 * meia).some((p) => {
           if (pinos.includes(p) || p.r < 0.6 * r || p.r > 2 * r || p.contraste < 0.4 * a.contraste) return false;
           const px = p.x - x; const py = p.y - y;
           return Math.abs((px * v[1] - py * v[0]) / det) < 1.4 && Math.abs((u[0] * py - u[1] * px) / det) < 1.4;
         });
         if (sobra) continue;
-        const inteiro = corpo(cor, dado);
-        if (inteiro < 0.8) continue;
-        const beira = borda(cor, dado);
-        if (beira < 0.2) continue;
+        const face1 = corpo(cor, dado, r);
+        if (!face1 || face1.inteiro < 0.8) continue;
+        // O seis costuma ser mais comprido do que largo, mas o dado é quadrado.
+        const quadrado = face === 6 ? { ...dado, u: u.map((c) => (c * dado.d) / lados[0]), v: v.map((c) => (c * dado.d) / lados[1]) } : dado;
+        const beira = borda(cor, quadrado, face1.cor, face1.contraste, r);
         const raios = pinos.map((p) => p.r);
-        const torto = (centro ? Math.hypot(centro.x - x, centro.y - y) / d : 0) + 0.5 * (Math.max(...raios) / Math.min(...raios) - 1) + (outra ? 0 : 0.5 * Math.abs(a.achatada - b.achatada));
-        achados.push({ ...dado, certeza: inteiro * (0.3 + 0.7 * beira) * Math.max(0.3, 1 - torto) });
+        const torto = (centro ? Math.hypot(centro.x - x, centro.y - y) / d : 0) + 0.5 * (Math.max(...raios) / Math.min(...raios) - 1) + (outra ? 0 : Math.abs(a.achatada - b.achatada));
+        achados.push({ ...dado, r, meio: beira.meio, cor: face1.cor, certeza: face1.inteiro * (0.3 + 0.7 * Math.min(1, beira.firme / 0.65)) * Math.max(0.3, 1 - torto) });
       }
     }
     return achados;
   };
 
-  // O um é uma bolinha sozinha, e por isso precisa da borda do dado em volta. Sem achar a borda (dado branco em toalha branca), fica
-  // `solto`: só vale se o tamanho combinar com os outros dados.
-  const uns = (bolinhas, cor) => bolinhas.flatMap((p) => {
+  // O um é uma bolinha sozinha, e por isso precisa da borda do dado em volta: experimenta o quadrado em cada giro e fica com o que
+  // encaixa melhor. Sem achar a borda (dado branco em toalha branca) fica `solto`, e só vale junto de outros dados iguais a ele.
+  const uns = (bolinhas, cor) => {
+    const vizinhas = indice(bolinhas);
+    return bolinhas.flatMap((p) => umDe(p, cor, (raio) => vizinhas(p.x, p.y, raio).some((q) => q !== p && q.r > 0.6 * p.r && q.r < 1.6 * p.r && q.achatada > 0.68 && q.contraste > 0.4 * p.contraste)));
+  };
+  const umDe = (p, cor, temOutra) => {
     if (p.achatada < 0.68) return [];
-    const RAIOS = 32;
-    const volta = Array.from({ length: RAIOS }, (_, i) => [Math.cos((i * 2 * Math.PI) / RAIOS), Math.sin((i * 2 * Math.PI) / RAIOS)]);
-    const anel = volta.map(([c, s]) => cor(p.x + 1.8 * p.r * c, p.y + 1.8 * p.r * s));
+    const anel = VOLTA.map(([c, s]) => cor(p.x + (p.r + 2 + 0.5 * p.r) * c, p.y + (p.r + 2 + 0.5 * p.r) * s));
     if (anel.includes(null)) return [];
     const base = corMedia(anel);
     const contraste = p.sinal * (base[3] - cor(p.x, p.y)[3]);
     if (contraste < 24) return [];
-    const doDado = (c) => c && longe(c, base) < Math.max(16, 0.22 * contraste);
-    if (anel.filter(doDado).length < 0.85 * RAIOS) return [];
-    const TETO = 9 * p.r;
-    const alcance = volta.map(([c, s]) => { let m = 1.8 * p.r; while (m < TETO && doDado(cor(p.x + m * c, p.y + m * s))) m += 1; return m; }).sort((a, b) => a - b);
-    const h = alcance[Math.floor(RAIOS * 0.2)];
-    if (h < 2.4 * p.r) return [];
-    const fechados = alcance.filter((m) => m < Math.min(TETO, 1.65 * h)).length / RAIOS;
-    const achado = { face: 1, x: p.x, y: p.y, pinos: [p] };
-    if (h < 8 * p.r && fechados >= 0.7) return [{ ...achado, d: h / MEIO, certeza: fechados }];
-    return [{ ...achado, d: 0, certeza: 0.5 }];
-  });
+    const limite = Math.max(14, 0.1 * contraste);
+    const doDado = (c) => c && longe(c, base) < limite;
+    if (anel.filter((c) => longe(c, base) < Math.max(20, 0.2 * contraste)).length < 0.9 * RAIOS) return [];
+    const TETO = 11 * p.r;
+    const alcance = VOLTA.map(([c, s]) => { for (let m = 1.5 * p.r + 2; m < TETO; m += 0.8) if (!doDado(cor(p.x + m * c, p.y + m * s))) return m; return Infinity; });
+    let melhor = { firme: 0 };
+    for (let giro = 0; giro < 90; giro += 6) {
+      const g = (giro * Math.PI) / 180;
+      const lados = [[], [], [], []];
+      alcance.forEach((m, i) => {
+        if (m === Infinity) return;
+        const w = ((i + 0.5) * 2 * Math.PI) / RAIOS - g; const c = Math.cos(w); const s = Math.sin(w);
+        lados[ladoDe(c, s)].push(m * Math.max(Math.abs(c), Math.abs(s)));
+      });
+      const medida = medirLados(lados);
+      if (medida.firme > melhor.firme) melhor = { ...medida, u: [Math.cos(g), Math.sin(g)] };
+    }
+    const achado = { face: 1, x: p.x, y: p.y, r: p.r, pinos: [p], cor: base };
+    const cercado = melhor.firme >= 0.45 && melhor.meio > 2.4 * p.r && melhor.meio < 7.5 * p.r;
+    // Com outra bolinha na mesma face, não é um. Sem a borda, a conta é pelo tamanho da bolinha.
+    if (temOutra(cercado ? 0.8 * melhor.meio : 4.2 * p.r)) return [];
+    if (cercado) return [{ ...achado, u: melhor.u, meio: melhor.meio, certeza: 0.3 + 0.7 * Math.min(1, melhor.firme / 0.7) }];
+    return [{ ...achado, meio: 0, certeza: 0.4 }];
+  };
 
-  // Os dados são do mesmo tamanho, não se sobrepõem e são cinco. Entre os achados, fica o grupo que explica mais bolinhas.
+  // Os dados são do mesmo jogo: mesmo tamanho, mesma cor e bolinhas iguais. Não se sobrepõem e são cinco. Cada achado serve de modelo
+  // uma vez, e fica o grupo que explica mais bolinhas.
   const escolher = (achados) => {
     let melhor = { peso: 0, dados: [] };
-    const bases = achados.filter((h) => h.d).map((h) => h.d).sort((a, b) => a - b).filter((d, i, l) => !i || d > l[i - 1] * 1.03);
-    for (const base of bases) {
-      const lista = achados.filter((h) => (h.d ? h.d > 0.75 * base && h.d < 1.34 * base : h.pinos[0].r > 0.24 * base && h.pinos[0].r < 0.8 * base))
-        .map((h) => ({ ...h, d: h.d || base, peso: (h.pinos.length + 0.4) * h.certeza * (1 - Math.abs(Math.log((h.d || base) / base))) * Math.min(1, mediana(h.pinos.map((p) => p.contraste)) / 64) }))
-        .sort((a, b) => b.peso - a.peso).slice(0, 60);
-      const briga = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) < 0.82 * MEIO * (a.d + b.d) || a.pinos.some((p) => b.pinos.includes(p));
+    const briga = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) < 0.82 * (a.meio + b.meio) || a.pinos.some((p) => b.pinos.includes(p));
+    const modelos = achados.filter((h) => h.meio && h.certeza > 0.45).sort((a, b) => b.pinos.length * b.certeza - a.pinos.length * a.certeza).slice(0, 80);
+    for (const m of modelos) {
+      const lista = achados.flatMap((h) => {
+        if (h.pinos[0].sinal !== m.pinos[0].sinal) return [];
+        const meio = h.meio || m.meio;
+        const tamanho = Math.abs(Math.log(meio / m.meio));
+        const tinta = longe(h.cor, m.cor);
+        const bola = h.r / meio / (m.r / m.meio);
+        if (tamanho > 0.29 || tinta > (h.meio ? 70 : 35) || bola < 0.68 || bola > (h.face === 1 ? 2 : m.face === 1 ? 1.2 : 1.45)) return [];
+        const contraste = Math.min(1, mediana(h.pinos.map((p) => p.contraste)) / 64);
+        return [{ ...h, meio, peso: (h.pinos.length + 0.4) * h.certeza * contraste * (1 - tamanho) * (1 - tinta / 160) }];
+      }).sort((a, b) => b.peso - a.peso).slice(0, 60);
       let passos = 0;
       const tentar = (de, dados, peso) => {
         if (peso > melhor.peso) melhor = { peso, dados: [...dados] };
-        if (dados.length === 5 || passos++ > 20000) return;
+        if (dados.length === 5 || passos++ > 5000) return;
         for (let i = de; i < lista.length; i++) {
           let teto = peso;
           for (let k = i; k < Math.min(lista.length, i + 5 - dados.length); k++) teto += lista[k].peso;
@@ -294,7 +339,7 @@
     const bolinhas = [1, -1].map((sinal) => acharBolinhas(cinza, L, A, sinal).sort((a, b) => b.contraste - a.contraste).slice(0, 1500));
     const { dados, peso } = escolher(bolinhas.flatMap((b) => [...doisOuMais(b, cor), ...uns(b, cor)]));
     return {
-      dados: dados.map(({ face, x, y, d, u, certeza }) => ({ face, x, y, lado: 2 * MEIO * d, angulo: u ? Math.atan2(u[1], u[0]) : null, certeza })).sort((a, b) => a.y - b.y || a.x - b.x),
+      dados: dados.map(({ face, x, y, meio, u, certeza }) => ({ face, x, y, lado: 2 * meio, angulo: u ? Math.atan2(u[1], u[0]) : null, certeza })).sort((a, b) => a.y - b.y || a.x - b.x),
       peso, bolinhas: bolinhas.flat(),
     };
   };

@@ -70,16 +70,16 @@
     achar('da').replaceChildren(...da.map(({ c, pontos }) => no('li', {}, c.nome, ...(c.tipo === 'fixa' ? [no('small', {}, `ou ${pontos + partida.boca} de mão`)] : []), no('b', {}, String(pontos)))));
   };
 
-  // A última foto lida, para desenhar de novo quando ligam as bolinhas e para guardar.
+  // A última foto lida, para desenhar de novo quando ligam as bolinhas e para guardar. A `pronta` é a leitura que a câmera já fez.
   let ultima = null;
-  const concluir = (fonte, larg, alt) => {
+  const concluir = (fonte, larg, alt, pronta = null) => {
     const de = performance.now();
-    const leitura = lerCaprichado(fonte, larg, alt);
-    const foi = performance.now() - de;
+    const leitura = pronta ?? lerCaprichado(fonte, larg, alt);
+    const foi = pronta ? pronta.foi : performance.now() - de;
     ultima = { fonte, larg, alt, leitura };
     desenhar(fonte, larg, alt, leitura);
     faces = Array.from({ length: 5 }, (_, i) => leitura.dados[i]?.face ?? 0);
-    estado.textContent = leitura.dados.length === 5 ? (leitura.dados.every((d) => d.certeza > 0.6) ? 'Li os cinco dados.' : 'Li os cinco, mas confira os de amarelo.') : 'Faltou dado. Tente mais de perto, de cima e com mais luz, ou complete embaixo.';
+    estado.textContent = leitura.dados.length === 5 ? (leitura.dados.every((d) => d.certeza > 0.6) ? 'Li os cinco dados.' : 'Li os cinco, mas confira os de amarelo.') : 'Faltou dado. Tente mais de perto, bem de cima e com mais luz, ou complete embaixo.';
     achar('bastidores').hidden = false;
     achar('medida').textContent = `Foto de ${larg} × ${alt}, lida em ${leitura.maior} pontos e ${(foi / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1, minimumFractionDigits: 1 })} s. Certeza: ${leitura.dados.map((d) => `${d.face} (${Math.round(d.certeza * 100)}%)`).join(', ') || 'nada'}.`;
     mostrarResultado();
@@ -94,37 +94,49 @@
   });
 
   // ---------- Câmera ----------
-  // Lê ao vivo. Quando os cinco dados saem iguais em IGUAIS leituras seguidas, para sozinha. O botão para na hora.
-  const IGUAIS = 3;
-  let fluxo = null; let abrindo = false;
+  // Lê ao vivo, e cada leitura é um voto. Uma sozinha pode errar, por tremida ou reflexo: para quando a mesma ganha VOTOS das últimas
+  // JANELA, e fica com a foto em que ela saiu melhor. O botão para na hora.
+  const VOTOS = 4; const JANELA = 6;
+  let fluxo = null; let abrindo = false; let votos = [];
   const video = Object.assign(document.createElement('video'), { muted: true, playsInline: true });
   const fechar = () => { fluxo?.getTracks().forEach((t) => t.stop()); fluxo = null; video.srcObject = null; botao.textContent = 'Ler de novo com a câmera'; };
-  const parar = () => {
-    const c = document.createElement('canvas'); c.width = video.videoWidth; c.height = video.videoHeight; c.getContext('2d').drawImage(video, 0, 0);
-    fechar();
-    if (c.width) concluir(c, c.width, c.height);
+  const tirar = () => { const c = document.createElement('canvas'); c.width = video.videoWidth; c.height = video.videoHeight; c.getContext('2d').drawImage(video, 0, 0); return c; };
+  // A leitura mais votada, pela sua melhor foto. Só entram as que viram os cinco dados.
+  const maisVotada = () => {
+    const iguais = votos.filter((v) => v.faces).map((v) => votos.filter((x) => x.faces === v.faces)).sort((a, b) => b.length - a.length)[0] ?? [];
+    return { quantos: iguais.length, melhor: iguais.sort((a, b) => b.certeza - a.certeza)[0] };
+  };
+  const parar = (voto) => {
+    const foto = voto?.foto ?? tirar();
+    fechar(); votos = [];
+    if (foto.width) concluir(foto, foto.width, foto.height, voto?.leitura);
   };
   const aoVivo = () => {
-    let antes = ''; let iguais = 0;
     const meu = fluxo;
+    votos = [];
     const olhar = () => {
       if (fluxo !== meu) return;
       if (video.videoWidth) {
-        const leitura = lerEm(video, video.videoWidth, video.videoHeight, 900);
-        desenhar(video, video.videoWidth, video.videoHeight, leitura);
+        const foto = tirar();
+        const de = performance.now();
+        const leitura = lerEm(foto, foto.width, foto.height, 900);
+        leitura.foi = performance.now() - de;
+        desenhar(foto, foto.width, foto.height, leitura);
         const n = leitura.dados.length;
-        const agora = n === 5 && leitura.dados.every((d) => d.certeza > 0.55) ? leitura.dados.map((d) => d.face).sort().join('') : '';
-        iguais = agora && agora === antes ? iguais + 1 : agora ? 1 : 0; antes = agora;
-        const diz = n === 5 ? 'Vi os cinco. Segure firme...' : n ? `Vi ${n} de 5. Chegue mais perto, de cima.` : 'Aponte para os dados, de cima.';
+        const certeza = Math.min(1, ...leitura.dados.map((d) => d.certeza));
+        votos.push({ faces: n === 5 && certeza > 0.55 ? leitura.dados.map((d) => d.face).sort().join('') : '', certeza, foto, leitura });
+        votos = votos.slice(-JANELA);
+        const diz = n === 5 ? 'Vi os cinco. Segure firme...' : n ? `Vi ${n} de 5. Chegue mais perto, bem de cima.` : 'Aponte para os dados, bem de cima.';
         if (estado.textContent !== diz) estado.textContent = diz;
-        if (iguais >= IGUAIS) { parar(); return; }
+        const { quantos, melhor } = maisVotada();
+        if (quantos >= VOTOS) { parar(melhor); return; }
       }
       setTimeout(olhar, 40);
     };
     olhar();
   };
   botao.addEventListener('click', async () => {
-    if (fluxo) { parar(); return; }
+    if (fluxo) { const { quantos, melhor } = maisVotada(); parar(quantos >= 2 ? melhor : null); return; }
     if (abrindo) return;
     abrindo = true;
     achar('resultado').hidden = true; achar('bastidores').hidden = true;
