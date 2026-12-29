@@ -398,10 +398,11 @@
     return `${partida.jogadores[j].nome}: desfez ${casa}${antes === null ? '' : `, voltou para ${antes || 'riscado'}`}`;
   };
 
-  // Quem não sabe se foi ouvido repete, e quem foi mal ouvido corrige. Só que a vez já é do próximo. Por isso, a mesma casa
-  // logo em seguida ainda é da mesma pessoa.
-  const REPETIDA = 8000;
-  P.ehRepeticao = (marca, ultima, agora) => Boolean(ultima && (!marca.erro || marca.erro === 'cheia') && marca.id === ultima.id && agora - ultima.quando < REPETIDA);
+  // Quem foi mal ouvido corrige logo em seguida, e a vez já é do próximo. Por isso, a mesma casa com outros pontos ainda é da mesma
+  // pessoa. Com os mesmos pontos não há o que corrigir, porque a voz já confirmou: é a próxima pessoa, que fez igual. Só se ela já
+  // preencheu essa casa é que é repetição.
+  const CORRIGE = 8000;
+  P.ehCorrecao = (marca, ultima, agora) => Boolean(ultima && marca.id === ultima.id && agora - ultima.quando < CORRIGE && (marca.erro ? marca.erro === 'cheia' : marca.pontos !== ultima.pontos));
 
   // "o que falta pro Beto", "a Ana pode fazer general": a pergunta é sobre essa pessoa. Nome solto é só alguém sendo
   // chamado ("Beto, o que é bom?"), e aí vale quem está na vez. `citado` é a palavra que veio antes do nome: "pro", "da".
@@ -502,10 +503,14 @@
 
   // Se o microfone pegar o fim da própria voz, "Ana, o três é bom" parece outra pergunta. É eco quando só fala de casas que
   // a resposta acabou de citar. A pessoa não conta, porque o nome solto na resposta não diz de quem se pergunta.
-  // Na marca é a mesma casa com os mesmos pontos, ou só o fim deles: "dezesseis" pode chegar como "seis".
+  // Na marca é a mesma casa com os mesmos pontos, ou só o fim deles: "dezesseis" pode chegar como "seis", e "4 no um", como "o num".
+  // O microfone só pega o fim da voz. Quem diz a frase inteira, ou o nome de outra pessoa, é a próxima pessoa, que fez igual.
   P.ehEco = (pedido, respondido) => {
     if (pedido.marca && respondido?.marca) {
       const [novo, antigo] = [pedido.marca, respondido.marca];
+      const inteira = !antigo.erro && antigo.pontos !== null && respondido.dito && pedido.dito === respondido.dito;
+      if (inteira || (pedido.comNome && pedido.j !== respondido.j)) return false;
+      if (novo.duvida && novo.id === antigo.id) return true;
       return novo.id === antigo.id && (novo.pontos === antigo.pontos || (novo.pontos > 0 && antigo.pontos > 0 && P.porExtenso(antigo.pontos).endsWith(P.porExtenso(novo.pontos))));
     }
     return Boolean(pedido.casas && respondido?.casas) && pedido.casas.every((id) => respondido.casas.includes(id));

@@ -571,14 +571,14 @@
     const { j, marca, comNome, vez } = pedido;
     if (escrevendo) return;
     const agora = Date.now();
-    const repetida = !comNome && marca.pontos !== null && P.ehRepeticao(marca, ultimaFalada, agora);
-    if (marca.erro && !repetida) {
+    const corrige = !comNome && marca.pontos !== null && P.ehCorrecao(marca, ultimaFalada, agora);
+    if (marca.erro && !corrige) {
       avisar(P.dizerMarca(partida, j, marca));
       dizer(P.dizerMarca(partida, j, marca, true));
       return;
     }
-    const dono = repetida ? ultimaFalada.j : j;
-    ultimaFalada = { j: dono, id: marca.id, quando: agora };
+    const dono = corrige ? ultimaFalada.j : j;
+    ultimaFalada = { j: dono, id: marca.id, pontos: marca.pontos, quando: agora };
     marcar(dono, P.casa(partida, marca.id), marca.pontos);
     const feita = { id: marca.id, pontos: marca.pontos };
     avisar(P.dizerMarca(partida, dono, feita));

@@ -54,7 +54,7 @@ A partida fica guardada só no aparelho. Quando sai versão nova, o app se atual
 | desfaz, desfaz a última | o mesmo que o botão **Desfazer** |
 | 16 no 4 pro Beto | para o Beto, mesmo fora da vez dele |
 
-Sem dizer o nome de alguém, a marca vai para quem está na vez. A voz confirma do jeito que você falou: para "bote 3 no 1", ela diz "3 no um", e para "marca a fula", "fula". O nome só entra se você disser, como em "16 no quatro pro Beto". No topo aparece por uns segundos o que foi marcado e para quem: "Ana: 3 no um". Se não der para marcar, ela também diz: "Ana, não posso marcar 8 no três". Entendeu errado? Use **Desfazer**, diga logo os pontos certos da mesma casa ("não, 12 no 4") ou diga "apaga o 4".
+Sem dizer o nome de alguém, a marca vai para quem está na vez. A voz confirma do jeito que você falou: para "bote 3 no 1", ela diz "3 no um", e para "marca a fula", "fula". O nome só entra se você disser, como em "16 no quatro pro Beto". No topo aparece por uns segundos o que foi marcado e para quem: "Ana: 3 no um". Se não der para marcar, ela também diz: "Ana, não posso marcar 8 no três". Entendeu errado? Use **Desfazer**, diga logo os pontos certos da mesma casa ("não, 12 no 4") ou diga "apaga o 4". Se a próxima pessoa fez a mesma jogada, é só dizer igual. Se ela jogou na mesma casa com outros pontos, e logo em seguida, diga também o nome, senão vale como correção.
 
 "Apaga o 4" vale para quem acabou de marcar o quatro. Se a última marca foi em outra casa, vale para quem está na vez. Para apagar de outra pessoa, diga o nome: "apaga o 4 do Beto".
 

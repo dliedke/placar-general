@@ -655,14 +655,47 @@ test('entre o que o microfone acha que ouviu, vale a marca possível, e a mais n
   assert.equal(marca(['seis no quatro']).erro, 'impossivel');
 });
 
-test('a mesma casa logo em seguida é repetição ou correção, não a vez do próximo', () => {
-  const ultima = { j: 0, id: 'n4', quando: 1000 };
-  assert.equal(P.ehRepeticao({ id: 'n4', pontos: 16 }, ultima, 5000), true);
-  assert.equal(P.ehRepeticao({ id: 'n4', pontos: 16 }, ultima, 20000), false);
-  assert.equal(P.ehRepeticao({ id: 'n3', pontos: 9 }, ultima, 5000), false);
-  assert.equal(P.ehRepeticao({ id: 'n4', pontos: 16, erro: 'cheia' }, ultima, 5000), true);
-  assert.equal(P.ehRepeticao({ id: 'n4', pontos: 5, erro: 'impossivel' }, ultima, 5000), false);
-  assert.equal(P.ehRepeticao({ id: 'n4', pontos: 16 }, null, 5000), false);
+test('a mesma casa logo em seguida, com outros pontos, é correção, e com os mesmos é a próxima pessoa', () => {
+  const ultima = { j: 0, id: 'n4', pontos: 16, quando: 1000 };
+  assert.equal(P.ehCorrecao({ id: 'n4', pontos: 12 }, ultima, 5000), true);
+  assert.equal(P.ehCorrecao({ id: 'n4', pontos: 0 }, ultima, 5000), true);
+  assert.equal(P.ehCorrecao({ id: 'n4', pontos: 16 }, ultima, 5000), false); // fez igual
+  assert.equal(P.ehCorrecao({ id: 'n4', pontos: 12 }, ultima, 20000), false);
+  assert.equal(P.ehCorrecao({ id: 'n3', pontos: 9 }, ultima, 5000), false);
+  // A próxima já preencheu essa casa: quem fala ainda é a mesma pessoa.
+  assert.equal(P.ehCorrecao({ id: 'n4', pontos: 16, erro: 'cheia' }, ultima, 5000), true);
+  assert.equal(P.ehCorrecao({ id: 'n4', pontos: 12, erro: 'cheia' }, ultima, 5000), true);
+  assert.equal(P.ehCorrecao({ id: 'n4', pontos: 5, erro: 'impossivel' }, ultima, 5000), false);
+  assert.equal(P.ehCorrecao({ id: 'n4', pontos: 16 }, null, 5000), false);
+});
+
+test('duas pessoas seguidas fazem a mesma jogada, e nenhuma é eco da voz', () => {
+  for (const mesa of MESAS) {
+    for (const t of ['5 no 5', 'cinco no cinco', 'marca um no um', 'marca um', 'marca a fula', 'fula de mão', 'risca o general', 'pau no um', 'no cinco, 5', 'marca o num']) {
+      const p = nova(['Ana', 'Beto'], mesa);
+      const primeira = P.entender(p, t);
+      if (primeira.marca.erro) continue; // nem toda cartela tem de mão
+      const ultima = { j: primeira.j, id: primeira.marca.id, pontos: primeira.marca.pontos, quando: 0 };
+      P.marcar(p, primeira.j, primeira.marca.id, primeira.marca.pontos);
+      const segunda = P.entender(p, t);
+      assert.equal(segunda.j, 1, t);
+      assert.ok(!P.ehEco(segunda, primeira), t);
+      assert.ok(!P.ehCorrecao(segunda.marca, ultima, 1000), t);
+    }
+  }
+  const p = nova();
+  const ana = P.entender(p, 'Ana, 5 no 5');
+  assert.ok(!P.ehEco(P.entender(p, 'Beto, 5 no 5'), ana)); // a voz não disse "Beto"
+  assert.ok(P.ehEco(P.entender(p, '5 no 5'), ana)); // o fim de "Ana, 5 no cinco"
+  // "Quatro no um" termina com o som de "o num".
+  assert.ok(P.ehEco(P.entender(p, 'o num'), P.entender(p, '4 no 1')));
+  // Recusada, a mesma ordem continua sendo eco, para o "não posso" não entrar em laço.
+  const recusada = P.entender(p, '8 no 3');
+  assert.ok(P.ehEco(P.entender(p, '8 no 3'), recusada));
+  P.marcar(p, 0, 'n3', 9);
+  const cheia = P.entender(p, 'Ana, 9 no 3');
+  assert.equal(cheia.marca.erro, 'cheia');
+  assert.ok(P.ehEco(P.entender(p, 'Ana, 9 no 3'), cheia));
 });
 
 test('conversa sobre os pontos não marca nada', () => {
@@ -730,13 +763,14 @@ test('a marca escolhida depois da câmera é confirmada como a de quem falou', (
 });
 
 test('o que a voz diz ao confirmar ou recusar não vira outra ordem', () => {
-  // O microfone pode pegar só o fim dela: ou não quer dizer nada, ou é o eco do que acabou de ser respondido.
-  const semEco = (partida, texto, marca) => {
+  // O microfone pode pegar só o fim dela: ou não quer dizer nada, ou é o eco do que acabou de ser respondido. A confirmação inteira,
+  // ou só sem o "no" do começo, ele não pega, porque está surdo enquanto a voz fala: aí é a próxima pessoa.
+  const semEco = (partida, texto, respondido) => {
     const palavras = texto.split(' ');
     palavras.forEach((_, i) => {
       const fim = palavras.slice(i).join(' ');
       const pedido = P.entender(partida, fim);
-      assert.ok(!pedido || P.ehEco(pedido, { j: 0, casas: null, marca }), `${texto} -> ${fim}`);
+      assert.ok(!pedido || (i < 2 && respondido.dito && pedido.dito === respondido.dito) || P.ehEco(pedido, respondido), `${texto} -> ${fim}`);
     });
   };
   for (const mesa of MESAS) {
@@ -748,7 +782,7 @@ test('o que a voz diz ao confirmar ou recusar não vira outra ordem', () => {
       for (let pontos = 0; pontos <= 12 * mesa.dados; pontos++) falas.push({ id, pontos, erro: validos.includes(pontos) ? 'cheia' : 'impossivel' });
       for (const marca of falas) {
         if (marca.erro === 'inexistente' && !P.CARTELAS.completa.casas.some((x) => x.id === id)) continue;
-        semEco(c, P.dizerMarca(c, 0, marca, true), marca);
+        semEco(c, P.dizerMarca(c, 0, marca, true), { j: 0, casas: null, marca });
       }
       // Cada jeito de mandar, com e sem o nome, e cada fim da confirmação.
       const [o, no] = [P.comArtigo(casa), `n${P.comArtigo(casa)}`];
@@ -757,13 +791,13 @@ test('o que a voz diz ao confirmar ou recusar não vira outra ordem', () => {
       for (const ordem of ordens.flatMap((x) => [x, `${x} pro Beto`, `${x} da Ana`, `Beto, ${x}`])) {
         const pedido = P.entender(c, ordem);
         assert.ok(pedido?.dito, ordem);
-        semEco(c, P.confirmar(pedido), pedido.marca);
+        semEco(c, P.confirmar(pedido), pedido);
       }
       // E a que veio do toque, depois da câmera.
-      for (const pontos of validos) semEco(c, P.confirmar(P.pedidoDoToque(c, 0, { id, pontos }, casa.tipo === 'fixa' && pontos > P.valor(c, casa))), { id, pontos });
+      for (const pontos of validos) { const toque = P.pedidoDoToque(c, 0, { id, pontos }, casa.tipo === 'fixa' && pontos > P.valor(c, casa)); semEco(c, P.confirmar(toque), toque); }
       P.marcar(c, 0, id, validos.at(-1));
       const apaga = P.entender(c, `apaga ${o}`);
-      semEco(c, P.confirmar(apaga), apaga.marca);
+      semEco(c, P.confirmar(apaga), apaga);
       P.desfazer(c);
     }
   }
