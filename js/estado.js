@@ -48,8 +48,8 @@
     else if (P.vez(p) !== j) p.vezDe = j;
   };
 
-  const arrumarPontos = (cartela, pontos) => Object.fromEntries(
-    P.CARTELAS[cartela].casas.filter((c) => c.tipo === 'fixa').map((c) => [c.id, inteiro(pontos?.[c.id], 1, P.MAX_PONTOS, c.pontos)]),
+  const arrumarPontos = (cartela, pontos, dados) => Object.fromEntries(
+    P.CARTELAS[cartela].casas.filter((c) => c.tipo === 'fixa').map((c) => [c.id, inteiro(pontos?.[c.id], 1, P.MAX_PONTOS, c.pontos * P.emDobro(dados))]),
   );
 
   // Ensina a voz a dizer um nome. Vazio ou igual ao nome volta ao normal.
@@ -73,14 +73,15 @@
   };
 
   // As vitórias da turma e o jeito de falar cada nome seguem pelo nome. A da partida anterior só conta se ela terminou.
-  P.novaPartida = ({ nomes, cartela = 'classica', pontos, boca, inicio = 0 }, anterior = null) => {
+  P.novaPartida = ({ nomes, cartela = 'classica', dados = 5, pontos, boca, inicio = 0 }, anterior = null) => {
     const vitorias = anterior ? P.vitorias(anterior) : new Map();
     const jogadores = P.arrumarNomes(nomes).map((nome) => ({ nome, vitorias: vitorias.get(nome) ?? 0, marcas: {} }));
     return {
       id: Date.now(), // liga a partida à cópia dela nas partidas terminadas
       cartela,
-      pontos: arrumarPontos(cartela, pontos),
-      boca: inteiro(boca, 0, P.MAX_PONTOS, P.CARTELAS[cartela].boca),
+      dados,
+      pontos: arrumarPontos(cartela, pontos, dados),
+      boca: inteiro(boca, 0, P.MAX_PONTOS, P.CARTELAS[cartela].boca * P.emDobro(dados)),
       inicio: inicio % jogadores.length,
       vezDe: null,
       jogadores,
@@ -91,7 +92,7 @@
   };
 
   // Mesma turma e mesmas regras; começa o próximo da mesa.
-  P.revanche = (p) => P.novaPartida({ nomes: p.jogadores.map((j) => j.nome), cartela: p.cartela, pontos: p.pontos, boca: p.boca, inicio: p.inicio + 1 }, p);
+  P.revanche = (p) => P.novaPartida({ nomes: p.jogadores.map((j) => j.nome), cartela: p.cartela, dados: p.dados, pontos: p.pontos, boca: p.boca, inicio: p.inicio + 1 }, p);
 
   const gravar = (p, j, id, pontos) => {
     if (pontos === null) delete p.jogadores[j].marcas[id];
@@ -126,7 +127,7 @@
   // Refaz a partida guardada campo por campo, para um dado estragado não derrubar o placar.
   P.completar = (d) => {
     if (!d || typeof d !== 'object' || !Object.hasOwn(P.CARTELAS, d.cartela) || !Array.isArray(d.jogadores) || d.jogadores.length < P.MIN_JOGADORES) return null;
-    const p = P.novaPartida({ nomes: d.jogadores.map((j) => j?.nome), cartela: d.cartela, pontos: d.pontos, boca: d.boca, inicio: inteiro(d.inicio, 0, P.MAX_JOGADORES, 0) });
+    const p = P.novaPartida({ nomes: d.jogadores.map((j) => j?.nome), cartela: d.cartela, dados: Object.hasOwn(P.MODALIDADES, d.dados) ? Number(d.dados) : 5, pontos: d.pontos, boca: d.boca, inicio: inteiro(d.inicio, 0, P.MAX_JOGADORES, 0) });
     const vale = (casa, n) => Number.isInteger(n) && P.podeMarcar(p, casa, n);
     p.jogadores.forEach((j, i) => {
       const salvo = d.jogadores[i];
@@ -148,7 +149,7 @@
 
   // ---------- Partidas terminadas ----------
   // Cada uma guarda o bastante para as contas do `regras.js` funcionarem nela: `P.frase`, `P.classificacao`.
-  const resumir = ({ id, cartela, pontos, boca, jogadores }, quando) => ({ id, quando, cartela, pontos: { ...pontos }, boca, jogadores: jogadores.map(({ nome, marcas }) => ({ nome, marcas: { ...marcas } })) });
+  const resumir = ({ id, cartela, dados, pontos, boca, jogadores }, quando) => ({ id, quando, cartela, dados, pontos: { ...pontos }, boca, jogadores: jogadores.map(({ nome, marcas }) => ({ nome, marcas: { ...marcas } })) });
 
   // Devolve a lista com a partida em dia. Ela só entra com `quando`, na hora em que termina. Depois, corrigir um ponto ou um
   // nome muda a cópia, e desfazer o fim tira. Assim, a que a pessoa limpou da lista não volta sozinha.

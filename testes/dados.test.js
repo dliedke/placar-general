@@ -7,18 +7,20 @@ require('../js/sugestao.js');
 const P = globalThis.Placar;
 
 const FACES = { 1: [[0, 0]], 2: [[1, 1], [-1, -1]], 3: [[1, 1], [0, 0], [-1, -1]], 4: [[1, 1], [-1, -1], [1, -1], [-1, 1]], 5: [[1, 1], [-1, -1], [1, -1], [-1, 1], [0, 0]], 6: [[1, 1], [-1, -1], [1, -1], [-1, 1], [1, 0], [-1, 0]] };
+// Cada dado é [face, x, y, giro, cor], e sem `cor` vale a de todos.
 const foto = (dados, { mesa = () => [40, 96, 62], corpo = [235, 232, 226], pino = [26, 26, 30], lado = 64, raio = 0.1, passo = 0.26, seis = 1 } = {}) => {
   const width = 640; const height = 480; const data = new Uint8ClampedArray(width * height * 4);
   let s = 7; const ruido = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return (s / 0x7fffffff - 0.5) * 12; };
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       let cor = mesa(x, y);
-      for (const [face, cx, cy, giro = 0] of dados) {
+      for (const [face, cx, cy, giro = 0, tinta = {}] of dados) {
         const g = (giro * Math.PI) / 180;
         const a = ((x - cx) * Math.cos(g) + (y - cy) * Math.sin(g)) / lado; const b = ((y - cy) * Math.cos(g) - (x - cx) * Math.sin(g)) / lado;
         const m = Math.max(Math.abs(a), Math.abs(b));
         if (m > 0.5) continue;
-        cor = m > 0.47 ? corpo.map((c) => c * 0.7) : FACES[face].some(([p, q]) => Math.hypot(a - (p * passo) / (face === 6 ? seis : 1), b - q * passo * (face === 6 ? seis : 1)) < raio) ? pino : corpo;
+        const cheio = tinta.corpo ?? corpo;
+        cor = m > 0.47 ? cheio.map((c) => c * 0.7) : FACES[face].some(([p, q]) => Math.hypot(a - (p * passo) / (face === 6 ? seis : 1), b - q * passo * (face === 6 ? seis : 1)) < raio) ? tinta.pino ?? pino : cheio;
       }
       const i = (y * width + x) * 4; const r = ruido();
       data[i] = cor[0] + r; data[i + 1] = cor[1] + r; data[i + 2] = cor[2] + r; data[i + 3] = 255;
@@ -26,7 +28,7 @@ const foto = (dados, { mesa = () => [40, 96, 62], corpo = [235, 232, 226], pino 
   }
   return { data, width, height };
 };
-const lidos = (dados, op) => P.lerDados(foto(dados, op)).dados.map((d) => d.face).sort().join('');
+const lidos = (dados, op, quantos) => P.lerDados(foto(dados, op), quantos).dados.map((d) => d.face).sort().join('');
 const ESPALHADOS = [[100, 110, 12], [300, 90, 40], [520, 130, 77], [180, 330, 63], [430, 350, 25]];
 const espalhar = (faces) => faces.map((f, i) => [f, ...ESPALHADOS[i]]);
 
@@ -51,8 +53,26 @@ test('dados encostados não viram um só', () => {
   assert.equal(lidos([[1, 180, 200], [1, 245, 200], [3, 310, 200], [6, 375, 200], [6, 440, 200]]), '11366');
 });
 
+// O dono joga com cinco brancos e cinco pretos.
+const PRETO = { corpo: [26, 26, 30], pino: [236, 236, 232] };
+const DEZ = [[1, 110, 90, 12], [6, 210, 70, 20], [5, 310, 80, 5], [1, 420, 100, 40], [5, 530, 90, 62], [4, 100, 230, 8, PRETO], [3, 200, 240, 33, PRETO], [3, 320, 220, 15, PRETO], [5, 430, 250, 71, PRETO], [1, 540, 240, 25, PRETO]];
+
+test('com dez dados, a câmera lê dois jogos de cores diferentes, separados ou encostados', () => {
+  assert.equal(lidos(DEZ, {}, 10), '1113345556');
+  assert.equal(lidos(DEZ.map(([f, , , , cor], i) => [f, 130 + 65 * (i % 5), 180 + 65 * Math.floor(i / 5), 0, i % 2 ? PRETO : {}]), {}, 10), '1113345556');
+  assert.equal(lidos(DEZ.map(([f, x, y, g]) => [f, x, y, g]), {}, 10), '1113345556');
+  // Faltando dado, não inventa: diz só os que viu.
+  assert.equal(lidos(DEZ.slice(0, 8), {}, 10), '11334556');
+});
+
+test('com cinco dados, a câmera nunca lê mais de cinco, e também aceita cores misturadas', () => {
+  assert.equal(lidos(DEZ), '11556'); // um jogo só, e não um pouco de cada
+  assert.equal(lidos([DEZ[0], DEZ[1], DEZ[5], DEZ[6], DEZ[8]]), '13456');
+});
+
 test('mesa vazia não tem dado', () => {
   assert.equal(lidos([]), '');
+  assert.equal(lidos([], {}, 10), '');
 });
 
 test('os pontos de cinco dados em cada casa', () => {
@@ -66,6 +86,25 @@ test('os pontos de cinco dados em cada casa', () => {
   assert.deepEqual(pontos('classica', [6, 6, 6, 6, 6]), { n6: 30, quadra: 40, general: 50 });
   assert.deepEqual(pontos('completa', [1, 2, 3, 4, 4]), { n1: 1, n2: 2, n3: 3, n4: 8, menor: 30, livre: 14 });
   assert.deepEqual(pontos('completa', [2, 2, 2, 2, 5]), { n2: 8, n5: 5, trinca: 13, quadra: 13, livre: 13 });
+});
+
+test('com dez dados, bastam cinco deles para a jogada, e os outros não atrapalham', () => {
+  const dados = [1, 6, 5, 1, 5, 4, 3, 3, 5, 1];
+  const pontos = (cartela, lista) => {
+    const partida = { cartela, dados: 10, pontos: {}, boca: 0 };
+    return Object.fromEntries(P.casas(partida).map((c) => [c.id, P.pontosCom(partida, c, lista)]).filter(([, n]) => n));
+  };
+  assert.deepEqual(pontos('classica', dados), { n1: 3, n3: 6, n4: 4, n5: 15, n6: 6, fula: 40 });
+  assert.deepEqual(pontos('classica', [2, 2, 2, 2, 2, 2, 2, 3, 3, 3]), { n2: 14, n3: 9, fula: 40, quadra: 80, general: 100 });
+  assert.deepEqual(pontos('classica', [6, 6, 6, 6, 6, 6, 6, 6, 6, 6]), { n6: 60, quadra: 80, general: 100 });
+  assert.deepEqual(pontos('completa', [1, 1, 2, 3, 4, 5, 6, 6, 6, 6]), { n1: 2, n2: 2, n3: 3, n4: 4, n5: 5, n6: 24, trinca: 40, quadra: 40, fula: 50, menor: 60, maior: 80, livre: 40 });
+  // Quais contam, um a um: os outros ficam apagados na folha.
+  const casa = (id) => P.CARTELAS.classica.casas.find((c) => c.id === id);
+  const contam = (id, lista) => P.contamEm(casa(id), lista).map((x, i) => (x ? lista[i] : '')).join('');
+  assert.equal(contam('n1', dados), '111');
+  assert.equal(contam('fula', dados), '55335');
+  assert.equal(contam('sequencia', [1, 1, 2, 3, 4, 5, 6, 6, 6, 6]), '23456');
+  assert.equal(contam('general', [2, 2, 2, 2, 2, 2, 2, 3, 3, 3]), '22222');
 });
 
 test('com os dados lidos, a folha oferece só o que dá para marcar, e o resto para riscar', () => {
@@ -109,13 +148,19 @@ test('a melhor opção olha o que ainda vem, e não só os pontos de agora', () 
   assert.equal(melhor([2, 3, 3, 4, 6], 'n1 n6 general fula'), 'n1 0');
   assert.equal(melhor([2, 3, 3, 4, 6], 'n6 general'), 'general 0');
   assert.equal(melhor([2, 3, 3, 4, 6], 'n5'), 'n5 0');
+  // Com dez dados, o general sai em quase 80% das vezes: no começo ele espera, e com poucas casas não vale o risco.
+  const dez = { cartela: 'classica', dados: 10, pontos: {}, boca: 10 };
+  const general = [2, 2, 2, 2, 2, 1, 3, 4, 6, 6];
+  assert.equal(melhor(general, null, dez), 'n2 10');
+  assert.equal(melhor(general, 'n2 general', dez), 'general 100');
+  assert.equal(melhor([1, 1, 1, 1, 1, 1, 2, 3, 4, 6], 'n1 n6 fula', dez), 'n1 6');
   // Vale para os valores de uma partida antiga.
   assert.equal(melhor([3, 3, 3, 5, 5], 'fula n3', { ...partida, pontos: { fula: 1 } }), 'n3 9');
   // A escolhida é sempre uma das que aparecem na folha.
-  for (const cartela of ['classica', 'completa']) {
-    const p = { cartela, pontos: {}, boca: P.CARTELAS[cartela].boca };
+  for (const [cartela, quantos] of [['classica', 5], ['completa', 5], ['classica', 10], ['completa', 10]]) {
+    const p = { cartela, dados: quantos, pontos: {}, boca: P.CARTELAS[cartela].boca };
     for (let n = 0; n < 6 ** 5; n += 11) {
-      const dados = [0, 1, 2, 3, 4].map((i) => (Math.floor(n / 6 ** i) % 6) + 1);
+      const dados = [0, 1, 2, 3, 4, 2, 0, 4, 1, 3].slice(0, quantos).map((i) => (Math.floor(n / 6 ** i) % 6) + 1);
       const casas = P.casas(p).filter((_, i) => (n >> (i % 7)) & 1 || i === n % 10);
       const m = P.melhorOpcao(p, casas, dados); const r = P.jogadasCom(p, casas, dados);
       assert.ok(m.pontos ? r.da.some((x) => x.casa === m.casa && x.pontos === m.pontos) : r.riscar.includes(m.casa), `${cartela} ${dados}`);

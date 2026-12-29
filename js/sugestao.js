@@ -4,60 +4,78 @@
 (() => {
   const P = (globalThis.Placar ??= {});
 
-  // Todos os jeitos de separar de 0 a 5 dados, sem ligar para a ordem, dos menores para os maiores.
-  const MONTES = [[]];
-  for (let i = 0; i < MONTES.length; i++) if (MONTES[i].length < 5) for (let f = MONTES[i].at(-1) ?? 1; f <= 6; f++) MONTES.push([...MONTES[i], f]);
-  const TODOS = MONTES.length;
-  const COMPLETOS = MONTES.findIndex((m) => m.length === 5); // daqui em diante são os de cinco dados
-  const onde = new Map(MONTES.map((m, i) => [m.join(''), i]));
-  // De cada monte, os seis com um dado a mais, em fila. E os pares [monte, o mesmo com um dado a menos], também em fila.
-  const MAIS = Int16Array.from(MONTES.slice(0, COMPLETOS).flatMap((m) => [1, 2, 3, 4, 5, 6].map((f) => onde.get([...m, f].sort().join('')))));
-  const MENOS = Int16Array.from(MONTES.flatMap((m, i) => [...new Set(m)].flatMap((f) => { const k = m.indexOf(f); return [i, onde.get([...m.slice(0, k), ...m.slice(k + 1)].join(''))]; })));
-
-  // Quanto vale, em média, ficar com cada monte e jogar o resto. Entra com o valor dos montes de cinco já nos lugares.
-  const jogarResto = (vale) => {
-    for (let i = COMPLETOS - 1, k = 6 * i; i >= 0; i--, k -= 6) vale[i] = (vale[MAIS[k]] + vale[MAIS[k + 1]] + vale[MAIS[k + 2]] + vale[MAIS[k + 3]] + vale[MAIS[k + 4]] + vale[MAIS[k + 5]]) / 6;
+  // Todos os jeitos de separar de 0 a `n` dados, sem ligar para a ordem, dos menores para os maiores. Cada monte é quantos dados ele tem de
+  // cada face, com quatro bits por face.
+  const montar = (n) => {
+    const montes = [0]; const ultima = [0]; const onde = new Map([[0, 0]]);
+    let inteiros = 0; // daqui em diante são os de `n` dados
+    for (let i = 0, ate = 1, tamanho = 0; tamanho < n; tamanho++) {
+      inteiros = ate;
+      for (; i < inteiros; i++) for (let f = ultima[i]; f < 6; f++) { const m = montes[i] + (1 << (4 * f)); onde.set(m, montes.length); montes.push(m); ultima.push(f); }
+      ate = montes.length;
+    }
+    // De cada monte, os seis com um dado a mais, em fila. E os pares [monte, o mesmo com um dado a menos], também em fila.
+    const mais = new Int32Array(6 * inteiros);
+    const menos = [];
+    montes.forEach((m, i) => { for (let f = 0; f < 6; f++) { if (i < inteiros) mais[6 * i + f] = onde.get(m + (1 << (4 * f))); if ((m >> (4 * f)) & 15) menos.push(i, onde.get(m - (1 << (4 * f)))); } });
+    return { inteiros, todos: montes.length, mais, menos: Int32Array.from(menos), vezes: montes.slice(inteiros).map((m) => [0, 1, 2, 3, 4, 5].map((f) => (m >> (4 * f)) & 15)), vale: new Float64Array(montes.length) };
   };
-  // Com estes cinco na mesa, o melhor é guardar alguns e jogar o resto, ou ficar com todos.
-  const escolherGuardados = (vale) => { for (let k = 0; k < MENOS.length; k += 2) if (vale[MENOS[k + 1]] > vale[MENOS[k]]) vale[MENOS[k]] = vale[MENOS[k + 1]]; };
+  const mesas = {};
 
-  // As contas valem para a partida inteira, porque só dependem dos pontos da cartela. Trocou de cartela, começa de novo.
+  // Quanto vale, em média, ficar com cada monte e jogar o resto. Entra com o valor dos montes inteiros já nos lugares.
+  const jogarResto = ({ vale, mais, inteiros }) => {
+    for (let i = inteiros - 1, k = 6 * i; i >= 0; i--, k -= 6) vale[i] = (vale[mais[k]] + vale[mais[k + 1]] + vale[mais[k + 2]] + vale[mais[k + 3]] + vale[mais[k + 4]] + vale[mais[k + 5]]) / 6;
+  };
+  // Com estes dados na mesa, o melhor é guardar alguns e jogar o resto, ou ficar com todos.
+  const escolherGuardados = ({ vale, menos }) => { for (let k = 0; k < menos.length; k += 2) if (vale[menos[k + 1]] > vale[menos[k]]) vale[menos[k]] = vale[menos[k + 1]]; };
+
+  // As contas valem para a partida inteira, porque só dependem dos pontos da cartela e de quantos são os dados. Mudou isso, começa de novo.
   let contas = null;
   const contasDe = (partida) => {
     const casas = P.casas(partida);
-    const chave = JSON.stringify([partida.cartela, partida.boca, casas.map((c) => (c.tipo === 'fixa' ? P.valor(partida, c) : 0))]);
+    const dados = P.quantosDados(partida);
+    const chave = JSON.stringify([partida.cartela, dados, partida.boca, casas.map((c) => (c.tipo === 'fixa' ? P.valor(partida, c) : 0))]);
     if (contas?.chave === chave) return contas;
-    const pontos = casas.map((c) => Float64Array.from(MONTES, (m) => (m.length === 5 ? P.pontosCom(partida, c, m) : 0)));
-    contas = { chave, casas, pontos, mao: casas.map((c) => (c.tipo === 'fixa' ? partida.boca : 0)), rende: new Float64Array(1 << casas.length).fill(NaN) };
+    const mesa = mesas[dados] ??= montar(dados);
+    const pontos = casas.map((c) => Float64Array.from(mesa.vezes, (vezes) => P.pontosDe(partida, c, vezes)));
+    contas = { chave, casas, mesa, pontos, mao: casas.map((c) => (c.tipo === 'fixa' ? partida.boca : 0)), rende: new Float64Array(1 << casas.length).fill(NaN) };
     contas.rende[0] = 0;
     return contas;
   };
 
   // Quanto estas casas ainda rendem. Cada conjunto de casas é um número, com um bit por casa.
-  const vale = new Float64Array(TODOS);
   const quantoRende = (c, conjunto) => {
     if (!Number.isNaN(c.rende[conjunto])) return c.rende[conjunto];
     const uma = c.casas.map((_, k) => k).filter((k) => conjunto & (1 << k));
     const depois = uma.map((k) => quantoRende(c, conjunto & ~(1 << k)));
+    const { vale, inteiros } = c.mesa;
     vale.fill(0);
-    uma.forEach((k, n) => { const pontos = c.pontos[k]; const d = depois[n]; for (let i = COMPLETOS; i < TODOS; i++) if (pontos[i] + d > vale[i]) vale[i] = pontos[i] + d; });
-    for (let lance = 0; lance < 2; lance++) { jogarResto(vale); escolherGuardados(vale); }
+    uma.forEach((k, n) => { const pontos = c.pontos[k]; const d = depois[n]; for (let i = 0, v = inteiros; i < pontos.length; i++, v++) if (pontos[i] + d > vale[v]) vale[v] = pontos[i] + d; });
+    for (let lance = 0; lance < 2; lance++) { jogarResto(c.mesa); escolherGuardados(c.mesa); }
     // No primeiro lance, a jogada pronta leva o prêmio de mão.
-    uma.forEach((k, n) => { if (c.mao[k]) for (let i = COMPLETOS; i < TODOS; i++) if (c.pontos[k][i]) vale[i] = Math.max(vale[i], c.pontos[k][i] + c.mao[k] + depois[n]); });
-    jogarResto(vale);
+    uma.forEach((k, n) => { if (c.mao[k]) c.pontos[k].forEach((x, i) => { if (x) vale[inteiros + i] = Math.max(vale[inteiros + i], x + c.mao[k] + depois[n]); }); });
+    jogarResto(c.mesa);
     return (c.rende[conjunto] = vale[0]);
   };
   const conjuntoDe = (c, casas) => casas.reduce((s, x) => s | (1 << c.casas.indexOf(x)), 0);
 
-  P.quantoRende = (partida, casas) => { const c = contasDe(partida); return quantoRende(c, conjuntoDe(c, casas)); };
+  // A conta exata dobra a cada casa em aberto. Com dez dados, no começo da cartela Completa, ela travaria o celular por vários segundos.
+  // Aí vale uma aproximação: a soma do que cada casa rende sozinha.
+  const MAIOR_CONTA = 9e6;
+  const cabe = (c, quantas) => 2 ** quantas * c.mesa.todos < MAIOR_CONTA;
+  const somaDeCadaUma = (c, conjunto) => c.casas.reduce((s, _, k) => (conjunto & (1 << k) ? s + quantoRende(c, 1 << k) : s), 0);
+  const rendeAte = (c, conjunto, exata) => (exata ? quantoRende : somaDeCadaUma)(c, conjunto);
+
+  P.quantoRende = (partida, casas) => { const c = contasDe(partida); return rendeAte(c, conjuntoDe(c, casas), cabe(c, casas.length)); };
 
   // A casa para marcar, ou para riscar, com `pontos` zero. A de mão não entra na escolha, porque só a pessoa sabe se foi no primeiro lance.
   P.melhorOpcao = (partida, casas, dados) => {
     const c = contasDe(partida);
     const todas = conjuntoDe(c, casas);
+    const exata = cabe(c, casas.length);
     return casas.map((casa) => {
       const pontos = P.pontosCom(partida, casa, dados);
-      return { casa, pontos, soma: pontos + quantoRende(c, todas & ~(1 << c.casas.indexOf(casa))) };
+      return { casa, pontos, soma: pontos + rendeAte(c, todas & ~(1 << c.casas.indexOf(casa)), exata) };
     }).reduce((a, b) => (b.soma > a.soma + 1e-9 || (Math.abs(b.soma - a.soma) <= 1e-9 && b.pontos > a.pontos) ? b : a));
   };
 })();

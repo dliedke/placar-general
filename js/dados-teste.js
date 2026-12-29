@@ -15,29 +15,30 @@
   };
 
   // ---------- Resultado ----------
-  const partida = { cartela: 'classica', pontos: {}, boca: P.CARTELAS.classica.boca };
+  const quantos = () => (achar('dez').checked ? 10 : 5);
   let faces = [];
   const mostrarResultado = () => {
+    const partida = { cartela: 'classica', dados: faces.length, pontos: {}, boca: P.CARTELAS.classica.boca * P.emDobro(faces.length) };
     achar('resultado').hidden = false;
     achar('lidos').replaceChildren(...faces.map((f, i) => no('button', { type: 'button', 'aria-label': f ? `Dado ${i + 1}: ${f}. Trocar` : `Dado ${i + 1}: não vi. Escolher`, onclick: () => { faces[i] = (f % 6) + 1; mostrarResultado(); achar('lidos').children[i].focus(); } }, f ? dado(f) : no('span', { class: 'falta' }, '?'))));
     const faltam = faces.filter((f) => !f).length;
     const da = faltam ? [] : P.jogadasCom(partida, P.casas(partida), faces).da;
     const melhor = da[0]?.casa;
-    achar('titulo').textContent = faltam ? (faltam === 5 ? 'Não vi nenhum dado' : `Vi ${5 - faltam} de 5 dados`) : melhor.tipo === 'fixa' ? `Deu ${melhor.nome.toLowerCase()}!` : 'O que dá para marcar';
+    achar('titulo').textContent = faltam ? (faltam === faces.length ? 'Não vi nenhum dado' : `Vi ${faces.length - faltam} de ${faces.length} dados`) : melhor.tipo === 'fixa' ? `Deu ${melhor.nome.toLowerCase()}!` : 'O que dá para marcar';
     achar('da').replaceChildren(...da.map(({ casa, pontos, mao }) => no('li', {}, casa.nome, ...(mao ? [no('small', {}, 'de mão')] : []), no('b', {}, String(pontos)))));
   };
 
   // A última leitura, para desenhar de novo quando ligam as bolinhas e para guardar a foto.
   let ultima = null;
   const camera = P.criarCamera({
-    visor,
+    quantos, visor,
     comBolinhas: () => achar('mostrar').checked,
     dizer: (texto) => { if (estado.textContent !== texto) estado.textContent = texto; },
     aoAbrir: () => { document.querySelector('.visor').hidden = false; },
     aoLer: (leitura) => {
       ultima = leitura;
       botao.textContent = 'Ler de novo com a câmera';
-      faces = Array.from({ length: 5 }, (_, i) => leitura.dados[i]?.face ?? 0);
+      faces = Array.from({ length: quantos() }, (_, i) => leitura.dados[i]?.face ?? 0);
       achar('bastidores').hidden = false;
       achar('medida').textContent = `Foto de ${leitura.larg} × ${leitura.alt}, lida em ${leitura.maior} pontos e ${(leitura.foi / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1, minimumFractionDigits: 1 })} s. Certeza: ${leitura.dados.map((d) => `${d.face} (${Math.round(d.certeza * 100)}%)`).join(', ') || 'nada'}.`;
       mostrarResultado();

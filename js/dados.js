@@ -1,4 +1,4 @@
-// Lê os cinco dados de uma foto, sem biblioteca. Ainda em teste, na página dados.html. Não toca no DOM, porque os testes carregam no Node.
+// Lê os dados de uma foto, os cinco ou os dez da partida, sem biblioteca. Não toca no DOM, porque os testes carregam no Node.
 // Primeiro acha as bolinhas. Depois procura os desenhos do dado (as faces de 1 a 6) nelas, e não quem está perto de quem: assim dois
 // dados encostados não viram um só.
 (() => {
@@ -291,71 +291,128 @@
     }
     const achado = { face: 1, x: p.x, y: p.y, r: p.r, pinos: [p], cor: base };
     const cercado = melhor.firme >= 0.45 && melhor.meio > 2.4 * p.r && melhor.meio < 7.5 * p.r;
-    // Com outra bolinha na mesma face, não é um. Sem a borda, a conta é pelo tamanho da bolinha.
-    if (temOutra(cercado ? 0.8 * melhor.meio : 4.2 * p.r)) return [];
-    if (cercado) return [{ ...achado, u: melhor.u, meio: melhor.meio, certeza: 0.3 + 0.7 * Math.min(1, melhor.firme / 0.7) }];
-    return [{ ...achado, meio: 0, certeza: 0.4 }];
+    // Com outra bolinha na mesma face, não é um. Sem a borda, a conta é pelo tamanho da bolinha. O solto vai sempre junto, porque entre
+    // dados pretos encostados a borda achada pode ser a do vizinho.
+    const solto = temOutra(4.2 * p.r) ? [] : [{ ...achado, meio: 0, certeza: 0.4 }];
+    if (!cercado || temOutra(0.8 * melhor.meio)) return solto;
+    return [{ ...achado, u: melhor.u, meio: melhor.meio, certeza: 0.3 + 0.7 * Math.min(1, melhor.firme / 0.7) }, ...solto];
   };
 
-  // Os dados são do mesmo jogo: mesmo tamanho, mesma cor e bolinhas iguais. Não se sobrepõem e são cinco. Cada achado serve de modelo
-  // uma vez, e fica o grupo que explica mais bolinhas.
-  const escolher = (achados) => {
-    let melhor = { peso: 0, dados: [] };
-    const briga = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) < 0.82 * (a.meio + b.meio) || a.pinos.some((p) => b.pinos.includes(p));
-    const modelos = achados.filter((h) => h.meio && h.certeza > 0.45).sort((a, b) => b.pinos.length * b.certeza - a.pinos.length * a.certeza).slice(0, 80);
-    for (const m of modelos) {
-      const lista = achados.flatMap((h) => {
-        if (h.pinos[0].sinal !== m.pinos[0].sinal) return [];
-        const meio = h.meio || m.meio;
-        const tamanho = Math.abs(Math.log(meio / m.meio));
-        const tinta = longe(h.cor, m.cor);
-        const bola = h.r / meio / (m.r / m.meio);
-        if (tamanho > 0.29 || tinta > (h.meio ? 70 : 35) || bola < 0.68 || bola > (h.face === 1 ? 2 : m.face === 1 ? 1.2 : 1.45)) return [];
-        const contraste = Math.min(1, mediana(h.pinos.map((p) => p.contraste)) / 64);
-        return [{ ...h, meio, peso: (h.pinos.length + 0.4) * h.certeza * contraste * (1 - tamanho) * (1 - tinta / 160) }];
-      }).sort((a, b) => b.peso - a.peso).slice(0, 60);
-      let passos = 0;
-      const tentar = (de, dados, peso) => {
-        if (peso > melhor.peso) melhor = { peso, dados: [...dados] };
-        if (dados.length === 5 || passos++ > 5000) return;
-        for (let i = de; i < lista.length; i++) {
-          let teto = peso;
-          for (let k = i; k < Math.min(lista.length, i + 5 - dados.length); k++) teto += lista[k].peso;
-          if (teto <= melhor.peso) return;
-          if (dados.some((d) => briga(d, lista[i]))) continue;
-          tentar(i + 1, [...dados, lista[i]], peso + lista[i].peso);
-        }
-      };
-      tentar(0, [], 0);
+  // ---------- Quais são os dados de verdade ----------
+  // Dois achados no mesmo lugar, ou com uma bolinha em comum: só um pode ser dado.
+  const briga = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) < 0.82 * (a.meio + b.meio) || a.pinos.some((p) => b.pinos.includes(p));
+  const FIRME = 0.6; // certeza de quem não precisa de ajuda para entrar
+  const somar = (dados) => dados.reduce((s, d) => s + d.peso, 0);
+
+  // Os achados que combinam com o modelo `m`: mesma cor, mesmo tamanho e bolinhas iguais. Do que pesa mais para o que pesa menos.
+  const parecidos = (achados, m) => achados.flatMap((h) => {
+    if (h.pinos[0].sinal !== m.pinos[0].sinal) return [];
+    const meio = h.meio || m.meio;
+    const tamanho = Math.abs(Math.log(meio / m.meio));
+    const tinta = longe(h.cor, m.cor);
+    const bola = h.r / meio / (m.r / m.meio);
+    if (tamanho > 0.29 || tinta > (h.meio ? 70 : 35) || bola < 0.68 || bola > (h.face === 1 ? 2 : m.face === 1 ? 1.2 : 1.45)) return [];
+    const contraste = Math.min(1, mediana(h.pinos.map((p) => p.contraste)) / 64);
+    return [{ ...h, meio, peso: (h.pinos.length + 0.4) * h.certeza * contraste * (1 - tamanho) * (1 - tinta / 160) }];
+  }).sort((a, b) => b.peso - a.peso).slice(0, 200);
+
+  // Um jeito rápido de juntar os que não brigam: sempre o de maior peso primeiro.
+  const juntarRapido = (lista) => { const dados = []; for (const h of lista) if (!dados.some((d) => briga(d, h))) dados.push(h); return dados; };
+
+  // O jeito certo: o conjunto que pesa mais, sem ninguém brigando. Em cada turma todos brigam entre si, e dela só sai um: a soma do maior
+  // de cada turma é o teto do que ainda dá para juntar.
+  const juntarMelhor = (lista) => {
+    const brigam = lista.map((a) => lista.map((b) => briga(a, b)));
+    const turmas = [];
+    const turma = lista.map((_, i) => { let t = turmas.findIndex((outros) => outros.every((k) => brigam[i][k])); if (t < 0) t = turmas.push([]) - 1; turmas[t].push(i); return t; });
+    let melhor = { peso: 0, quais: [] };
+    let passos = 0;
+    const tentar = (restam, quais, peso) => {
+      if (peso > melhor.peso) melhor = { peso, quais };
+      if (!restam.length || passos++ > 1500) return;
+      const vistas = new Set();
+      let teto = peso;
+      for (const i of restam) if (!vistas.has(turma[i])) { vistas.add(turma[i]); teto += lista[i].peso; }
+      if (teto <= melhor.peso + 1e-9) return;
+      const [i, ...outros] = restam;
+      tentar(outros.filter((k) => !brigam[i][k]), [...quais, i], peso + lista[i].peso);
+      tentar(outros, quais, peso);
+    };
+    tentar(lista.map((_, i) => i), [], 0);
+    return melhor.quais.map((i) => lista[i]);
+  };
+
+  // Os dados de uma cor. Cada achado firme serve de modelo uma vez, e fica o grupo que explica mais bolinhas. A conta rápida diz quais
+  // modelos merecem a conta certa.
+  const grupo = (achados, serve) => {
+    const modelos = achados.filter((h) => h.meio && serve(h)).sort((a, b) => b.pinos.length * b.certeza - a.pinos.length * a.certeza).slice(0, 80);
+    return modelos.map((m) => { const lista = parecidos(achados, m); return { lista, peso: somar(juntarRapido(lista)) }; })
+      .sort((a, b) => b.peso - a.peso).slice(0, 4).map(({ lista }) => juntarMelhor(lista))
+      .reduce((a, b) => (somar(b) > somar(a) ? b : a), []);
+  };
+
+  // Primeiro o maior grupo de dados iguais. Se ainda faltam dados, os de outra cor, se tiverem mais ou menos o mesmo tamanho: com dez, a mesa
+  // costuma misturar dois jogos. Os de certeza baixa só entram por último, para completar.
+  const escolher = (achados, quantos) => {
+    const dados = []; const fracos = [];
+    let sobra = achados;
+    let meio = 0;
+    while (dados.length < quantos) {
+      const outraCor = dados.length > 0;
+      const novos = grupo(sobra, (h) => (outraCor ? h.certeza > (h.face === 1 ? 0.85 : FIRME) && Math.abs(Math.log(h.meio / meio)) < 0.35 : h.certeza > 0.45));
+      const firmes = novos.filter((d) => d.certeza > FIRME).sort((a, b) => b.peso - a.peso);
+      fracos.push(...novos.filter((d) => d.certeza <= FIRME));
+      if (!firmes.length) break;
+      dados.push(...firmes);
+      meio ||= mediana(firmes.map((d) => d.meio));
+      sobra = sobra.filter((h) => !firmes.some((d) => briga(d, { ...h, meio: h.meio || meio })));
     }
-    return melhor;
+    dados.splice(quantos);
+    for (const h of fracos.sort((a, b) => b.peso - a.peso)) if (dados.length < quantos && !dados.some((d) => briga(d, h))) dados.push(h);
+    return { dados, peso: somar(dados) };
   };
 
-  // `foto` é como o getImageData devolve: { data, width, height }. Os dados vêm de cima para baixo e da esquerda para a direita.
-  P.lerDados = (foto) => {
+  // `foto` é como o getImageData devolve: { data, width, height }, e `quantos` são os dados do jogo. Eles vêm de cima para baixo e da
+  // esquerda para a direita.
+  P.lerDados = (foto, quantos = 5) => {
     const { width: L, height: A } = foto;
     const cinza = emCinza(foto);
     const cor = coresDe(foto);
     const bolinhas = [1, -1].map((sinal) => acharBolinhas(cinza, L, A, sinal).sort((a, b) => b.contraste - a.contraste).slice(0, 1500));
-    const { dados, peso } = escolher(bolinhas.flatMap((b) => [...doisOuMais(b, cor), ...uns(b, cor)]));
+    const { dados, peso } = escolher(bolinhas.flatMap((b) => [...doisOuMais(b, cor), ...uns(b, cor)]), quantos);
     return {
       dados: dados.map(({ face, x, y, meio, u, certeza }) => ({ face, x, y, lado: 2 * meio, angulo: u ? Math.atan2(u[1], u[0]) : null, certeza })).sort((a, b) => a.y - b.y || a.x - b.x),
       peso, bolinhas: bolinhas.flat(),
     };
   };
 
-  // Quantos pontos estes cinco dados fazem na casa. Zero se não fazem a jogada.
-  P.pontosCom = (partida, casa, dados) => {
-    const vezes = [1, 2, 3, 4, 5, 6].map((f) => dados.filter((d) => d === f).length);
-    const iguais = Math.max(...vezes);
-    const tudo = dados.reduce((s, d) => s + d, 0);
-    const seguidos = Math.max(...vezes.map((_, i) => { let n = 0; while (vezes[i + n]) n++; return n; }));
-    if (casa.tipo === 'numero') return vezes[casa.face - 1] * casa.face;
-    if (casa.tipo === 'soma') return { trinca: iguais >= 3, quadra: iguais >= 4, livre: true }[casa.id] ? tudo : 0;
-    return { fula: vezes.includes(3) && vezes.includes(2), sequencia: seguidos === 5, maior: seguidos === 5, menor: seguidos >= 4, quadra: iguais >= 4, general: iguais === 5 }[casa.id] ? P.valor(partida, casa) : 0;
+  // ---------- O que os dados dão ----------
+  const contar = (dados) => { const vezes = [0, 0, 0, 0, 0, 0]; for (const d of dados) vezes[d - 1]++; return vezes; };
+  // As faces de `n` dados que fazem a jogada, ou null. Com dez dados na mesa, bastam cinco deles.
+  const iguais = (vezes, n) => { const f = vezes.findLastIndex((v) => v >= n); return f < 0 ? null : Array(n).fill(f + 1); };
+  const seguidos = (vezes, n) => { for (let de = 6 - n; de >= 0; de--) if (vezes.slice(de, de + n).every(Boolean)) return Array.from({ length: n }, (_, i) => de + i + 1); return null; };
+  const JOGADAS = {
+    fula: (vezes) => { const tres = iguais(vezes, 3); const dois = tres && iguais(vezes.map((v, i) => (i === tres[0] - 1 ? 0 : v)), 2); return dois && [...tres, ...dois]; },
+    sequencia: (vezes) => seguidos(vezes, 5), maior: (vezes) => seguidos(vezes, 5), menor: (vezes) => seguidos(vezes, 4),
+    trinca: (vezes) => iguais(vezes, 3), quadra: (vezes) => iguais(vezes, 4), general: (vezes) => iguais(vezes, 5), livre: () => [],
   };
 
-  // O que estes cinco dados dão nestas casas, do que vale mais para o que vale menos, e as que só dá para riscar. A jogada de mão vem
+  // Quantos pontos estes dados fazem na casa. Zero se não fazem a jogada. `vezes` é quantos deram cada face, do um ao seis.
+  P.pontosDe = (partida, casa, vezes) => {
+    if (casa.tipo === 'numero') return vezes[casa.face - 1] * casa.face;
+    if (!JOGADAS[casa.id](vezes)) return 0;
+    return casa.tipo === 'soma' ? vezes.reduce((s, v, i) => s + v * (i + 1), 0) : P.valor(partida, casa);
+  };
+  P.pontosCom = (partida, casa, dados) => P.pontosDe(partida, casa, contar(dados));
+
+  // Quais destes dados contam para os pontos da casa, um a um. Na casa que soma, todos.
+  P.contamEm = (casa, dados) => {
+    if (casa.tipo !== 'fixa') return dados.map((d) => casa.tipo === 'soma' || d === casa.face);
+    const usar = JOGADAS[casa.id](contar(dados)) ?? [];
+    return dados.map((d) => { const k = usar.indexOf(d); if (k >= 0) usar.splice(k, 1); return k >= 0; });
+  };
+
+  // O que estes dados dão nestas casas, do que vale mais para o que vale menos, e as que só dá para riscar. A jogada de mão vem
   // logo depois da mesma jogada sem o prêmio.
   P.jogadasCom = (partida, casas, dados) => {
     const contas = casas.map((casa) => ({ casa, pontos: P.pontosCom(partida, casa, dados) }));

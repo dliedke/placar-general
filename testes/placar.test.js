@@ -10,20 +10,24 @@ const P = globalThis.Placar;
 
 const nova = (nomes = ['Ana', 'Beto'], mais = {}) => P.novaPartida({ nomes, ...mais });
 const pontosDe = (p, id) => P.opcoes(p, P.casa(p, id)).map((o) => o.pontos);
+// As duas cartelas, com cinco e com dez dados.
+const MESAS = [5, 10].flatMap((dados) => ['classica', 'completa'].map((cartela) => ({ cartela, dados })));
 const encher = (p, j, pontos = 0) => P.casas(p).forEach((c) => P.marcar(p, j, c.id, c.id === 'general' ? pontos : 0));
 
 test('o balão de cada casa mostra dados que fazem mesmo a jogada', () => {
-  for (const cartela of ['classica', 'completa']) {
-    const p = nova(['Ana', 'Beto'], { cartela });
+  for (const mesa of MESAS) {
+    const p = nova(['Ana', 'Beto'], mesa);
     for (const c of P.casas(p)) {
-      const { texto, dados, contam } = P.explicar(p, c);
-      assert.equal(dados.length, 5, c.id);
+      const { texto, dados: todos, contam } = P.explicar(p, c);
+      const dados = todos.slice(0, 5); // com dez, só a casa que soma mostra os outros cinco
+      assert.equal(todos.length, c.tipo === 'soma' ? mesa.dados : 5, c.id);
+      assert.ok(c.tipo !== 'soma' || texto.includes(` os ${mesa.dados === 10 ? 'dez' : 'cinco'} dados`), texto);
       assert.ok(dados.every((d) => d >= 1 && d <= 6), c.id);
       const iguais = [...new Set(dados)].map((d) => dados.filter((x) => x === d).length).sort((a, b) => b - a);
       const seguidos = (n) => dados.slice(0, n).every((d, i) => d === dados[0] + i);
       const vale = { trinca: iguais[0] === 3, quadra: iguais[0] === 4, fula: iguais.join() === '3,2', sequencia: seguidos(5), maior: seguidos(5), menor: seguidos(4) && !seguidos(5), general: iguais[0] === 5, livre: true };
       if (c.tipo === 'numero') assert.deepEqual([dados.filter((d) => d === c.face).length, contam], [3, 3], c.id); else assert.ok(vale[c.id], c.id);
-      const pontos = c.tipo === 'numero' ? 3 * c.face : c.tipo === 'soma' ? dados.reduce((s, d) => s + d) : P.valor(p, c);
+      const pontos = c.tipo === 'numero' ? 3 * c.face : c.tipo === 'soma' ? todos.reduce((s, d) => s + d) : P.valor(p, c);
       assert.ok(texto.includes(` ${pontos} pontos`), `${c.id}: ${texto}`);
       assert.equal(texto.includes('de mão'), c.tipo === 'fixa' && p.boca > 0, c.id);
     }
@@ -56,6 +60,37 @@ test('casa de soma vai de 5 a 30', () => {
   const pontos = pontosDe(nova(['Ana'], { cartela: 'completa' }), 'trinca');
   assert.equal(pontos[0], 5);
   assert.equal(pontos.at(-1), 30);
+});
+
+test('com dez dados as jogadas valem o dobro, e os números e as somas contam os dez', () => {
+  const p = nova(['Ana', 'Beto'], { dados: 10 });
+  assert.deepEqual(pontosDe(p, 'n6'), [6, 12, 18, 24, 30, 36, 42, 48, 54, 60]);
+  assert.deepEqual(['fula', 'sequencia', 'quadra', 'general'].map((id) => pontosDe(p, id)), [[40, 50], [60, 70], [80, 90], [100, 110]]);
+  assert.equal(P.marcar(p, 0, 'general', 50), false);
+  assert.equal(P.marcar(p, 0, 'general', 110), true);
+  const c = nova(['Ana', 'Beto'], { dados: 10, cartela: 'completa' });
+  assert.deepEqual(['fula', 'menor', 'maior', 'general'].map((id) => pontosDe(c, id)), [[50], [60], [80], [100]]);
+  assert.deepEqual([pontosDe(c, 'livre')[0], pontosDe(c, 'livre').at(-1)], [10, 60]);
+  assert.equal(P.ajuda(c, P.casa(c, 'quadra')), 'Quatro iguais: some os dez dados');
+  assert.equal(P.ajuda(nova(['Ana'], { cartela: 'completa' }), P.casa(c, 'quadra')), 'Quatro iguais: some os cinco dados');
+});
+
+test('a partida lembra com quantos dados se joga, e a guardada antes disso é de cinco', () => {
+  const p = nova(['Ana', 'Beto'], { dados: 10 });
+  P.marcar(p, 0, 'general', 110);
+  const volta = (d) => P.completar(JSON.parse(JSON.stringify(d)));
+  assert.deepEqual(volta(p), p);
+  assert.deepEqual([P.revanche(p).dados, P.revanche(p).boca, P.revanche(p).pontos.general], [10, 10, 100]);
+  const { dados, ...velha } = nova();
+  P.marcar(velha, 0, 'general', 55);
+  assert.deepEqual([dados, volta(velha).dados, volta(velha).jogadores[0].marcas.general], [5, 5, 55]);
+  for (const ruim of [7, 'dez', null, '__proto__']) assert.equal(volta({ ...p, dados: ruim }).dados, 5);
+  // Na lista das anteriores também, senão os pontos em dobro seriam descartados.
+  encher(p, 0, 110);
+  encher(p, 1, 100);
+  const lista = P.registrar([], p, 1000);
+  assert.equal(lista[0].dados, 10);
+  assert.deepEqual(P.completarPartidas(JSON.parse(JSON.stringify(lista))), lista);
 });
 
 test('a soma conta as casas marcadas e riscar vale zero', () => {
@@ -437,6 +472,18 @@ test('marca pelos pontos e pela casa', () => {
   marcou(p, ['55 no general', 'cinquenta e cinco no general'], 0, 'general', 55);
 });
 
+test('com dez dados, marca em voz alta até os 110 do general de mão', () => {
+  const p = nova(['Ana', 'Beto'], { dados: 10 });
+  marcou(p, ['36 no 6', 'trinta e seis no seis'], 0, 'n6', 36);
+  marcou(p, ['60 no 6', 'sessenta no seis', 'no seis deu sessenta', 'marca dez seis no seis'].slice(0, 3), 0, 'n6', 60);
+  marcou(p, ['marca sete cincos'], 0, 'n5', 35);
+  marcou(p, ['100 no general', 'cem no general', 'sem no general', 'marca o general', 'deu general'], 0, 'general', 100);
+  marcou(p, ['general de mão', '110 no general', 'cento e dez no general'], 0, 'general', 110);
+  marcou(p, ['oitenta na quadra', 'marca a quadra'], 0, 'quadra', 80);
+  assert.equal(P.entender(p, '50 no general').marca.erro, 'impossivel');
+  assert.deepEqual([60, 71, 99, 100, 110].map(P.porExtenso), ['sessenta', 'setenta e um', 'noventa e nove', 'cem', 'cento e dez']);
+});
+
 test('marca a jogada de mão, a normal e a riscada', () => {
   const p = nova();
   marcou(p, ['fula de mão', 'Fula de mão!', 'a fula de mão', 'marca fula de mão', 'fiz uma fula de mão', 'full de mão', 'fula demão', 'fula na mão', 'fula de boca', 'fula de primeira'], 0, 'fula', 25);
@@ -690,13 +737,13 @@ test('o que a voz diz ao confirmar ou recusar não vira outra ordem', () => {
       assert.ok(!pedido || P.ehEco(pedido, { j: 0, casas: null, marca }), `${texto} -> ${fim}`);
     });
   };
-  for (const cartela of ['classica', 'completa']) {
-    const c = nova(['Ana', 'Beto'], { cartela });
+  for (const mesa of MESAS) {
+    const c = nova(['Ana', 'Beto'], mesa);
     for (const casa of P.casas(c)) {
       const { id } = casa;
       const validos = [0, ...P.opcoes(c, casa).map((o) => o.pontos)];
       const falas = [{ id, pontos: null, erro: 'vazia' }, { id, erro: 'pontos' }, { id, erro: 'qual' }, { id, erro: 'inexistente' }];
-      for (let pontos = 0; pontos <= 60; pontos++) falas.push({ id, pontos, erro: validos.includes(pontos) ? 'cheia' : 'impossivel' });
+      for (let pontos = 0; pontos <= 12 * mesa.dados; pontos++) falas.push({ id, pontos, erro: validos.includes(pontos) ? 'cheia' : 'impossivel' });
       for (const marca of falas) {
         if (marca.erro === 'inexistente' && !P.CARTELAS.completa.casas.some((x) => x.id === id)) continue;
         semEco(c, P.dizerMarca(c, 0, marca, true), marca);
@@ -1149,8 +1196,8 @@ test('partida estragada na lista é descartada, e as outras continuam', () => {
 });
 
 test('o microfone sem apito espera ouvir toda marca que a cartela aceita', () => {
-  for (const cartela of ['classica', 'completa']) {
-    const p = nova(['Ana', 'Xurupita'], { cartela });
+  for (const mesa of MESAS) {
+    const p = nova(['Ana', 'Xurupita'], mesa);
     const v = P.vocabulario(p, CONHECIDAS);
     const palavras = new Set(v.frases.flatMap((f) => f.split(' ')));
     for (const c of P.casas(p)) {

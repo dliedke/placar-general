@@ -45,7 +45,7 @@
     return no;
   };
 
-  // Cinco dados que mostram a jogada. Os que não contam ficam apagados.
+  // Os dados que mostram a jogada. Os que não contam ficam apagados.
   const exemplo = ({ dados, contam }) => el('div', { class: 'exemplo', 'aria-hidden': 'true' }, dados.map((face, i) => {
     const no = dado(face);
     if (i >= contam) no.classList.add('fora');
@@ -349,12 +349,14 @@
     // Na primeira partida, o que já foi preenchido fica no histórico da aba, para não se perder se a página recarregar.
     const rascunho = history.state;
     const nomes = Array.from({ length: P.MAX_JOGADORES }, (_, i) => (base ? base.jogadores[i]?.nome : rascunho?.nomes[i]) ?? '');
-    const escolha = { quantos: base?.jogadores.length ?? rascunho?.quantos ?? 2, cartela: base?.cartela ?? rascunho?.cartela ?? 'classica' };
+    const escolha = { quantos: base?.jogadores.length ?? rascunho?.quantos ?? 2, dados: base?.dados ?? rascunho?.dados ?? 5, cartela: base?.cartela ?? rascunho?.cartela ?? 'classica' };
     const guardarRascunho = () => history.replaceState({ nomes, ...escolha }, '');
     const emAndamento = Boolean(base) && !P.acabou(base) && base.jogadores.some((j) => P.marcadas(j));
 
     const campos = el('div', { class: 'nomes' });
+    const dobro = el('p', { class: 'dica' }, 'Com dez dados, tudo vale o dobro.');
 
+    const mostrarDobro = () => { dobro.hidden = escolha.dados === 5; };
     const desenharNomes = () => campos.replaceChildren(...nomes.slice(0, escolha.quantos).map((nome, i) => {
       const campo = el('input', {
         type: 'text', maxlength: P.MAX_NOME, placeholder: `Jogador ${i + 1}`, 'aria-label': `Nome do jogador ${i + 1}`,
@@ -371,12 +373,12 @@
     }));
 
     const opcao = (grupo, valor, ...conteudo) => el('label', { class: 'opcao' },
-      el('input', { type: 'radio', name: grupo, value: valor, checked: escolha[grupo] === valor, onchange: () => { escolha[grupo] = valor; guardarRascunho(); desenharNomes(); } }),
+      el('input', { type: 'radio', name: grupo, value: valor, checked: escolha[grupo] === valor, onchange: () => { escolha[grupo] = valor; guardarRascunho(); desenharNomes(); mostrarDobro(); } }),
       el('span', {}, ...conteudo));
 
     const comecar = (e) => {
       e.preventDefault();
-      partida = P.novaPartida({ nomes: nomes.slice(0, escolha.quantos), cartela: escolha.cartela }, base);
+      partida = P.novaPartida({ nomes: nomes.slice(0, escolha.quantos), cartela: escolha.cartela, dados: escolha.dados }, base);
       P.salvar(partida);
       telaCartela();
     };
@@ -397,13 +399,18 @@
     } }, icone('lixo'), 'Limpar as vitórias de todos');
 
     desenharNomes();
+    mostrarDobro();
 
     tela.className = 'nova';
     tela.replaceChildren(
       el('header', { class: 'marca' }, botaoTema(), el('div', { class: 'dados', 'aria-hidden': 'true' }, [6, 6, 6, 6, 6].map(dado)), el('h1', {}, 'Placar do ', el('span', { class: 'letreiro' }, 'General'))),
       el('form', { onsubmit: comecar },
-        el('fieldset', {}, el('legend', {}, 'Quantos jogam?'),
-          el('div', { class: 'opcoes tres' }, [2, 3, 4].map((n) => opcao('quantos', n, el('b', {}, String(n)))))),
+        el('div', { class: 'quantidades' },
+          el('fieldset', {}, el('legend', {}, 'Quantos jogam?'),
+            el('div', { class: 'opcoes tres' }, [2, 3, 4].map((n) => opcao('quantos', n, el('b', {}, String(n)))))),
+          el('fieldset', {}, el('legend', {}, 'Quantos dados?'),
+            el('div', { class: 'opcoes duas' }, Object.keys(P.MODALIDADES).map((n) => opcao('dados', Number(n), el('b', {}, n))))),
+          dobro),
         el('fieldset', {}, el('legend', {}, 'Quem joga, na ordem da mesa'), campos),
         el('fieldset', {}, el('legend', {}, 'Cartela'),
           el('div', { class: 'opcoes duas' }, Object.entries(P.CARTELAS).map(([id, c]) => opcao('cartela', id, el('b', {}, c.nome), el('small', {}, c.resumo))))),
@@ -437,7 +444,7 @@
     });
 
     // O quadradinho de cada casa: a face do dado, os pontos que ela vale ou, nas de somar, um mais.
-    const quadrado = (c) => (c.tipo === 'numero' ? dado(c.face) : el('span', { class: 'valor', 'aria-hidden': 'true' }, c.tipo === 'fixa' ? String(P.valor(partida, c)) : '+'));
+    const quadrado = (c) => (c.tipo === 'numero' ? dado(c.face) : el('span', { class: 'valor', 'aria-hidden': 'true' }, c.tipo !== 'fixa' ? '+' : P.valor(partida, c) > 99 ? el('small', {}, String(P.valor(partida, c))) : String(P.valor(partida, c))));
     const linhas = P.casas(partida).map((c) => el('tr', {},
       el('th', { scope: 'row' }, el('button', { type: 'button', class: 'casa', 'aria-expanded': 'false', onclick: (e) => explicar(c, e.currentTarget) }, quadrado(c), el('span', {}, c.nome))),
       jogadores.map((_, j) => {
@@ -622,12 +629,12 @@
 
   const folhaMarcar = (j, casa) => {
     const atual = partida.jogadores[j].marcas[casa.id];
-    const dados = (n) => el('span', { class: `quantos ${n === 4 ? 'quatro' : ''}`, 'aria-hidden': 'true' }, Array.from({ length: n }, () => dado(casa.face)));
+    const dados = (n) => el('span', { class: `quantos ${n === 4 ? 'quatro' : n > 5 ? 'muitos' : ''}`, 'aria-hidden': 'true' }, Array.from({ length: n }, () => dado(casa.face)));
     const botao = (pontos, rotulo, classe = '') => el('button', {
       type: 'button', class: `ponto ${classe}`, 'aria-pressed': atual === undefined ? null : String(atual === pontos), onclick: () => marcar(j, casa, pontos),
     }, casa.tipo === 'numero' && pontos > 0 && dados(pontos / casa.face), el('b', {}, String(pontos)), rotulo && el('small', {}, rotulo));
 
-    abrirFolhaDe(j, `${partida.jogadores[j].nome} · ${casa.nome}`, casa.ajuda,
+    abrirFolhaDe(j, `${partida.jogadores[j].nome} · ${casa.nome}`, P.ajuda(partida, casa),
       casa.tipo === 'fixa' && exemplo(P.explicar(partida, casa)),
       el('div', { class: `pontos ${casa.tipo}` }, P.opcoes(partida, casa).map((o) => botao(o.pontos, o.rotulo))),
       el('div', { class: 'fim-folha' },
@@ -636,7 +643,7 @@
   };
 
   // ---------- Ler os dados com a câmera ----------
-  // Lê os cinco dados de quem está na vez e mostra só o que dá para marcar com eles nas casas em aberto. Um toque marca.
+  // Lê os dados de quem está na vez e mostra só o que dá para marcar com eles nas casas em aberto. Um toque marca.
   const folhaDados = () => {
     const j = P.vez(partida);
     const visor = el('canvas', { role: 'img', 'aria-label': 'O que a câmera está vendo' });
@@ -649,26 +656,29 @@
     const dizer = (texto) => { if (estado.textContent !== texto) estado.textContent = texto; };
     const oferecer = (rotulo) => { botao.textContent = rotulo; botao.hidden = false; };
 
+    const quantos = P.quantosDados(partida);
     let faces = [];
     const mostrar = () => {
-      const dados = el('div', { class: 'lidos' }, faces.map((f, i) => el('button', { type: 'button', 'aria-label': f ? `Dado ${i + 1}: ${f}. Trocar` : `Dado ${i + 1}: não vi. Escolher`, onclick: () => {
-        faces[i] = (f % 6) + 1;
-        mostrar();
-        resultado.querySelectorAll('.lidos button')[i].focus();
-      } }, f ? dado(f) : el('span', { class: 'falta' }, '?'))));
       const completo = !faces.includes(0);
       const abertas = P.abertas(partida, j);
       const { da, riscar } = completo ? P.jogadasCom(partida, abertas, faces) : { da: [], riscar: [] };
       const melhor = completo && P.melhorOpcao(partida, abertas, faces);
+      // Com dez dados na mesa, os que não entram na melhor opção ficam apagados.
+      const contam = quantos > 5 && melhor.pontos ? P.contamEm(melhor.casa, faces) : faces.map(() => true);
+      const dados = el('div', { class: 'lidos' }, faces.map((f, i) => el('button', { type: 'button', class: !contam[i] && 'fora', 'aria-label': f ? `Dado ${i + 1}: ${f}. Trocar` : `Dado ${i + 1}: não vi. Escolher`, onclick: () => {
+        faces[i] = (f % 6) + 1;
+        mostrar();
+        resultado.querySelectorAll('.lidos button')[i].focus();
+      } }, f ? dado(f) : el('span', { class: 'falta' }, '?'))));
       const jogada = ({ casa, pontos, mao }) => el('button', { type: 'button', class: 'ponto', onclick: () => marcarDaCamera(j, casa, pontos, mao) }, el('span', {}, casa.nome, mao && el('small', {}, 'de mão')), el('b', {}, String(pontos)));
       // Já vem realçada, mas quem marca é a pessoa. Se há outra de mais pontos, diz por que não é ela.
       const realce = () => el('button', { type: 'button', class: 'ponto melhor', onclick: () => marcarDaCamera(j, melhor.casa, melhor.pontos) },
         el('span', {}, da.length + riscar.length > 1 && el('small', {}, 'Melhor opção'), melhor.pontos ? melhor.casa.nome : `Riscar ${P.comArtigo(melhor.casa)}`,
-          da.length > 0 && melhor.pontos < da[0].pontos && el('small', {}, 'Guarda as outras para uma jogada melhor')),
+          da.length > 0 && melhor.pontos < da[0].pontos && el('small', {}, quantos > 5 ? 'As outras devem sair de novo' : 'Guarda as outras para uma jogada melhor')),
         el('b', {}, melhor.pontos ? String(melhor.pontos) : '✕'));
       const outras = riscar.filter((casa) => casa !== melhor.casa);
       resultado.replaceChildren(...[dados,
-        el('p', { class: 'dica' }, completo ? 'Leu errado? Toque no dado até ficar certo.' : 'Toque nos que faltaram até ficarem certos.'),
+        el('p', { class: 'dica' }, !completo ? 'Toque nos que faltaram até ficarem certos.' : `${contam.includes(false) ? 'Os apagados não entram na melhor opção. ' : ''}Leu errado? Toque no dado até ficar certo.`),
         completo && !da.length && el('p', { class: 'estado' }, 'Nada para marcar com esses dados.'),
         completo && el('div', { class: 'jogadas' }, realce(), da.filter((x) => x.casa !== melhor.casa || x.mao).map(jogada)),
         outras.length > 0 && el('p', { class: 'dica' }, `Ou risque ${melhor.pontos ? 'uma' : 'outra'} casa:`),
@@ -676,12 +686,13 @@
     };
 
     const esta = P.criarCamera({
-      visor, dizer, perto: true,
+      quantos: () => quantos, visor, dizer, perto: true,
       aoAbrir: () => { moldura.hidden = false; moldura.classList.remove('lida'); },
       aoLer: (leitura) => {
         moldura.classList.add('lida');
         oferecer('Ler de novo');
-        faces = Array.from({ length: 5 }, (_, i) => leitura.dados[i]?.face ?? 0);
+        faces = Array.from({ length: quantos }, (_, i) => leitura.dados[i]?.face ?? 0);
+        if (quantos > 5) faces.sort((a, b) => (a || 7) - (b || 7)); // com tantos, em ordem é mais fácil contar
         mostrar();
         folha.scrollTop = 0;
       },
@@ -696,7 +707,7 @@
       foto.hidden = abriu;
       oferecer(abriu ? 'Ler agora' : 'Tentar de novo');
     };
-    abrirFolhaDe(j, `${partida.jogadores[j].nome} · Ler os dados`, 'Celular bem em cima dos cinco dados.', moldura, el('div', { class: 'linha-estado' }, estado, botao), foto, resultado);
+    abrirFolhaDe(j, `${partida.jogadores[j].nome} · Ler os dados`, `Celular bem em cima dos ${P.dadosPorExtenso(partida)} dados.`, moldura, el('div', { class: 'linha-estado' }, estado, botao), foto, resultado);
     camera = esta;
     // Trocar de aba ou apagar a tela desliga a câmera.
     esta.pausar = () => { if (esta.aberta()) { esta.fechar(); dizer('A câmera fechou.'); oferecer('Abrir de novo'); } };
@@ -758,7 +769,7 @@
   };
   const folhaPartidas = () => abrirFolha('Partidas anteriores', `${partidas.length === 1 ? 'Uma partida guardada' : `${partidas.length} partidas guardadas`} neste aparelho.`,
     el('ul', { class: 'partidas' }, [...partidas].reverse().map((p) => el('li', {},
-      el('time', { datetime: new Date(p.quando).toISOString() }, `${quando(p.quando)} · ${P.CARTELAS[p.cartela].nome}`),
+      el('time', { datetime: new Date(p.quando).toISOString() }, `${quando(p.quando)} · ${P.CARTELAS[p.cartela].nome}${p.dados === 5 ? '' : `, ${p.dados} dados`}`),
       el('b', {}, P.frase(p)),
       el('ol', {}, P.classificacao(p).map((x) => el('li', { class: `j${x.i}` }, `${x.nome} `, el('strong', {}, String(x.total)))))))),
     el('div', { class: 'acoes' }, el('button', { type: 'button', class: 'simples', onclick: folhaLimparPartidas }, 'Limpar as partidas anteriores')));

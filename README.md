@@ -12,7 +12,7 @@ Feito para o celular e o iPad, em pé ou deitado, direto no navegador. Para usar
 
 ## Como usar
 
-1. Escolha se são 2, 3 ou 4 jogadores, escreva os nomes na ordem da mesa e toque em **Começar**.
+1. Escolha se são 2, 3 ou 4 jogadores e se o jogo é com 5 ou com [10 dados](#com-dez-dados), escreva os nomes na ordem da mesa e toque em **Começar**.
 2. Depois de jogar os dados, toque na casa da cartela e no ponto que saiu. Só aparecem os valores possíveis.
 3. Não saiu nada? Toque em uma casa e em **Riscar**.
 
@@ -22,7 +22,7 @@ Ou toque na câmera, no rodapé, e deixe o celular ler os dados por você.
 - **Uma cor para cada um**: azul, vermelha, verde e roxa, pela ordem da mesa. A coluna pintada é a de quem está na vez.
 - **O que é fula mesmo?** Toque no nome da casa, à esquerda, para ver a regra, quanto vale e um exemplo com os dados.
 - **O que é bom?** O botão chama pelo nome quem está na vez e fala devagar o que ainda está em aberto. Sem nada preenchido, diz "faltam todos". Com até três casas preenchidas, diz "tudo menos o dois". Depois disso, fala a lista, do um ao seis e depois as jogadas.
-- **Ler os dados com a câmera**: toque na câmera, no rodapé, e aponte bem de cima para os cinco dados, em uma mesa ou toalha lisa. Ela lê sozinha e mostra o que dá para marcar para quem está na vez, com a melhor opção já em destaque. Um toque marca, e a voz confirma: "9 no três". Leu errado? Toque no dado até ficar certo, ou em **Ler de novo**. A imagem não sai do celular.
+- **Ler os dados com a câmera**: toque na câmera, no rodapé, e aponte bem de cima para os dados, em uma mesa ou toalha lisa. Podem ser de cores diferentes. Ela lê sozinha e mostra o que dá para marcar para quem está na vez, com a melhor opção já em destaque. Um toque marca, e a voz confirma: "9 no três". Leu errado? Toque no dado até ficar certo, ou em **Ler de novo**. A imagem não sai do celular.
 - **Melhor opção**: é a que rende mais até o fim da partida, contando os pontos de agora e o que as outras casas ainda podem dar. Por isso às vezes é riscar o um, em vez de gastar o seis com um dado só. Ela não olha o placar dos outros, e quem escolhe é você.
 - **Marcar em voz alta**: ligue o microfone no topo da cartela e diga "16 no 4" ou "fula de mão". Veja [como marcar falando](#como-marcar-falando).
 - **Perguntar em voz alta**: com o microfone ligado, pergunte e o placar responde, sem ninguém tocar no celular. Veja [o que dá para perguntar](#o-que-dá-para-perguntar).
@@ -120,6 +120,23 @@ As regras do General mudam de um lugar para outro. Por isso há duas cartelas.
 | Prêmio de mão | 5 | não tem |
 
 De mão é a jogada pronta no primeiro lance.
+
+### Com dez dados
+
+A escolha fica na tela inicial, em **Quantos dados?**, e vale para a partida inteira. As jogadas são as mesmas, feitas com cinco quaisquer dos dez dados, e tudo vale o dobro:
+
+| Casa | Clássica | Completa |
+| --- | --- | --- |
+| Um a Seis | soma dos dez dados daquele número, até 60 no Seis | igual |
+| Trinca | não tem | soma dos dez dados |
+| Quadra | 80 | soma dos dez dados |
+| Fula | 40 | 50 |
+| Sequência | 60 | 60 a menor, 80 a maior |
+| General | 100 | 100 |
+| Livre | não tem | soma dos dez dados |
+| Prêmio de mão | 10 | não tem |
+
+Na câmera, os dados que não entram na melhor opção ficam apagados. Com dez dados o general sai na maioria das vezes, e por isso ela costuma mandar guardar a jogada e marcar um número antes.
 
 ## Para desenvolver
 

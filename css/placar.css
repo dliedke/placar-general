@@ -136,11 +136,14 @@ legend { font-weight: 700; padding: 0; margin-bottom: 10px; }
 .opcoes.duas { grid-template-columns: repeat(2, 1fr); }
 .opcoes.duas span { height: 100%; }
 .opcoes.tres { grid-template-columns: repeat(3, 1fr); text-align: center; }
+.quantidades { display: grid; grid-template-columns: 3fr 2fr; gap: 8px 16px; }
+.quantidades .opcoes { gap: 8px; text-align: center; }
+.quantidades .dica { grid-column: 1 / -1; }
 .opcao { position: relative; display: block; }
 .opcao input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .opcao span { display: block; padding: 10px 14px; border-radius: var(--raio); background: var(--tecla); }
 .opcao b { font-weight: 800; font-size: 1.2rem; }
-.tres b { font-size: 1.6rem; line-height: 1.2; }
+.tres b, .quantidades b { font-size: 1.6rem; line-height: 1.2; }
 .opcao small { display: block; font-size: 1rem; color: var(--suave); }
 .opcao input:checked + span { --borda: var(--forte-borda); background: var(--forte); color: var(--sobre-forte); }
 .opcao input:checked + span small { color: inherit; }
@@ -220,6 +223,7 @@ tbody th { text-align: left; font-weight: 700; }
 .casa, tbody button { display: flex; align-items: center; }
 .casa .dado { font-size: 1rem; }
 .valor { flex: none; display: grid; place-items: center; width: 1.65rem; height: 1.65rem; border-radius: 6px; background: var(--forte); color: var(--sobre-forte); font-size: 1rem; font-weight: 800; line-height: 1; }
+.valor small { font-size: .78em; }
 .de-4 .casa { gap: 6px; padding-left: 7px; font-size: 1rem; }
 .de-4 .casa .dado { font-size: .92rem; }
 .de-4 .valor { width: 1.52rem; height: 1.52rem; font-size: .95rem; }
@@ -261,7 +265,7 @@ tbody button:active { background: var(--linha); }
 .balao.acima::before { bottom: auto; top: 100%; border-width: 11px 10px 0; border-color: var(--forte) transparent transparent; }
 .balao b { display: block; font-size: 1.25rem; font-weight: 800; }
 .balao .exemplo { margin-top: 10px; --dado: var(--sobre-forte); --pino: var(--forte); }
-.exemplo { display: flex; gap: 7px; font-size: 1.35rem; }
+.exemplo { display: grid; grid-template-columns: repeat(5, max-content); gap: 7px; font-size: 1.35rem; }
 .exemplo .fora { opacity: .35; }
 
 /* ---------- Folha de marcar ---------- */
@@ -319,6 +323,7 @@ progress { display: block; width: 100%; height: 12px; margin-bottom: 10px; accen
 .ponto small { display: block; margin-top: 4px; font-size: .95rem; color: var(--texto); }
 .quantos { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 3px; height: 34px; max-width: 54px; margin: 0 auto 6px; font-size: .55rem; --dado: var(--tinta); --pino: var(--claro); }
 .quantos.quatro { width: 34px; }
+.quantos.muitos { gap: 2px; font-size: .35rem; }
 .fixa .ponto { min-height: 92px; }
 .fixa .ponto b { font-size: 2.4rem; }
 .soma .ponto { min-height: 50px; }
@@ -343,6 +348,7 @@ progress { display: block; width: 100%; height: 12px; margin-bottom: 10px; accen
 .lidos { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 14px 0 6px; }
 .lidos button { display: grid; place-items: center; min-height: 58px; padding: 0; border: 0; background: none; font-size: 2.1rem; }
 .lidos .dado { width: 100%; max-width: 72px; height: auto; }
+.lidos .fora { opacity: .35; }
 .lidos .falta { display: grid; place-items: center; width: 100%; max-width: 72px; aspect-ratio: 1; border: 3px dashed var(--suave); border-radius: 22%; color: var(--suave); font-weight: 800; }
 .folha .lidos { margin-top: 0; --dado: var(--tinta); --pino: var(--papel); }
 .dica { color: var(--suave); }

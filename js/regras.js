@@ -28,35 +28,42 @@
       boca: 0,
       casas: [
         ...numeros,
-        soma('trinca', 'Trinca', 'Três iguais: some os cinco dados'),
-        soma('quadra', 'Quadra', 'Quatro iguais: some os cinco dados'),
+        soma('trinca', 'Trinca', 'Três iguais'),
+        soma('quadra', 'Quadra', 'Quatro iguais'),
         fixa('fula', 'Fula', 25, 'Três dados iguais e mais dois iguais'),
         fixa('menor', 'Seq. menor', 30, 'Quatro dados em sequência', 'sequência menor'),
         fixa('maior', 'Seq. maior', 40, 'Cinco dados em sequência', 'sequência maior'),
         fixa('general', 'General', 50, 'Cinco dados iguais'),
-        soma('livre', 'Livre', 'Qualquer jogada: some os cinco dados'),
+        soma('livre', 'Livre', 'Qualquer jogada'),
       ],
     },
   };
 
   P.MAX_PONTOS = 999;
+  // A modalidade, escolhida ao começar. Com dez dados as jogadas são as mesmas, feitas com cinco quaisquer deles, e tudo vale o dobro. As
+  // casas de número e as de somar contam os dez. Partida guardada antes disso não tem o campo, e é de cinco.
+  P.MODALIDADES = { 5: { extenso: 'cinco' }, 10: { extenso: 'dez' } };
+  P.quantosDados = (partida) => partida.dados ?? 5;
+  P.dadosPorExtenso = (partida) => P.MODALIDADES[P.quantosDados(partida)].extenso;
+  P.emDobro = (dados) => dados / 5; // por quanto multiplicar os pontos da cartela
   P.casas = (partida) => P.CARTELAS[partida.cartela].casas;
   P.casa = (partida, id) => P.casas(partida).find((c) => c.id === id);
-  P.valor = (partida, casa) => partida.pontos[casa.id] ?? casa.pontos;
+  P.valor = (partida, casa) => partida.pontos[casa.id] ?? casa.pontos * P.emDobro(P.quantosDados(partida));
+  P.ajuda = (partida, casa) => (casa.tipo === 'soma' ? `${casa.ajuda}: some os ${P.dadosPorExtenso(partida)} dados` : casa.ajuda);
 
   // O que dá para marcar na casa, fora o zero de quem risca.
   P.opcoes = (partida, casa) => {
-    if (casa.tipo === 'numero') {
-      return [1, 2, 3, 4, 5].map((n) => ({ pontos: n * casa.face, rotulo: n === 1 ? '1 dado' : `${n} dados` }));
-    }
-    if (casa.tipo === 'soma') return Array.from({ length: 26 }, (_, i) => ({ pontos: i + 5, rotulo: '' }));
+    const dados = P.quantosDados(partida);
+    if (casa.tipo === 'numero') return Array.from({ length: dados }, (_, i) => ({ pontos: (i + 1) * casa.face, rotulo: i ? `${i + 1} dados` : '1 dado' }));
+    if (casa.tipo === 'soma') return Array.from({ length: 5 * dados + 1 }, (_, i) => ({ pontos: i + dados, rotulo: '' }));
     const valor = P.valor(partida, casa);
     const fez = [{ pontos: valor, rotulo: 'Fez' }];
     if (partida.boca > 0) fez.push({ pontos: valor + partida.boca, rotulo: 'De mão' });
     return fez;
   };
 
-  // O balão da cartela: a regra, em uma frase, e cinco dados de exemplo. Os primeiros `contam` são os que fazem a jogada.
+  // O balão da cartela: a regra, em uma frase, e cinco dados de exemplo, ou dez, na casa que soma os dez. Os primeiros `contam` são os que
+  // fazem a jogada.
   const DE_EXEMPLO = {
     trinca: [[4, 4, 4, 2, 5], 5], quadra: [[6, 6, 6, 6, 2], 4], fula: [[3, 3, 3, 5, 5], 5], sequencia: [[2, 3, 4, 5, 6], 5],
     menor: [[1, 2, 3, 4, 6], 4], maior: [[2, 3, 4, 5, 6], 5], general: [[6, 6, 6, 6, 6], 5], livre: [[2, 6, 3, 5, 5], 5],
@@ -65,7 +72,10 @@
     const { face, tipo } = casa;
     if (tipo === 'numero') return { texto: `Some só os dados que deram ${face}. Aqui, ${3 * face} pontos.`, dados: [face, face, face, (face % 6) + 1, ((face + 2) % 6) + 1], contam: 3 };
     const [dados, contam] = DE_EXEMPLO[casa.id];
-    if (tipo === 'soma') return { texto: `${casa.ajuda}. Aqui, ${dados.reduce((s, n) => s + n)} pontos.`, dados, contam: 5 };
+    if (tipo === 'soma') {
+      const todos = [...dados, ...[1, 3, 6, 2, 5].slice(0, P.quantosDados(partida) - 5)];
+      return { texto: `${P.ajuda(partida, casa)}. Aqui, ${todos.reduce((s, n) => s + n)} pontos.`, dados: todos, contam: todos.length };
+    }
     const valor = P.valor(partida, casa);
     return { texto: `${casa.ajuda}. Vale ${valor} pontos${partida.boca > 0 ? `, ou ${valor + partida.boca} de mão, no primeiro lance` : ''}.`, dados, contam };
   };

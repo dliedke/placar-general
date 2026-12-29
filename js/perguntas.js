@@ -125,16 +125,17 @@
 
   // Número que não é casa ("vinte e três", "qualquer um", "vocês dois") e o "só falta", que é mais afirmação do que pergunta.
   const semEnganos = (fala) => fala
-    .replace(/\b(?:vinte|trinta|quarenta|cinquenta|sessenta|cento) e (?:um|dois|tres|quatro|cinco|seis)\b/g, 'muitos')
+    .replace(/\b(?:vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa|cento) e (?:um|dois|tres|quatro|cinco|seis)\b/g, 'muitos')
     .replace(/\b(?:cada|qualquer|nenhum|algum|mais|menos) um\b/g, 'alguem')
     .replace(/\b(?:nos|voces|eles|elas) (?:dois|tres|quatro)\b/g, 'todos')
     .replace(/\bso faltam?\b/g, 'so');
 
   // ---------- Marcar em voz alta ----------
   const ATE_DEZENOVE = ['zero', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez', 'onze', 'doze', 'treze', 'quatorze', 'quinze', 'dezesseis', 'dezessete', 'dezoito', 'dezenove'];
-  const DEZENAS = ['', '', 'vinte', 'trinta', 'quarenta', 'cinquenta'];
-  P.porExtenso = (n) => ATE_DEZENOVE[n] ?? `${DEZENAS[Math.floor(n / 10)]}${n % 10 ? ` e ${ATE_DEZENOVE[n % 10]}` : ''}`;
-  const PONTOS_FALADOS = new Map([...Array.from({ length: 60 }, (_, n) => [limpar(P.porExtenso(n)), n]), ['catorze', 14]]);
+  const DEZENAS = ['', '', 'vinte', 'trinta', 'quarenta', 'cinquenta', 'sessenta', 'setenta', 'oitenta', 'noventa'];
+  P.porExtenso = (n) => ATE_DEZENOVE[n] ?? (n === 100 ? 'cem' : n > 100 ? `cento e ${P.porExtenso(n - 100)}` : `${DEZENAS[Math.floor(n / 10)]}${n % 10 ? ` e ${ATE_DEZENOVE[n % 10]}` : ''}`);
+  const MAIS_PONTOS = 110; // o general de mão, com dez dados
+  const PONTOS_FALADOS = new Map([...Array.from({ length: MAIS_PONTOS + 1 }, (_, n) => [limpar(P.porExtenso(n)), n]), ['catorze', 14]]);
 
   // Antes só da casa, no fim da frase, estas palavras são "pau no" e "risca" mal ouvidos: "Paulo um", "palmo 1", "Paula fula",
   // "rica três". Em qualquer outro lugar são conversa.
@@ -145,7 +146,7 @@
   // O celular troca palavras por outras parecidas. Como aqui a frase inteira tem que ser uma ordem, dá para destrocar.
   const TROCAS = [
     ['pula|fura|bula|mula|fulo|fulano|fuga|gula', 'fula'], ['quadros?|quadrado', 'quadra'], ['geral|gerais', 'general'], ['(?:con)?frequencia|consequencia', 'sequencia'],
-    ['brinca|tranca', 'trinca'], ['livro', 'livre'], ['hum|uno', 'um'], ['quartos?', 'quatro'], ['num$', 'no um'], ['nu', 'no'], [`(?:nao (?:deu|fiz|fez|saiu|tirei|veio) )?nada(?= n[oa] )`, 'zero'], ['da(?= (?:um )?(?:pau|zero|0) )', 'bota'], ['quatro(?= d?[ean] ?(?:mao|boca)\\b)', 'quadra'],
+    ['brinca|tranca', 'trinca'], ['livro', 'livre'], ['hum|uno', 'um'], ['quartos?', 'quatro'], ['num$', 'no um'], ['nu', 'no'], ['sem(?= (?:pontos )?n[oa] )', 'cem'], [`(?:nao (?:deu|fiz|fez|saiu|tirei|veio) )?nada(?= n[oa] )`, 'zero'], ['da(?= (?:um )?(?:pau|zero|0) )', 'bota'], ['quatro(?= d?[ean] ?(?:mao|boca)\\b)', 'quadra'],
     // "Marque" chega como "Mark", ou só o fim dele: "que um no um".
     ['mark|marc|marx|marques', 'marque'], [`(?<=^)que(?= (?:${[...PONTOS_FALADOS.keys()].join('|')}|\\d+) n[oa] (?:${JOGADA}|${NUMERO})$)`, 'marque'],
     [`(?:a )?pagar?${SO_A_CASA('[oa]')}`, 'apaga'], [`(?:${COMO_PAU})${SO_A_CASA('n[oa]|[oa]')}`, 'pau'], [`(?<!\\b(?:o|um|que) )(?:${COMO_RISCA})${SO_A_CASA('[oa]')}`, 'risca'],
@@ -232,7 +233,7 @@
     }
     if (plurais.length && !plurais[0].em) { // "marca três cincos"
       const [quantos] = contas;
-      return tem('manda') && contas.length === 1 && !quantos.em && quantos.n >= 1 && quantos.n <= 5 ? { ids: numero(plurais[0].n), pontos: quantos.n * plurais[0].n } : null;
+      return tem('manda') && contas.length === 1 && !quantos.em && quantos.n >= 1 && quantos.n <= 10 ? { ids: numero(plurais[0].n), pontos: quantos.n * plurais[0].n } : null;
     }
     if (contas.length === 2 && !plurais.length && !contas.some((c) => c.em) && contas[0].n === 0) { // "zero um", "0 a 1"
       const ids = numero(contas[1].n);
