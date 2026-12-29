@@ -424,7 +424,7 @@
     // O quadradinho de cada casa: a face do dado, os pontos que ela vale ou, nas de somar, um mais.
     const quadrado = (c) => (c.tipo === 'numero' ? dado(c.face) : el('span', { class: 'valor', 'aria-hidden': 'true' }, c.tipo === 'fixa' ? String(P.valor(partida, c)) : '+'));
     const linhas = P.casas(partida).map((c) => el('tr', {},
-      el('th', { scope: 'row' }, el('button', { type: 'button', class: `casa ${c.tipo === 'numero' ? '' : 'jogada'}`, 'aria-expanded': 'false', onclick: (e) => explicar(c, e.currentTarget) }, quadrado(c), el('span', {}, c.nome))),
+      el('th', { scope: 'row' }, el('button', { type: 'button', class: 'casa', 'aria-expanded': 'false', onclick: (e) => explicar(c, e.currentTarget) }, quadrado(c), el('span', {}, c.nome))),
       jogadores.map((_, j) => {
         const botao = el('button', { type: 'button', onclick: () => folhaMarcar(j, c) });
         partes.casas.set(`${j}:${c.id}`, botao);

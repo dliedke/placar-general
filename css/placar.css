@@ -218,8 +218,6 @@ tbody .na-vez { background: var(--claro); }
 tbody th { text-align: left; font-weight: 700; }
 .casa { justify-content: flex-start; gap: 7px; padding: 0 2px 0 7px; text-align: left; font-size: 1.0625rem; line-height: 1.05; }
 .casa, tbody button { display: flex; align-items: center; }
-/* Pontilhado, como palavra de dicionário: toque para ver o que é. */
-.jogada > span:last-child { text-decoration: underline dotted 2px var(--suave); text-underline-offset: 4px; }
 .casa .dado { font-size: 1rem; }
 .valor { flex: none; display: grid; place-items: center; width: 1.65rem; height: 1.65rem; border-radius: 6px; background: var(--forte); color: var(--sobre-forte); font-size: 1rem; font-weight: 800; line-height: 1; }
 .de-4 .casa { gap: 6px; padding-left: 7px; font-size: 1rem; }
