@@ -256,10 +256,11 @@
   const RISCA_O = new RegExp(`${ANTES_DO_UM}(?:(?:risc(?:a|o|ou|ao|am|aum|aom|om|on|un)|isca)(?: (?:o|ou|on|ao))?|(?:arrisca|pisca|frisca) (?:o|ou|ao))$`);
   const PONTOS_NO = new RegExp(`${ANTES_DO_UM}(?:(?:o |um )?(?:pau|pal|pao|zero|0)|(um|dois|tres|quatro|cinco)(?: pontos?)?) no$`);
   const SO_UM_PONTO = new RegExp(`${ANTES_DO_UM}(?:${MANDA}) um(?: um| ponto)?$`); // "marque um": um ponto só cabe no um
+  const O_NO_UM = new RegExp(`${ANTES_DO_UM}(?:(?:o|ou|on)|(?:${MANDA}) o ponto) no um$`); // "marca um no um" chega "marca o num"
   const APAGA_O = new RegExp(`${ANTES_DO_UM}(?:apago|apagum|apaga (?:o|ou|on|ao))$`);
   const ordemNoUm = (texto) => {
     if (APAGA_O.test(texto)) return { ids: ['n1'], apaga: true, duvida: true };
-    if (SO_UM_PONTO.test(texto)) return { ids: ['n1'], pontos: 1, duvida: true };
+    if (SO_UM_PONTO.test(texto) || O_NO_UM.test(texto)) return { ids: ['n1'], pontos: 1, duvida: true };
     const [, pontos] = texto.match(PONTOS_NO) ?? [];
     if (!PONTOS_NO.test(texto) && !RISCA_O.test(texto)) return null;
     const jeito = RISCA_O.test(texto) ? 'risca' : /\bpa[ulo]+ no$/.test(texto) ? 'pau' : undefined;

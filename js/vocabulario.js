@@ -22,6 +22,9 @@
   // "Marque", sem estar aqui, chegava como "que", e a marca se perdia. O mesmo vale para "bote" e as outras.
   const RISCA = ['risca', 'risque', 'riscar', 'risco', 'risquei', 'pode riscar', 'vou riscar', 'corta', 'isca', 'pisca'];
   const MANDA = ['marca', 'marque', 'bota', 'bote', 'coloca', 'coloque', 'põe', 'ponha', 'anota', 'anote', 'pode marcar', 'vou marcar', 'deu', 'saiu'];
+  // Aqui a ordem vai inteira, com o verbo. Só com "marca um" e "um num", que já estão na lista, ele ouvia "marca o num", porque "marca o" tem
+  // muito mais peso. Uma vez basta: repetida, "marca dois num" virava "marca um num", e "falta um" virava "bota um".
+  const UM_NO_UM = MANDA.flatMap((m) => [`${m} um num`, `${m} um no um`]);
   const DESFAZ = ['desfaz', 'desfazer', 'pode desfazer', 'desfaz isso', 'desfaz a última', 'desfaz a última marca', 'apaga a última'];
   const ordens = (partida) => P.casas(partida).flatMap((c) => {
     const casa = P.comArtigo(c);
@@ -134,7 +137,7 @@
       ...nomes.flatMap(({ forma }) => ['pro', 'pra', 'para o', 'para a'].flatMap((x) => [`${x} ${forma}`, `o que falta ${x} ${forma}`, `o que é bom ${x} ${forma}`, `é bom ${x} ${forma}`, `dá ${x} ${forma} ganhar`])),
       ...nomes.flatMap(({ forma }) => ['o', 'a'].flatMap((x) => [`${x} ${forma} ainda pode ganhar`, `${x} ${forma} ainda tem chance`])),
       ...CASAS.flatMap((c) => [`o ${c} é bom`, `a ${c} é boa`, `${c} é bom`, `${c} ainda dá`, `posso marcar o ${c}`, `falta o ${c}`, `é bom o ${c}`, `o ${c} tá livre`, `a ${c} já foi`]),
-      ...(comMarcas ? [...DESFAZ, ...ordens(partida)] : []),
+      ...(comMarcas ? [...DESFAZ, ...ordens(partida), ...UM_NO_UM] : []),
       ...CONVERSA, '[unk]',
     ]), ...(comMarcas ? reforco(partida) : [])];
     return { frases, nomes, duvidosos, quase: new Map(gracas.map((g) => [semCurtas(g), g])) };

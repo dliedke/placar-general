@@ -621,10 +621,12 @@ test('o "um" que o celular engole: vale a ordem cortada, se nada mais completo a
   for (const x of ['zero no um', '0 no 1', 'zero num', '0 1', '01', 'zero um', '0 a 1', 'risca o um', 'risca ou um', 'risca hum']) assert.deepEqual(marca([x]), { id: 'n1', pontos: 0 }, x);
   for (const x of ['risco', 'Riscou', 'risca', 'risca o', 'risca ou', 'riscão', 'riscaum', 'riscam', 'vou risca o', 'zero no', 'zero nu', '0 no', 'pau no', 'bota pau no', 'risco pro Ana']) assert.deepEqual(marca([x]), { id: 'n1', pontos: 0, duvida: true }, x);
   for (const x of ['quatro no', '4 no', 'bota 4 no', 'quatro pontos no']) assert.deepEqual(marca([x]), { id: 'n1', pontos: 4, duvida: true }, x);
-  for (const x of ['marque um', 'marca um', 'bote um', 'Mark 1', 'coloque um', 'marque um ponto', 'marque 1 1', 'marque um no', 'Mark 1 no']) assert.deepEqual(marca([x]), { id: 'n1', pontos: 1, duvida: true }, x);
+  for (const x of ['marque um', 'marca um', 'bote um', 'Mark 1', 'coloque um', 'marque um ponto', 'marque 1 1', 'marque um no', 'Mark 1 no', 'marca o num', 'marque o num', 'bota o no um', 'placar, marca o num', 'o num', 'marca o ponto no um']) assert.deepEqual(marca([x]), { id: 'n1', pontos: 1, duvida: true }, x);
   assert.deepEqual(marca(['bote três no']), { id: 'n1', pontos: 3, duvida: true });
   // A ordem completa ganha, na outra alternativa ou no trecho seguinte.
   assert.deepEqual(marca(['marque um'], ['no um']), { id: 'n1', pontos: 1 });
+  assert.deepEqual(marca(['marca o num', 'marca quatro num']), { id: 'n1', pontos: 4 });
+  assert.deepEqual(marca(['marca o num'], ['marca dois num']), { id: 'n1', pontos: 2 });
   assert.deepEqual(marca(['risco', 'risca o três']), { id: 'n3', pontos: 0 });
   assert.deepEqual(marca(['risco'], ['três']), { id: 'n3', pontos: 0 });
   assert.deepEqual(marca(['quatro no'], ['dois']), { id: 'n2', pontos: 4 });
@@ -667,7 +669,7 @@ test('conversa sobre os pontos não marca nada', () => {
   for (const cartela of ['classica', 'completa']) {
     const p = nova(['Ana', 'Beto'], { cartela });
     for (const t of [
-      'general', 'fula', 'a fula', 'quase general de mão', 'general de mão vale quanto', 'ia ser fula de mão', 'marca aí', 'marque aí', 'bote aí', 'que um', 'que dezesseis', 'só mais um', 'deu um', 'pode um', 'por um', 'marque um dado', 'que jogada no três', 'marca no três', 'marca três', 'não marca a fula',
+      'general', 'fula', 'a fula', 'quase general de mão', 'general de mão vale quanto', 'ia ser fula de mão', 'marca aí', 'marque aí', 'bote aí', 'que um', 'que dezesseis', 'só mais um', 'deu um', 'pode um', 'por um', 'marque um dado', 'que jogada no três', 'marca no três', 'marca três', 'marca num', 'num', 'o três', 'marca o três', 'marca o no três', 'quem marca o num', 'não marca o num', 'não marca a fula',
       'não risca o general', 'não bota 16 no 4', 'queria 16 no 4', 'quero 16 no 4', 'se eu fizer 16 no 4 eu ganho', '16 no 4 é bom', 'ele tinha 16 no 4', 'faltam 4 no 1',
       'dezesseis', 'no quatro', 'dois a um', 'três a zero', 'são quatro e dez', 'um no outro', 'três no copo', 'risca isso', 'quem riscou o general',
       'trinca de seis', 'quadra de quatro', 'mão', 'de mão', 'vou arriscar o general', 'arrisco no três', 'vou na fula', 'vou de general', 'quero general', 'quero a fula',
@@ -775,7 +777,7 @@ test('com o marcar por voz desligado, nada marca e as perguntas continuam', () =
   for (const t of ['16 no 4', 'fula de mão', 'marca a fula', 'risca o general', 'Beto, 16 no 4']) assert.equal(P.escutar(p, [[t]], true, false), null, t);
   assert.deepEqual(P.escutar(p, [['o três é bom']], true, false), { j: 0, casas: ['n3'] });
   assert.equal(P.escutar(p, [['por que eu sou tão ruim']], true, false).graca, 'ruim');
-  for (const t of ['dezesseis no quatro', 'marca um', 'marque um', 'bote um', 'marque a fula', 'bote a fula', 'risque o três', 'risca o três', 'pau no um', 'pau na fula', 'apaga o quatro', 'apaga a fula', 'pode riscar o general', 'deu fula']) assert.ok(P.vocabulario(p, null).frases.includes(t), t);
+  for (const t of ['dezesseis no quatro', 'marca um', 'marca um num', 'marque um no um', 'marque um', 'bote um', 'marque a fula', 'bote a fula', 'risque o três', 'risca o três', 'pau no um', 'pau na fula', 'apaga o quatro', 'apaga a fula', 'pode riscar o general', 'deu fula']) assert.ok(P.vocabulario(p, null).frases.includes(t), t);
   assert.ok(!P.vocabulario(p, null, true, false).frases.some((f) => P.entender(p, f)?.marca));
   // As ordens de marcar jogada vão repetidas, para o "marque" de "marque general" não se perder. O nome sozinho não pode ter esse peso.
   const vezes = (f) => P.vocabulario(p, null).frases.filter((x) => x === f).length;
