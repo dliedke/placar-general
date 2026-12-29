@@ -132,6 +132,8 @@
   const TROCAS = [
     ['pula|fura|bula|mula|fulo|fulano|fuga|gula', 'fula'], ['quadros?|quadrado', 'quadra'], ['geral|gerais', 'general'], ['(?:con)?frequencia|consequencia', 'sequencia'],
     ['brinca|tranca', 'trinca'], ['livro', 'livre'], ['hum|uno', 'um'], ['quartos?', 'quatro'], ['num$', 'no um'], ['nu', 'no'], [`(?:nao (?:deu|fiz|fez|saiu|tirei|veio) )?nada(?= n[oa] )`, 'zero'], ['da(?= (?:um )?(?:pau|zero|0) )', 'bota'], ['quatro(?= d?[ean] ?(?:mao|boca)\\b)', 'quadra'],
+    // "Marque" chega como "Mark", ou só o fim dele: "que um no um".
+    ['mark|marc|marx|marques', 'marque'], [`(?<=^)que(?= (?:${[...PONTOS_FALADOS.keys()].join('|')}|\\d+) n[oa] (?:${JOGADA}|${NUMERO})$)`, 'marque'],
     [`(?:a )?pagar?${SO_A_CASA('[oa]')}`, 'apaga'], [`(?:${COMO_PAU})${SO_A_CASA('n[oa]|[oa]')}`, 'pau'], [`(?<!\\b(?:o|um|que) )(?:${COMO_RISCA})${SO_A_CASA('[oa]')}`, 'risca'],
   ].map(([r, certo]) => [new RegExp(`\\b(?:${r})(?![a-z])`, 'g'), certo]);
 
@@ -234,12 +236,15 @@
   // O "um" é tão curto que o celular engole: "risca o um" chega "risco" ou "risca o", e "quatro no um", "quatro no". Também pode
   // ser só o começo de "risca o três", então fica como dúvida: perde para qualquer ordem completa, e o microfone espera mais
   // antes de responder. "Riscar" e "arrisca" sozinhos são conversa.
-  const ANTES_DO_UM = '^(?:(?:e|ai|ok|entao|placar|olha|vou|pode|marca|bota|mete|poe|coloca) )*';
+  const MANDA = 'marc(?:a|ar)|marque|bot(?:a|e|ar)|coloc(?:a|ar)|coloque|poe|ponha|anot(?:a|e|ar)|mete';
+  const ANTES_DO_UM = `^(?:(?:e|ai|ok|entao|placar|olha|vou|pode|${MANDA}) )*`;
   const RISCA_O = new RegExp(`${ANTES_DO_UM}(?:(?:risc(?:a|o|ou|ao|am|aum|aom|om|on|un)|isca)(?: (?:o|ou|on|ao))?|(?:arrisca|pisca|frisca) (?:o|ou|ao))$`);
   const PONTOS_NO = new RegExp(`${ANTES_DO_UM}(?:(?:o |um )?(?:pau|pal|pao|zero|0)|(um|dois|tres|quatro|cinco)(?: pontos?)?) no$`);
+  const SO_UM_PONTO = new RegExp(`${ANTES_DO_UM}(?:${MANDA}) um(?: um| ponto)?$`); // "marque um": um ponto só cabe no um
   const APAGA_O = new RegExp(`${ANTES_DO_UM}(?:apago|apagum|apaga (?:o|ou|on|ao))$`);
   const ordemNoUm = (texto) => {
     if (APAGA_O.test(texto)) return { ids: ['n1'], apaga: true, duvida: true };
+    if (SO_UM_PONTO.test(texto)) return { ids: ['n1'], pontos: 1, duvida: true };
     const [, pontos] = texto.match(PONTOS_NO) ?? [];
     if (!PONTOS_NO.test(texto) && !RISCA_O.test(texto)) return null;
     const jeito = RISCA_O.test(texto) ? 'risca' : /\bpa[ulo]+ no$/.test(texto) ? 'pau' : undefined;
@@ -432,7 +437,7 @@
   // Para a página de frases. Só com palavras que o microfone sem apito também espera ouvir: os testes conferem.
   P.EXEMPLOS = [
     { titulo: 'Marcar os pontos', ajuda: 'Diga os pontos e a casa. Vai para quem está na vez, ou para quem você disser. De mão é a jogada pronta no primeiro lance.', ordem: true,
-      frases: ['dezesseis no quatro', 'quatro no um', 'no quatro deu dezesseis', 'fula de mão', 'general de mão', 'marca a fula', 'deu fula', 'vinte na fula', 'risca o general', 'pode riscar o três', 'pau no três', 'zero no três', 'doze no três pro Beto', 'apaga o quatro', 'apaga a fula'] },
+      frases: ['dezesseis no quatro', 'quatro no um', 'marca um no um', 'marque um no um', 'bote três no um', 'no quatro deu dezesseis', 'fula de mão', 'general de mão', 'marca a fula', 'deu fula', 'vinte na fula', 'risca o general', 'pode riscar o três', 'pau no três', 'zero no três', 'doze no três pro Beto', 'apaga o quatro', 'apaga a fula'] },
     { titulo: 'O que ainda é bom', ajuda: 'Responde tudo o que está em aberto para quem está na vez.',
       frases: ['o que é bom', 'o que ainda é bom', 'o que falta', 'o que ainda falta', 'falta o que', 'o que sobrou', 'quais são bons', 'quais faltam', 'quais são as opções',
         'o que eu posso fazer', 'o que eu posso marcar', 'o que dá para fazer', 'o que ainda vale'] },

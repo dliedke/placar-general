@@ -37,7 +37,7 @@ A partida fica guardada só no aparelho. Quando sai versão nova, o app se atual
 
 | Diga | O que marca |
 | --- | --- |
-| 4 no 1, 16 no 4, no 4 deu 16 | os pontos naquela casa |
+| 4 no 1, marque 1 no 1, bote 16 no 4, no 4 deu 16 | os pontos naquela casa |
 | fula de mão, general de mão | a jogada com o prêmio de mão |
 | marca a fula, deu fula, 20 na fula | a jogada normal |
 | 22 na trinca | a soma dos dados, na cartela Completa |

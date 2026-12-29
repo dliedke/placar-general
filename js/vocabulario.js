@@ -18,16 +18,17 @@
   // As ordens de marcar, só com os pontos que cada casa aceita. "No um", dito depressa, soa "num". "Risca" é a palavra que ele
   // mais perde, então vai com o que soa parecido: o `perguntas.js` entende todas. "Vou arriscar" é conversa, e está aqui para não
   // virar "vou riscar".
-  const RISCA = ['risca', 'riscar', 'risco', 'risquei', 'pode riscar', 'vou riscar', 'corta', 'isca', 'pisca'];
-  const MANDA = ['marca', 'bota', 'coloca', 'põe', 'anota', 'pode marcar', 'vou marcar', 'deu', 'saiu'];
+  // "Marque", sem estar aqui, chegava como "que", e a marca se perdia. O mesmo vale para "bote" e as outras.
+  const RISCA = ['risca', 'risque', 'riscar', 'risco', 'risquei', 'pode riscar', 'vou riscar', 'corta', 'isca', 'pisca'];
+  const MANDA = ['marca', 'marque', 'bota', 'bote', 'coloca', 'coloque', 'põe', 'ponha', 'anota', 'anote', 'pode marcar', 'vou marcar', 'deu', 'saiu'];
   const ordens = (partida) => P.casas(partida).flatMap((c) => {
     const casa = P.comArtigo(c);
     const nome = casa.slice(2);
     const lugares = [`n${casa}`, ...(c.id === 'n1' ? ['num'] : [])];
     const pontos = P.opcoes(partida, c).map((o) => P.porExtenso(o.pontos));
     return [...['zero', 'pau', 'bota pau', 'mete pau', ...pontos].flatMap((n) => lugares.map((x) => `${n} ${x}`)), ...pontos.map((n) => `${n} pontos n${casa}`), ...pontos.map((n) => `n${casa} ${n}`),
-      ...pontos.flatMap((n) => MANDA.map((m) => `${m} ${n}`)), ...RISCA.flatMap((r) => [`${r} ${casa}`, `${r} ${nome}`]), `${casa} riscado`, `apaga ${casa}`, `apaga ${nome}`, `limpa ${casa}`, `vou arriscar ${casa}`,
-      ...(c.tipo === 'fixa' ? [`marca ${nome}`, `marca ${casa}`, `pode marcar ${casa}`, `vou marcar ${casa}`, `deu ${nome}`, `${nome} normal`, `${nome} de mão`, `${casa} de mão`, `marca ${nome} de mão`] : [])];
+      ...pontos.flatMap((n) => MANDA.map((m) => `${m} ${n}`)), ...RISCA.flatMap((r) => [`${r} ${casa}`, `${r} ${nome}`]), `${casa} riscado`, `apaga ${casa}`, `apaga ${nome}`, `apague ${casa}`, `limpa ${casa}`, `vou arriscar ${casa}`,
+      ...(c.tipo === 'fixa' ? [...['marca', 'marque', 'bota', 'bote'].flatMap((m) => [`${m} ${nome}`, `${m} ${casa}`]), `pode marcar ${casa}`, `vou marcar ${casa}`, `deu ${nome}`, `${nome} normal`, `${nome} de mão`, `${casa} de mão`, `marca ${nome} de mão`] : [])];
   });
   const CONVERSA = `agora vez sua seu minha meu jogar joga jogo jogou jogada vai vamos vou não sim é foi era está tá eu você ele ela a gente quem quando
     onde como por que porque isso esse essa aqui aí ali lá de do da no na em com sem para mim muito mais menos bem mal novo logo anda hoje ontem amanhã
