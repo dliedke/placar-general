@@ -28,7 +28,7 @@ Feito para o celular, direto no navegador. Para usar como app, toque em **Adicio
 - **Tela acesa**: com a cartela aberta, a tela não apaga sozinha. Na economia de bateria o celular pode não deixar.
 - **Claro ou escuro**: o app segue o tema do aparelho até você mexer no botão do topo. Depois vale a sua escolha.
 - **Errou?** Use **Desfazer**, ou toque na casa para corrigir ou apagar.
-- **Festa**: general marcado tem festa na tela, e o fim do jogo, para quem ganhou, com confete e vibração. O iPhone não vibra, e quem pediu menos movimento no aparelho fica sem o confete.
+- **Festa**: general marcado tem festa na tela, e o fim do jogo, para quem ganhou, com confete. Quando o aparelho pede menos movimento, ele cai mais devagar e sem girar.
 - **Partidas anteriores**: na tela inicial, que abre em **Nova**, e no fim do jogo. Mostra o dia, quem jogou, quem ganhou e os pontos de cada um. Só entra partida que chegou ao fim. Ficam as últimas 300, só no aparelho, e dá para limpar a lista.
 - **Jogar de novo** mantém a turma, soma a vitória e passa o começo para o próximo da mesa.
 - **Limpar as vitórias de todos**: na tela inicial, que abre em **Nova**. Só aparece quando alguém tem vitória, pede confirmação e não mexe na partida em andamento.
@@ -131,7 +131,7 @@ Testes: `node --test testes/*.test.js`
 | --- | --- |
 | `js/regras.js` | cartelas, pontos possíveis, soma, vez, frases e o que ainda é bom |
 | `js/estado.js` | criar a partida, marcar, desfazer e guardar, e a lista das que terminaram |
-| `js/festa.js` | o confete e a vibração |
+| `js/festa.js` | o confete |
 | `js/tema.js` | claro ou escuro |
 | `js/voz.js` | a voz do aparelho |
 | `js/perguntas.js` | entender as perguntas em voz alta e montar as respostas |

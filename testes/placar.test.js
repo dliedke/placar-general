@@ -205,12 +205,12 @@ test('no fim a voz diz quem venceu e o total de cada um, do primeiro ao último'
   const p = nova(['Ana', 'Beto', 'Caio']);
   encher(p, 0, 50); encher(p, 1, 55); encher(p, 2, 0);
   P.marcar(p, 2, 'n1', 1);
-  assert.equal(P.falaFinal(p), 'Beto venceu por 5 pontos! Placar final: Beto, 55 pontos; Ana, 50 pontos; Caio, 1 ponto.');
+  assert.equal(P.falaFinal(p), 'Fim de jogo! Beto venceu por 5 pontos! Placar final: Beto, 55 pontos; Ana, 50 pontos; Caio, 1 ponto.');
   P.marcar(p, 0, 'general', 55);
-  assert.equal(P.falaFinal(p), 'Terminou empatado: Ana e Beto! Placar final: Ana, 55 pontos; Beto, 55 pontos; Caio, 1 ponto.');
+  assert.equal(P.falaFinal(p), 'Fim de jogo! Terminou empatado: Ana e Beto! Placar final: Ana, 55 pontos; Beto, 55 pontos; Caio, 1 ponto.');
   const zero = nova();
   encher(zero, 0); encher(zero, 1);
-  assert.equal(P.falaFinal(zero), 'Terminou tudo no zero.');
+  assert.equal(P.falaFinal(zero), 'Fim de jogo! Terminou tudo no zero.');
 });
 
 test('a voz fala o nome do jeito ensinado, e a tela continua com o nome escrito', () => {
@@ -219,7 +219,7 @@ test('a voz fala o nome do jeito ensinado, e a tela continua com o nome escrito'
   assert.equal(P.oQueEBom(p), 'Elisan gélica, faltam todos.');
   encher(p, 0, 50); encher(p, 1, 0);
   assert.equal(P.frase(p), 'Elisangélica venceu por 50 pontos!');
-  assert.equal(P.falaFinal(p), 'Elisan gélica venceu por 50 pontos! Placar final: Elisan gélica, 50 pontos; Beto, 0 pontos.');
+  assert.equal(P.falaFinal(p), 'Fim de jogo! Elisan gélica venceu por 50 pontos! Placar final: Elisan gélica, 50 pontos; Beto, 0 pontos.');
   // Vale nas próximas partidas, mesmo se a pessoa ficar uma de fora.
   const semEla = P.novaPartida({ nomes: ['Beto', 'Caio'] }, P.completar(JSON.parse(JSON.stringify(p))));
   assert.equal(P.falado(P.novaPartida({ nomes: ['Elisangélica', 'Beto'] }, semEla), 'Elisangélica'), 'Elisan gélica');

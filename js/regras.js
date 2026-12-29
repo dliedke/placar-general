@@ -135,11 +135,12 @@
     return fim ? `${nomes} venceu por ${pontos}!` : `${nomes} está ganhando por ${pontos}`;
   };
 
-  // O que a voz diz no fim: quem venceu e o total de cada um, do primeiro ao último.
+  // O que a voz diz no fim: quem venceu e o total de cada um, do primeiro ao último. Começa com "Fim de jogo" porque alguns
+  // aparelhos engolem o começo da fala, e o nome não pode ser o que se perde.
   P.falaFinal = (partida) => {
     const lista = P.classificacao(partida);
-    if (!lista[0].total) return `${P.frase(partida, true)}.`;
-    return `${P.frase(partida, true)} Placar final: ${lista.map((x) => `${P.falado(partida, x.nome)}, ${x.total} ${x.total === 1 ? 'ponto' : 'pontos'}`).join('; ')}.`;
+    if (!lista[0].total) return `Fim de jogo! ${P.frase(partida, true)}.`;
+    return `Fim de jogo! ${P.frase(partida, true)} Placar final: ${lista.map((x) => `${P.falado(partida, x.nome)}, ${x.total} ${x.total === 1 ? 'ponto' : 'pontos'}`).join('; ')}.`;
   };
 
   // Todas as casas abertas de um jogador, na ordem da cartela: do um ao seis e depois as jogadas.

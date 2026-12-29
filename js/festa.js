@@ -1,4 +1,4 @@
-// A festa: confete em forma de dado e de papel, e a vibração. Só desenha por cima e some sozinha.
+// A festa: confete em forma de dado e de papel. Só desenha por cima e some sozinha.
 (() => {
   const P = (globalThis.Placar ??= {});
   const calmo = matchMedia('(prefers-reduced-motion: reduce)');
@@ -6,12 +6,10 @@
   const GRAVIDADE = 900; // pontos da tela por segundo, ao quadrado
   const sorteio = (de, ate) => de + Math.random() * (ate - de);
 
-  // Quem pediu menos movimento no aparelho fica sem o confete. O iPhone não vibra por página.
-  P.vibrar = (ritmo) => { try { navigator.vibrate?.(ritmo); } catch { /* o aparelho não deixou */ } };
-
-  // `segundos` é por quanto tempo cai confete novo. Os últimos ainda terminam de cair.
+  // `segundos` é por quanto tempo cai confete novo. Os últimos ainda terminam de cair. Quando o aparelho pede menos movimento,
+  // o confete é outro: menos peças, que descem devagar e retas, sem girar.
   P.confete = (segundos = 1.6) => {
-    if (calmo.matches) return;
+    const manso = calmo.matches;
     document.querySelector('.confete')?.remove();
     const tela = Object.assign(document.createElement('canvas'), { className: 'confete' });
     tela.setAttribute('aria-hidden', 'true');
@@ -29,6 +27,7 @@
     const nova = () => ({
       x: sorteio(0, largura), y: -20, vx: sorteio(-60, 60), vy: sorteio(40, 260), giro: sorteio(0, 6), gira: sorteio(-5, 5), vira: sorteio(0, 6),
       face: Math.random() < .35 ? 1 + Math.floor(sorteio(0, 6)) : 0, cor: [amarelo, azul, vermelho][Math.floor(sorteio(0, 3))], tamanho: sorteio(9, 14),
+      ...(manso && { vx: 0, vy: sorteio(230, 340), gira: 0, vira: 0 }),
     });
     const desenhar = (p) => {
       c.setTransform(nitidez, 0, 0, nitidez, p.x * nitidez, p.y * nitidez);
@@ -56,12 +55,12 @@
       if (!tela.isConnected) return; // veio outra festa
       const t = Math.min(.05, (agora - antes) / 1000);
       antes = agora;
-      if (agora < fim) for (falta += 70 * t; falta >= 1; falta--) pecas.push(nova());
+      if (agora < fim) for (falta += (manso ? 35 : 70) * t; falta >= 1; falta--) pecas.push(nova());
       c.setTransform(1, 0, 0, 1, 0, 0);
       c.clearRect(0, 0, tela.width, tela.height);
       for (const p of pecas) {
-        p.vy = Math.min(p.vy + GRAVIDADE * t, 420);
-        p.x += p.vx * t; p.y += p.vy * t; p.giro += p.gira * t; p.vira += 7 * t;
+        if (!manso) { p.vy = Math.min(p.vy + GRAVIDADE * t, 420); p.vira += 7 * t; }
+        p.x += p.vx * t; p.y += p.vy * t; p.giro += p.gira * t;
         desenhar(p);
       }
       pecas = pecas.filter((p) => p.y < altura + 30);

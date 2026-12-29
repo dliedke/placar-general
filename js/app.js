@@ -76,13 +76,21 @@
   // ---------- Voz e ouvido ----------
   // Qualquer toque na tela cala a voz. `calou` avisa o botão "O que é bom?" que este toque era só para calar.
   let calou = false;
-  document.addEventListener('pointerdown', () => { calou = P.calar(); ajustarOuvido(); }, true);
+  document.addEventListener('pointerdown', () => { calou = P.calar(); despedida = false; ajustarOuvido(); }, true);
 
   // Fala com o microfone fora do caminho. No iPhone ele tem que fechar antes de a voz começar.
   const dizer = (texto, ritmo = 1, aoTerminar = null) => {
     if (P.iphone) Object.values(ouvidos).forEach((o) => o(false, true));
     P.falar(texto, ritmo, () => { aoTerminar?.(); ajustarOuvido(); });
     ajustarOuvido();
+  };
+
+  // A fala do fim do jogo. Fechar o microfone faz o Android trocar o modo do som, e isso cortava o começo dela, que é o nome de
+  // quem ganhou. Por isso o sem apito, que no meio do jogo já fica aberto enquanto a voz fala, aqui só fecha depois.
+  let despedida = false;
+  const despedir = () => {
+    despedida = true;
+    dizer(P.falaFinal(partida), 1, () => { despedida = false; });
   };
 
   // Dois jeitos de ouvir, e a pessoa escolhe: o do navegador, que apita em alguns celulares, e o que entende no aparelho.
@@ -166,16 +174,18 @@
       if (e.texto) { frases.push(`${e.pedido ? '✓' : '✗'} ${[e.texto, ...(e.pedido ? [] : e.outras ?? [])].join(' | ')}`); frases.splice(0, frases.length - 4); }
       const som = ouvido === 'local' ? `, som ${(pico * 100).toFixed(1)}, atraso ${atraso.toFixed(1)} s${surdo ? ', falando' : ''}` : '';
       const safari = P.iphone ? `, Safari ${/Version\/([\d.]+)/.exec(navigator.userAgent)?.[1] ?? '?'}` : '';
-      painel.textContent = [`${OUVIDOS[ouvido][0]}, versão ${VERSAO}${safari}${som}`, ...(Object.keys(reabriu).length ? [`reabriu: ${Object.entries(reabriu).map(([x, n]) => `${x} ${n}`).join(', ')}`] : []), ...frases].join('\n');
+      painel.textContent = [`${OUVIDOS[ouvido][0]}, versão ${VERSAO}${safari}${calmo.matches ? ', menos movimento' : ''}${som}`, ...(Object.keys(reabriu).length ? [`reabriu: ${Object.entries(reabriu).map(([x, n]) => `${x} ${n}`).join(', ')}`] : []), ...frases].join('\n');
     };
   }
 
   // Só ouve com a cartela na tela e com jogo em andamento. O do navegador também fecha enquanto a voz fala, para não ouvir
   // a si mesmo. O outro fica aberto e se faz de surdo, menos no iPhone.
   const ajustarOuvido = () => {
-    const ouvindo = microfone && naCartela && !P.acabou(partida) && document.visibilityState === 'visible';
-    ouvidos.navegador?.(ouvindo && ouvido === 'navegador' && !P.falando());
-    ouvidos.local?.(ouvindo && ouvido === 'local' && !(P.iphone && P.falando()));
+    const falando = P.falando();
+    const podeOuvir = microfone && naCartela && document.visibilityState === 'visible';
+    const ouvindo = podeOuvir && !P.acabou(partida);
+    ouvidos.navegador?.(ouvindo && ouvido === 'navegador' && !falando);
+    ouvidos.local?.((ouvindo || (podeOuvir && despedida && falando)) && ouvido === 'local' && !(P.iphone && falando));
     partes?.microfone.setAttribute('aria-pressed', String(microfone || esperaToque));
     partes?.microfone.setAttribute('aria-busy', String(preparando));
   };
@@ -441,16 +451,17 @@
     if (!P.marcar(partida, j, casa.id, pontos)) return;
     const terminou = !antes && P.acabou(partida);
     guardar(terminou);
+    P.calar();
+    if (terminou) despedir(); // antes de atualizar, que fecharia o microfone
     atualizar();
     animar(partes.casas.get(`${j}:${casa.id}`), 'nova-marca');
-    P.calar();
     if (!terminou) {
       if (casa.id === 'general' && pontos && !tinha) festaDoGeneral();
       return;
     }
+    festa?.remove();
     folhaResultado();
-    if (P.lideranca(partida).lideres.length) { P.confete(2.5); P.vibrar([200, 90, 200, 90, 500]); }
-    P.falar(P.falaFinal(partida));
+    if (P.lideranca(partida).lideres.length) P.confete(2.5);
   };
 
   // Cinco dados iguais merecem. Sem voz: ela só fala quando pedem. O último general do jogo já cai na festa do fim.
@@ -460,8 +471,7 @@
     const esta = festa = el('div', { class: 'general', 'aria-hidden': 'true' }, el('div', {}, [6, 6, 6, 6, 6].map(dado)), el('b', {}, 'General!'));
     document.body.append(esta);
     setTimeout(() => esta.remove(), 2400);
-    P.confete(.9);
-    P.vibrar([90, 60, 90, 60, 260]);
+    P.confete(1.2);
   };
 
   // O que o placar entendeu, ou por que não marcou, aparece escrito por um instante.
