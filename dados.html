@@ -7,21 +7,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffcb2e">
-<script src="js/tema.js?v=46"></script>
+<script src="js/tema.js?v=47"></script>
 <link rel="icon" href="icones/icone.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/placar.css?v=46">
+<link rel="stylesheet" href="css/placar.css?v=47">
 <style>
 .leitor { padding-bottom: 18px; }
-.visor { position: relative; display: grid; border-radius: 16px; overflow: hidden; background: #060d33; margin-bottom: 12px; }
-.visor canvas { display: block; width: 100%; max-height: 56dvh; object-fit: contain; }
-.estado { margin: 0 0 12px; font-weight: 700; }
-.estado:empty { display: none; }
 .leitor .desfazer { display: grid; place-items: center; width: 100%; margin-top: 12px; border: 0; background: var(--tecla); cursor: pointer; }
 .leitor .desfazer:focus-within { outline: 3px solid var(--caneta); outline-offset: 2px; }
-.lidos { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 14px 0 6px; }
-.lidos button { display: grid; place-items: center; min-height: 58px; padding: 0; border: 0; background: none; font-size: 2.1rem; }
-.lidos .dado { width: 100%; max-width: 72px; height: auto; }
-.lidos .falta { width: 100%; max-width: 72px; aspect-ratio: 1; display: grid; place-items: center; border: 3px dashed var(--suave); border-radius: 22%; color: var(--suave); font-weight: 800; }
 .da { list-style: none; margin: 14px 0 0; padding: 0; }
 .da li { display: flex; align-items: baseline; gap: 10px; padding: 9px 0; border-top: 1px solid var(--linha); font-size: 1.2rem; font-weight: 700; }
 .da b { margin-left: auto; font-size: 1.5rem; font-weight: 800; color: var(--caneta); }
@@ -59,8 +51,9 @@
   </section>
 </main>
 <noscript>A leitura dos dados precisa de JavaScript.</noscript>
-<script src="js/regras.js?v=46"></script>
-<script src="js/dados.js?v=2"></script>
-<script src="js/dados-teste.js?v=2"></script>
+<script src="js/regras.js?v=47"></script>
+<script src="js/dados.js?v=47"></script>
+<script src="js/camera.js?v=47"></script>
+<script src="js/dados-teste.js?v=47"></script>
 </body>
 </html>

@@ -66,3 +66,21 @@ test('os pontos de cinco dados em cada casa', () => {
   assert.deepEqual(pontos('completa', [1, 2, 3, 4, 4]), { n1: 1, n2: 2, n3: 3, n4: 8, menor: 30, livre: 14 });
   assert.deepEqual(pontos('completa', [2, 2, 2, 2, 5]), { n2: 8, n5: 5, trinca: 13, quadra: 13, livre: 13 });
 });
+
+test('com os dados lidos, a folha oferece só o que dá para marcar, e o resto para riscar', () => {
+  const partida = { cartela: 'classica', pontos: {}, boca: 5 };
+  const casas = P.casas(partida);
+  const ver = (abertas, dados, p = partida) => { const r = P.jogadasCom(p, abertas, dados); return [r.da.map((x) => `${x.casa.id} ${x.pontos}${x.mao ? ' de mão' : ''}`).join(', '), r.riscar.map((c) => c.id).join(' ')]; };
+  assert.deepEqual(ver(casas, [3, 5, 3, 5, 3]), ['fula 20, fula 25 de mão, n5 10, n3 9', 'n1 n2 n4 n6 sequencia quadra general']);
+  assert.deepEqual(ver(casas.filter((c) => c.id !== 'fula' && c.id !== 'n5'), [3, 5, 3, 5, 3]), ['n3 9', 'n1 n2 n4 n6 sequencia quadra general']);
+  assert.deepEqual(ver(casas.filter((c) => c.tipo === 'fixa'), [1, 1, 2, 4, 6]), ['', 'fula sequencia quadra general']);
+  assert.deepEqual(ver(casas, [6, 6, 6, 6, 6], { ...partida, boca: 0 })[0], 'general 50, quadra 40, n6 30');
+  // Tudo o que aparece é um valor que a cartela aceita.
+  for (const cartela of ['classica', 'completa']) {
+    const p = { cartela, pontos: {}, boca: P.CARTELAS[cartela].boca };
+    for (let n = 0; n < 6 ** 5; n += 7) {
+      const dados = [0, 1, 2, 3, 4].map((i) => (Math.floor(n / 6 ** i) % 6) + 1);
+      for (const x of P.jogadasCom(p, P.casas(p), dados).da) assert.ok(P.opcoes(p, x.casa).some((o) => o.pontos === x.pontos), `${cartela} ${dados} ${x.casa.id} ${x.pontos}`);
+    }
+  }
+});

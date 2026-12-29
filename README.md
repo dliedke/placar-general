@@ -16,10 +16,13 @@ Feito para o celular e o iPad, em pé ou deitado, direto no navegador. Para usar
 2. Depois de jogar os dados, toque na casa da cartela e no ponto que saiu. Só aparecem os valores possíveis.
 3. Não saiu nada? Toque em uma casa e em **Riscar**.
 
+Ou toque na câmera, no rodapé, e deixe o celular ler os dados por você.
+
 - **Placar ao vivo**: o topo mostra o total de cada um, quem está ganhando e por quanto. Quem está na frente leva a coroa.
 - **Uma cor para cada um**: azul, vermelha, verde e roxa, pela ordem da mesa. A coluna pintada é a de quem está na vez.
 - **O que é fula mesmo?** Toque no nome da casa, à esquerda, para ver a regra, quanto vale e um exemplo com os dados.
 - **O que é bom?** O botão chama pelo nome quem está na vez e fala devagar o que ainda está em aberto. Sem nada preenchido, diz "faltam todos". Com até três casas preenchidas, diz "tudo menos o dois". Depois disso, fala a lista, do um ao seis e depois as jogadas.
+- **Ler os dados com a câmera**: toque na câmera, no rodapé, e aponte bem de cima para os cinco dados, em uma mesa ou toalha lisa. Ela lê sozinha e mostra o que dá para marcar para quem está na vez. Um toque marca. Leu errado? Toque no dado até ficar certo, ou em **Ler de novo**. A imagem não sai do celular.
 - **Marcar em voz alta**: ligue o microfone no topo da cartela e diga "16 no 4" ou "fula de mão". Veja [como marcar falando](#como-marcar-falando).
 - **Perguntar em voz alta**: com o microfone ligado, pergunte e o placar responde, sem ninguém tocar no celular. Veja [o que dá para perguntar](#o-que-dá-para-perguntar).
 - **Fim do jogo**: a voz diz quem ganhou, por quantos pontos e o total de cada um. Fora isso, ela só fala quando você pede ou quando marca por voz.
@@ -141,11 +144,14 @@ Testes: `node --test testes/*.test.js`
 | `js/ouvido.js` | o microfone do navegador |
 | `js/ouvido-local.js` | o microfone sem apito, que entende a fala no aparelho |
 | `js/vocabulario.js` | as palavras e os nomes que o sem apito espera ouvir |
+| `js/dados.js` | achar os dados e ler as faces em uma imagem |
+| `js/camera.js` | abrir a câmera, decidir quando a leitura vale e desenhar por cima |
 | `js/app.js` | as telas |
+| `dados.html` e `js/dados-teste.js` | a página para testar a câmera e guardar a foto que ela errou |
 | `frases.html` e `js/frases.js` | a página com todas as frases |
 | `sw.js` | uso sem internet e troca de versão |
 
-O GitHub Pages publica o `main`. Ao mudar um arquivo do app, aumente `VERSAO` no `sw.js` e o `?v=` dos arquivos no `index.html` e no `frases.html`, senão o celular pode seguir com a versão antiga. Os testes conferem se todos batem.
+O GitHub Pages publica o `main`. Ao mudar um arquivo do app, aumente `VERSAO` no `sw.js` e o `?v=` dos arquivos no `index.html`, no `frases.html` e no `dados.html`, senão o celular pode seguir com a versão antiga. Os testes conferem se todos batem.
 
 O microfone sem apito usa o [Vosk](https://alphacephei.com/vosk/), pelo [vosk-browser](https://github.com/ccoreilly/vosk-browser), e o modelo pequeno de português, os dois com licença Apache 2.0. Eles não ficam no repositório: o celular baixa de fora quando alguém escolhe essa opção.
 

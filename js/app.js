@@ -60,6 +60,7 @@
     trofeu: 'M7 4h10v5a5 5 0 0 1-10 0zM7 5.5H3.5V7A3.5 3.5 0 0 0 7 10.5M17 5.5h3.5V7a3.5 3.5 0 0 1-3.5 3.5M12 14v5M8 20h8',
     fala: 'M4 4.5h16v11.5H11L6.5 20v-4H4zM8.5 8.5h7M8.5 12h4',
     celular: 'M7 2.5h10v19H7zM12 7v7M9 11.5l3 3 3-3',
+    camera: 'M3 8.5h4.2L9 5.5h6l1.8 3H21V19H3zM12 10a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8',
     lixo: 'M4.5 7h15M9 7V4h6v3M6.5 7l1 13.5h9l1-13.5',
   };
   const icone = (nome) => {
@@ -88,6 +89,7 @@
   // `dono` é o número de quem joga, quando a folha é de uma pessoa só: ela sai na cor dele.
   const abrirFolhaDe = (dono, titulo, ajuda, ...corpo) => {
     fecharBalao();
+    fecharCamera();
     folha.className = dono === null ? 'folha' : `folha j${dono}`;
     folha.replaceChildren(...[
       el('div', { class: 'folha-topo' },
@@ -99,6 +101,8 @@
     folha.scrollTop = 0;
   };
   const abrirFolha = (...resto) => abrirFolhaDe(null, ...resto);
+  let camera = null; // só existe com a folha dela na tela, e por isso nunca fica ligada escondida
+  const fecharCamera = () => { camera?.fechar(); camera = null; };
   folha.addEventListener('click', (e) => { if (e.target === folha) folha.close(); });
 
   // ---------- Balão que explica a casa ----------
@@ -433,7 +437,8 @@
 
     partes.vez = el('button', { type: 'button', class: 'vez', 'aria-haspopup': 'dialog', onclick: folhaVez });
     partes.rodada = el('td', { class: 'canto' });
-    partes.bom = el('button', { type: 'button', class: 'desfazer cheio', onclick: () => { if (!calou) dizerOQueEBom(); } }, 'O que é bom?');
+    partes.bom = el('button', { type: 'button', class: 'desfazer cheio bom', onclick: () => { if (!calou) dizerOQueEBom(); } }, 'O que é bom?');
+    partes.camera = el('button', { type: 'button', class: 'desfazer cheio ver-dados', 'aria-label': 'Ler os dados com a câmera', 'aria-haspopup': 'dialog', onclick: folhaDados }, icone('camera'));
     partes.microfone = el('button', { type: 'button', class: 'microfone', 'aria-label': 'Marcar e perguntar em voz alta', 'aria-pressed': 'false', onclick: tocarMicrofone }, desenhoMicrofone());
     partes.desfazer = el('button', { type: 'button', class: 'desfazer', onclick: desfazer }, 'Desfazer');
     partes.resultado = el('button', { type: 'button', class: 'desfazer cheio', onclick: folhaResultado }, 'Resultado');
@@ -445,7 +450,7 @@
         el('caption', { class: 'so-leitor' }, 'Cartela do General'),
         el('thead', {}, el('tr', {}, partes.rodada, cabeca)),
         el('tbody', {}, linhas))),
-      el('footer', { class: 'pe' }, partes.vez, partes.desfazer, partes.bom, partes.resultado),
+      el('footer', { class: 'pe' }, partes.vez, partes.desfazer, partes.bom, partes.camera, partes.resultado),
     );
     atualizar();
     scrollTo(0, 0);
@@ -497,6 +502,7 @@
     partes.vez.replaceChildren(...(fim ? [el('b', {}, 'Fim de jogo')] : ['Vez de', el('b', {}, partida.jogadores[vez].nome)]));
     partes.rodada.replaceChildren('Rodada', el('b', {}, `${P.rodada(partida)} de ${P.casas(partida).length}`));
     partes.bom.hidden = fim;
+    partes.camera.hidden = fim;
     partes.desfazer.disabled = !partida.historico.length;
     partes.resultado.hidden = !fim;
     partes.microfone.hidden = fim || !ouvido;
@@ -611,6 +617,62 @@
         atual !== undefined && el('button', { type: 'button', class: 'simples', onclick: () => marcar(j, casa, null) }, 'Apagar a marca')));
   };
 
+  // ---------- Ler os dados com a câmera ----------
+  // Lê os cinco dados de quem está na vez e mostra só o que dá para marcar com eles nas casas em aberto. Um toque marca.
+  const folhaDados = () => {
+    const j = P.vez(partida);
+    const visor = el('canvas', { role: 'img', 'aria-label': 'O que a câmera está vendo' });
+    const moldura = el('div', { class: 'visor', hidden: true }, visor);
+    const estado = el('p', { class: 'estado', role: 'status' });
+    const resultado = el('div', {});
+    const botao = el('button', { type: 'button', class: 'desfazer', hidden: true, onclick: () => (esta.aberta() ? esta.lerAgora() : ligar()) });
+    const foto = el('label', { class: 'desfazer foto', hidden: true }, el('span', {}, 'Tirar ou escolher uma foto'),
+      el('input', { type: 'file', accept: 'image/*', class: 'so-leitor', onchange: (e) => { const [arquivo] = e.target.files; e.target.value = ''; if (arquivo) esta.lerFoto(arquivo); } }));
+    const dizer = (texto) => { if (estado.textContent !== texto) estado.textContent = texto; };
+    const oferecer = (rotulo) => { botao.textContent = rotulo; botao.hidden = false; };
+
+    let faces = [];
+    const mostrar = () => {
+      const dados = el('div', { class: 'lidos' }, faces.map((f, i) => el('button', { type: 'button', 'aria-label': f ? `Dado ${i + 1}: ${f}. Trocar` : `Dado ${i + 1}: não vi. Escolher`, onclick: () => {
+        faces[i] = (f % 6) + 1;
+        mostrar();
+        resultado.querySelectorAll('.lidos button')[i].focus();
+      } }, f ? dado(f) : el('span', { class: 'falta' }, '?'))));
+      const completo = !faces.includes(0);
+      const { da, riscar } = completo ? P.jogadasCom(partida, P.abertas(partida, j), faces) : { da: [], riscar: [] };
+      resultado.replaceChildren(...[dados,
+        el('p', { class: 'dica' }, completo ? 'Leu errado? Toque no dado até ficar certo.' : 'Toque nos que faltaram até ficarem certos.'),
+        da.length > 0 && el('div', { class: 'jogadas' }, da.map(({ casa, pontos, mao }) => el('button', { type: 'button', class: 'ponto', onclick: () => marcar(j, casa, pontos) }, el('span', {}, casa.nome, mao && el('small', {}, 'de mão')), el('b', {}, String(pontos))))),
+        riscar.length > 0 && el('p', { class: da.length ? 'dica' : 'estado' }, da.length ? 'Ou risque uma casa:' : 'Nada para marcar com esses dados. Risque uma casa:'),
+        riscar.length > 0 && el('div', { class: 'riscaveis' }, riscar.map((casa) => el('button', { type: 'button', class: 'tentar', 'aria-label': `Riscar ${casa.nome}`, onclick: () => marcar(j, casa, 0) }, casa.nome)))].filter(Boolean));
+    };
+
+    const esta = P.criarCamera({
+      visor, dizer, perto: true,
+      aoAbrir: () => { moldura.hidden = false; moldura.classList.remove('lida'); },
+      aoLer: (leitura) => {
+        moldura.classList.add('lida');
+        oferecer('Ler de novo');
+        faces = Array.from({ length: 5 }, (_, i) => leitura.dados[i]?.face ?? 0);
+        mostrar();
+        folha.scrollTop = 0;
+      },
+    });
+    const ligar = async () => {
+      botao.hidden = true;
+      resultado.replaceChildren();
+      const abriu = await esta.abrir();
+      if (camera !== esta) return; // fecharam a folha enquanto a câmera abria
+      foto.hidden = abriu;
+      oferecer(abriu ? 'Ler agora' : 'Tentar de novo');
+    };
+    abrirFolhaDe(j, `${partida.jogadores[j].nome} · Ler os dados`, 'Celular bem em cima dos cinco dados.', moldura, el('div', { class: 'linha-estado' }, estado, botao), foto, resultado);
+    camera = esta;
+    // Trocar de aba ou apagar a tela desliga a câmera.
+    esta.pausar = () => { if (esta.aberta()) { esta.fechar(); dizer('A câmera fechou.'); oferecer('Abrir de novo'); } };
+    ligar();
+  };
+
   // Muda o nome de quem joga e, para quando a voz do aparelho erra, o jeito de falar: ouvir, escrever como soa e guardar.
   const folhaNome = (j) => {
     const antes = partida.jogadores[j].nome;
@@ -700,7 +762,7 @@
 
   // Enquanto alguém escreve um nome, o que se fala não marca.
   let escrevendo = false;
-  folha.addEventListener('close', () => { escrevendo = false; });
+  folha.addEventListener('close', () => { escrevendo = false; if (!folha.open) fecharCamera(); });
 
   // A tela não apaga no meio da partida, onde o navegador deixa. O sistema solta a trava ao trocar de aba e pode negar ou soltar
   // por conta própria, com pouca bateria. Por isso o app confere a cada toque e de tempos em tempos, antes de a tela apagar.
@@ -718,7 +780,7 @@
   // Voltar para o app aberto também procura versão nova: no celular ele quase nunca é fechado de verdade.
   let registro = null;
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') P.calar();
+    if (document.visibilityState === 'hidden') { P.calar(); camera?.pausar(); }
     else registro?.update().catch(() => {});
     ajustarOuvido();
     ficarAceso();

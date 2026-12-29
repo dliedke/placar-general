@@ -354,4 +354,15 @@
     if (casa.tipo === 'soma') return { trinca: iguais >= 3, quadra: iguais >= 4, livre: true }[casa.id] ? tudo : 0;
     return { fula: vezes.includes(3) && vezes.includes(2), sequencia: seguidos === 5, maior: seguidos === 5, menor: seguidos >= 4, quadra: iguais >= 4, general: iguais === 5 }[casa.id] ? P.valor(partida, casa) : 0;
   };
+
+  // O que estes cinco dados dão nestas casas, do que vale mais para o que vale menos, e as que só dá para riscar. A jogada de mão vem
+  // logo depois da mesma jogada sem o prêmio.
+  P.jogadasCom = (partida, casas, dados) => {
+    const contas = casas.map((casa) => ({ casa, pontos: P.pontosCom(partida, casa, dados) }));
+    return {
+      da: contas.filter((x) => x.pontos).sort((a, b) => b.pontos - a.pontos)
+        .flatMap((x) => (x.casa.tipo === 'fixa' && partida.boca > 0 ? [x, { ...x, pontos: x.pontos + partida.boca, mao: true }] : [x])),
+      riscar: contas.filter((x) => !x.pontos).map((x) => x.casa),
+    };
+  };
 })();

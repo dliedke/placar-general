@@ -867,7 +867,7 @@ test('todo arquivo das páginas leva o ?v= da versão do sw.js, para o celular n
   const ler = (f) => require('node:fs').readFileSync(require('node:path').join(__dirname, '..', f), 'utf8');
   const versao = ler('sw.js').match(/const VERSAO = (\d+);/)[1];
   const daPagina = (f) => [...ler(f).matchAll(/(?:src|href)="([^"]+\.(?:js|css|webmanifest)[^"]*)"/g)].map((m) => m[1]);
-  assert.equal(daPagina('index.html').length, 13);
+  assert.equal(daPagina('index.html').length, 15);
   assert.equal(daPagina('frases.html').length, 6);
   assert.ok(ler('sw.js').includes("'frases.html'"));
   const arquivos = [...daPagina('index.html'), ...daPagina('frases.html')];
@@ -875,6 +875,8 @@ test('todo arquivo das páginas leva o ?v= da versão do sw.js, para o celular n
     assert.ok(a.endsWith(`?v=${versao}`), a);
     assert.ok(ler('sw.js').includes(`'${a.split('?')[0]}'`), `${a} falta na lista do modo offline`);
   }
+  // A página de teste da câmera não entra no modo offline, mas usa os mesmos arquivos.
+  for (const a of daPagina('dados.html')) assert.ok(a.endsWith(`?v=${versao}`), a);
 });
 
 test('o sw.js guarda o mesmo reconhecedor que o ouvido-local.js baixa', () => {

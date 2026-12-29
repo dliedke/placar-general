@@ -249,6 +249,10 @@ tbody button:active { background: var(--linha); }
 [data-tema=escuro] .desfazer, .folha .desfazer { background: var(--tecla); }
 .pe .desfazer { --borda: rgb(10 19 56 / .3); }
 .desfazer:disabled { opacity: .5; cursor: default; }
+.ver-dados { display: grid; place-items: center; width: 56px; padding: 0; }
+.ver-dados .icone { width: 30px; height: 30px; stroke: currentColor; }
+/* No celular estreito, em duas linhas, para sobrar lugar para o nome de quem está na vez. */
+@media (max-width: 479px) { .bom { width: 72px; padding: 0 4px; line-height: 1.1; } }
 .pe .desfazer.cheio, [data-tema=escuro] .desfazer.cheio { background: var(--forte); color: var(--sobre-forte); --borda: var(--forte-borda); }
 
 /* ---------- Balão que explica a casa ---------- */
@@ -327,6 +331,29 @@ progress { display: block; width: 100%; height: 12px; margin-bottom: 10px; accen
 .riscar b { font-size: 1.4rem; }
 .riscar small { margin: 0; font-size: 1.1rem; font-weight: 700; color: inherit; }
 .ponto.riscar:active, .ponto.riscar[aria-pressed=true] { background: var(--risco); color: var(--papel); }
+
+/* ---------- Ler os dados com a câmera ---------- */
+.visor { display: grid; margin-bottom: 12px; border-radius: 16px; overflow: hidden; background: #060d33; }
+.visor canvas { display: block; width: 100%; max-height: 56dvh; object-fit: contain; }
+.folha .visor.lida canvas { max-height: 25dvh; }
+.estado { margin: 0 0 12px; font-weight: 700; }
+.estado:empty { display: none; }
+.linha-estado { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.linha-estado .estado { margin: 0; }
+.lidos { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 14px 0 6px; }
+.lidos button { display: grid; place-items: center; min-height: 58px; padding: 0; border: 0; background: none; font-size: 2.1rem; }
+.lidos .dado { width: 100%; max-width: 72px; height: auto; }
+.lidos .falta { display: grid; place-items: center; width: 100%; max-width: 72px; aspect-ratio: 1; border: 3px dashed var(--suave); border-radius: 22%; color: var(--suave); font-weight: 800; }
+.folha .lidos { margin-top: 0; --dado: var(--tinta); --pino: var(--papel); }
+.dica { color: var(--suave); }
+.jogadas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 8px; margin: 14px 0 18px; }
+.jogadas .ponto { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 60px; padding: 6px 14px; text-align: left; font-size: 1.15rem; font-weight: 700; line-height: 1.1; }
+.jogadas .ponto small { margin-top: 2px; font-weight: 500; }
+.jogadas + .dica, .dica + .estado { margin-top: 14px; }
+.riscaveis { display: flex; flex-wrap: wrap; gap: 12px 8px; margin: 8px 0 6px; }
+.riscaveis .tentar { color: var(--risco); }
+.foto { display: grid; place-items: center; margin-bottom: 14px; cursor: pointer; }
+.foto:focus-within { outline: 3px solid var(--caneta); outline-offset: 2px; }
 
 /* ---------- Pódio ---------- */
 .podio { display: flex; align-items: flex-end; justify-content: center; gap: 6px; margin: 26px 0 20px; list-style: none; }
@@ -429,6 +456,8 @@ progress { display: block; width: 100%; height: 12px; margin-bottom: 10px; accen
   .pe { min-height: 100px; gap: 14px; padding: 12px 22px max(18px, env(safe-area-inset-bottom)); }
   .vez, .pe .desfazer { min-height: 68px; padding-inline: 24px; font-size: 1.2rem; }
   .vez b { font-size: 1.4rem; }
+  .pe .ver-dados { width: 88px; padding: 0; }
+  .ver-dados .icone { width: 38px; height: 38px; }
 
   .nova { max-width: 700px; padding-inline: 28px; }
   .nova form { padding: 28px 26px; gap: 28px; }
