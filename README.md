@@ -16,7 +16,9 @@ Feito para o celular, direto no navegador. Para usar como app, toque em **Adicio
 2. Depois de jogar os dados, toque na casa da cartela e no ponto que saiu. Só aparecem os valores possíveis.
 3. Não saiu nada? Toque em uma casa e em **Riscar**.
 
-- **Placar ao vivo**: o topo mostra o total de cada um, quem está ganhando e por quanto.
+- **Placar ao vivo**: o topo mostra o total de cada um, quem está ganhando e por quanto. Quem está na frente leva a coroa.
+- **Uma cor para cada um**: azul, vermelha, verde e roxa, pela ordem da mesa. A coluna pintada é a de quem está na vez.
+- **O que é fula mesmo?** Toque no nome da casa, à esquerda, para ver a regra, quanto vale e um exemplo com os dados.
 - **O que é bom?** O botão chama pelo nome quem está na vez e fala devagar o que ainda está em aberto. Sem nada preenchido, diz "faltam todos". Com até três casas preenchidas, diz "tudo menos o dois". Depois disso, fala a lista, do um ao seis e depois as jogadas.
 - **Marcar em voz alta**: ligue o microfone no topo da cartela e diga "16 no 4" ou "fula de mão". Veja [como marcar falando](#como-marcar-falando).
 - **Perguntar em voz alta**: com o microfone ligado, pergunte e o placar responde, sem ninguém tocar no celular. Veja [o que dá para perguntar](#o-que-dá-para-perguntar).
@@ -147,4 +149,4 @@ O GitHub Pages publica o `main`. Ao mudar um arquivo do app, aumente `VERSAO` no
 
 O microfone sem apito usa o [Vosk](https://alphacephei.com/vosk/), pelo [vosk-browser](https://github.com/ccoreilly/vosk-browser), e o modelo pequeno de português, os dois com licença Apache 2.0. Eles não ficam no repositório: o celular baixa de fora quando alguém escolhe essa opção.
 
-A fonte é a Barlow Semi Condensed, com licença em `fontes/OFL.txt`.
+As fontes são a Barlow Semi Condensed e, nos títulos, a Shrikhand, com licença em `fontes/OFL.txt`.

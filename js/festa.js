@@ -22,11 +22,11 @@
     const c = tela.getContext('2d');
     const estilo = getComputedStyle(document.documentElement);
     const cor = (nome) => estilo.getPropertyValue(nome).trim();
-    const [amarelo, azul, vermelho, papel, tinta] = ['--destaque', '--caneta', '--risco', '--festa-dado', '--festa-pino'].map(cor);
+    const [papel, tinta, ...cores] = ['--festa-dado', '--festa-pino', '--destaque', '--festa-1', '--festa-2', '--festa-3', '--festa-4'].map(cor);
 
     const nova = () => ({
       x: sorteio(0, largura), y: -20, vx: sorteio(-60, 60), vy: sorteio(40, 260), giro: sorteio(0, 6), gira: sorteio(-5, 5), vira: sorteio(0, 6),
-      face: Math.random() < .35 ? 1 + Math.floor(sorteio(0, 6)) : 0, cor: [amarelo, azul, vermelho][Math.floor(sorteio(0, 3))], tamanho: sorteio(9, 14),
+      face: Math.random() < .35 ? 1 + Math.floor(sorteio(0, 6)) : 0, cor: cores[Math.floor(sorteio(0, cores.length))], tamanho: sorteio(9, 14),
       ...(manso && { vx: 0, vy: sorteio(230, 340), gira: 0, vira: 0 }),
     });
     const desenhar = (p) => {

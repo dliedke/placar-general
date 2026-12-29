@@ -16,7 +16,7 @@
       boca: 5,
       casas: [
         ...numeros,
-        fixa('fula', 'Fula', 20, 'Uma trinca e um par'),
+        fixa('fula', 'Fula', 20, 'Três dados iguais e mais dois iguais'),
         fixa('sequencia', 'Sequência', 30, 'Cinco dados em sequência'),
         fixa('quadra', 'Quadra', 40, 'Quatro dados iguais'),
         fixa('general', 'General', 50, 'Cinco dados iguais'),
@@ -30,7 +30,7 @@
         ...numeros,
         soma('trinca', 'Trinca', 'Três iguais: some os cinco dados'),
         soma('quadra', 'Quadra', 'Quatro iguais: some os cinco dados'),
-        fixa('fula', 'Fula', 25, 'Uma trinca e um par'),
+        fixa('fula', 'Fula', 25, 'Três dados iguais e mais dois iguais'),
         fixa('menor', 'Seq. menor', 30, 'Quatro dados em sequência', 'sequência menor'),
         fixa('maior', 'Seq. maior', 40, 'Cinco dados em sequência', 'sequência maior'),
         fixa('general', 'General', 50, 'Cinco dados iguais'),
@@ -54,6 +54,20 @@
     const fez = [{ pontos: valor, rotulo: 'Fez' }];
     if (partida.boca > 0) fez.push({ pontos: valor + partida.boca, rotulo: 'De mão' });
     return fez;
+  };
+
+  // O balão da cartela: a regra, em uma frase, e cinco dados de exemplo. Os primeiros `contam` são os que fazem a jogada.
+  const DE_EXEMPLO = {
+    trinca: [[4, 4, 4, 2, 5], 5], quadra: [[6, 6, 6, 6, 2], 4], fula: [[3, 3, 3, 5, 5], 5], sequencia: [[2, 3, 4, 5, 6], 5],
+    menor: [[1, 2, 3, 4, 6], 4], maior: [[2, 3, 4, 5, 6], 5], general: [[6, 6, 6, 6, 6], 5], livre: [[2, 6, 3, 5, 5], 5],
+  };
+  P.explicar = (partida, casa) => {
+    const { face, tipo } = casa;
+    if (tipo === 'numero') return { texto: `Some só os dados que deram ${face}. Aqui, ${3 * face} pontos.`, dados: [face, face, face, (face % 6) + 1, ((face + 2) % 6) + 1], contam: 3 };
+    const [dados, contam] = DE_EXEMPLO[casa.id];
+    if (tipo === 'soma') return { texto: `${casa.ajuda}. Aqui, ${dados.reduce((s, n) => s + n)} pontos.`, dados, contam: 5 };
+    const valor = P.valor(partida, casa);
+    return { texto: `${casa.ajuda}. Vale ${valor} pontos${partida.boca > 0 ? `, ou ${valor + partida.boca} de mão, no primeiro lance` : ''}.`, dados, contam };
   };
 
   P.podeMarcar = (partida, casa, pontos) => pontos === 0 || P.opcoes(partida, casa).some((o) => o.pontos === pontos);

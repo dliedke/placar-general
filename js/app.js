@@ -45,6 +45,29 @@
     return no;
   };
 
+  // Cinco dados que mostram a jogada. Os que não contam ficam apagados.
+  const exemplo = ({ dados, contam }) => el('div', { class: 'exemplo', 'aria-hidden': 'true' }, dados.map((face, i) => {
+    const no = dado(face);
+    if (i >= contam) no.classList.add('fora');
+    return no;
+  }));
+  const coroa = () => {
+    const no = svg('svg', { class: 'coroa', viewBox: '0 0 30 24', 'aria-hidden': 'true' });
+    no.append(svg('path', { d: 'M4 21.5 2 7l7.5 5L15 2l5.5 10L28 7l-2 14.5z' }));
+    return no;
+  };
+  const ICONES = {
+    trofeu: 'M7 4h10v5a5 5 0 0 1-10 0zM7 5.5H3.5V7A3.5 3.5 0 0 0 7 10.5M17 5.5h3.5V7a3.5 3.5 0 0 1-3.5 3.5M12 14v5M8 20h8',
+    fala: 'M4 4.5h16v11.5H11L6.5 20v-4H4zM8.5 8.5h7M8.5 12h4',
+    celular: 'M7 2.5h10v19H7zM12 7v7M9 11.5l3 3 3-3',
+    lixo: 'M4.5 7h15M9 7V4h6v3M6.5 7l1 13.5h9l1-13.5',
+  };
+  const icone = (nome) => {
+    const no = svg('svg', { class: 'icone', viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+    no.append(svg('path', { d: ICONES[nome] }));
+    return no;
+  };
+
   const animar = (no, classe) => {
     no.classList.remove(classe);
     void no.offsetWidth;
@@ -62,7 +85,10 @@
   };
 
   // ---------- Folha que sobe de baixo ----------
-  const abrirFolha = (titulo, ajuda, ...corpo) => {
+  // `dono` é o número de quem joga, quando a folha é de uma pessoa só: ela sai na cor dele.
+  const abrirFolhaDe = (dono, titulo, ajuda, ...corpo) => {
+    fecharBalao();
+    folha.className = dono === null ? 'folha' : `folha j${dono}`;
     folha.replaceChildren(...[
       el('div', { class: 'folha-topo' },
         el('div', {}, el('h2', { id: 'folha-titulo' }, titulo), ajuda && el('p', {}, ajuda)),
@@ -70,8 +96,39 @@
       ...corpo,
     ].filter(Boolean));
     if (!folha.open) folha.showModal();
+    folha.scrollTop = 0;
   };
+  const abrirFolha = (...resto) => abrirFolhaDe(null, ...resto);
   folha.addEventListener('click', (e) => { if (e.target === folha) folha.close(); });
+
+  // ---------- Balão que explica a casa ----------
+  let balao = null;
+  const fecharBalao = () => {
+    balao?.no.remove();
+    balao?.botao.removeAttribute('aria-describedby');
+    balao?.botao.setAttribute('aria-expanded', 'false');
+    balao = null;
+  };
+  const explicar = (casa, botao) => {
+    const aberto = balao?.botao === botao;
+    fecharBalao();
+    if (aberto) return;
+    const regra = P.explicar(partida, casa);
+    const no = el('div', { class: 'balao', id: 'balao', role: 'tooltip', onclick: fecharBalao }, el('b', {}, casa.nome), regra.texto, exemplo(regra));
+    document.body.append(no);
+    const { top, bottom } = botao.getBoundingClientRect();
+    const acima = bottom + no.offsetHeight + 14 > innerHeight;
+    no.classList.toggle('acima', acima);
+    no.style.top = `${acima ? top - no.offsetHeight - 6 : bottom + 6}px`;
+    no.style.left = `${tela.getBoundingClientRect().left + 10}px`;
+    botao.setAttribute('aria-expanded', 'true');
+    botao.setAttribute('aria-describedby', 'balao');
+    balao = { no, botao };
+  };
+  document.addEventListener('pointerdown', (e) => { if (balao && !balao.no.contains(e.target) && !balao.botao.contains(e.target)) fecharBalao(); }, true);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharBalao(); });
+  addEventListener('scroll', fecharBalao, true);
+  addEventListener('resize', fecharBalao);
 
   // ---------- Voz e ouvido ----------
   // Qualquer toque na tela cala a voz. `calou` avisa o botão "O que é bom?" que este toque era só para calar.
@@ -221,7 +278,7 @@
   };
 
   // Abre em outra aba. O `opener` deixa o "Voltar" de lá fechar a aba, em vez de abrir um segundo placar.
-  const linkFrases = (texto) => el('a', { class: 'simples', href: 'frases.html', target: '_blank', rel: 'opener' }, texto);
+  const linkFrases = (texto, desenho = null) => el('a', { class: !desenho && 'simples', href: 'frases.html', target: '_blank', rel: 'opener' }, desenho, texto);
 
   const tocarMicrofone = () => {
     if (esperaToque) { voltarMicrofone(); return; }
@@ -265,11 +322,12 @@
       el('div', { class: 'acoes' }, el('button', { type: 'button', class: 'principal', onclick: () => folha.close() }, 'Entendi')));
   };
   const comoApp = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
-  const botaoInstalar = () => !comoApp() && el('button', { type: 'button', class: 'simples instalar', onclick: instalar }, 'Adicionar à tela inicial');
+  const botaoInstalar = () => !comoApp() && el('button', { type: 'button', class: 'instalar', onclick: instalar }, icone('celular'), 'Adicionar à tela inicial');
 
   // ---------- Nova partida ----------
   const telaNova = () => {
     naCartela = false;
+    fecharBalao();
     P.calar();
     ajustarOuvido();
     const base = partida;
@@ -294,7 +352,7 @@
         },
       });
       campo.value = nome;
-      return campo;
+      return el('label', { class: `j${i}` }, el('span', { 'aria-hidden': 'true' }, String(i + 1)), campo);
     }));
 
     const opcao = (grupo, valor, ...conteudo) => el('label', { class: 'opcao' },
@@ -309,7 +367,7 @@
     };
 
     const temVitorias = () => Boolean(base) && [...P.vitorias(base).values()].some(Boolean);
-    const limpar = temVitorias() && el('button', { type: 'button', class: 'simples', 'aria-haspopup': 'dialog', onclick: () => {
+    const limpar = temVitorias() && el('button', { type: 'button', 'aria-haspopup': 'dialog', onclick: () => {
       const conta = [...P.vitorias(base)].filter(([, n]) => n).map(([nome, n]) => `${nome} ${n}`);
       abrirFolha('Limpar as vitórias de todos?', `Hoje: ${P.juntarNomes(conta)}. Não dá para desfazer.`,
         el('div', { class: 'acoes' },
@@ -321,27 +379,24 @@
             aviso.textContent = 'Vitórias limpas';
           } }, 'Limpar'),
           el('button', { type: 'button', class: 'simples', onclick: () => folha.close() }, 'Deixar como está')));
-    } }, 'Limpar as vitórias de todos');
+    } }, icone('lixo'), 'Limpar as vitórias de todos');
 
     desenharNomes();
 
     tela.className = 'nova';
     tela.replaceChildren(
-      el('header', { class: 'marca' }, botaoTema(), el('div', { class: 'dados', 'aria-hidden': 'true' }, [5, 5, 5, 5, 5].map(dado)), el('h1', {}, 'Placar do General')),
+      el('header', { class: 'marca' }, botaoTema(), el('div', { class: 'dados', 'aria-hidden': 'true' }, [6, 6, 6, 6, 6].map(dado)), el('h1', {}, 'Placar do ', el('span', { class: 'letreiro' }, 'General'))),
       el('form', { onsubmit: comecar },
         el('fieldset', {}, el('legend', {}, 'Quantos jogam?'),
           el('div', { class: 'opcoes tres' }, [2, 3, 4].map((n) => opcao('quantos', n, el('b', {}, String(n)))))),
         el('fieldset', {}, el('legend', {}, 'Quem joga, na ordem da mesa'), campos),
         el('fieldset', {}, el('legend', {}, 'Cartela'),
-          el('div', { class: 'opcoes' }, Object.entries(P.CARTELAS).map(([id, c]) => opcao('cartela', id, el('b', {}, c.nome), el('small', {}, c.resumo))))),
+          el('div', { class: 'opcoes duas' }, Object.entries(P.CARTELAS).map(([id, c]) => opcao('cartela', id, el('b', {}, c.nome), el('small', {}, c.resumo))))),
         el('div', { class: 'acoes' },
           el('button', { type: 'submit', class: 'principal' }, 'Começar'),
           emAndamento && el('p', { class: 'cuidado' }, 'Começar apaga a partida em andamento.'),
-          base && el('button', { type: 'button', class: 'simples', onclick: telaCartela }, 'Voltar para a cartela'),
-          botaoPartidas(),
-          linkFrases('O que dizer em voz alta'),
-          botaoInstalar(),
-          limpar)),
+          base && el('button', { type: 'button', class: 'simples', onclick: telaCartela }, 'Voltar para a cartela'))),
+      el('nav', { class: 'mais', 'aria-label': 'Mais' }, botaoPartidas(icone('trofeu')), linkFrases('O que dizer em voz alta', icone('fala')), botaoInstalar(), limpar),
     );
     scrollTo(0, 0);
   };
@@ -351,26 +406,29 @@
 
   const telaCartela = () => {
     naCartela = true;
+    fecharBalao();
     const { jogadores } = partida;
     partes = { frase: el('p', { class: 'frase', 'aria-live': 'polite' }), totais: [], colunas: [], casas: new Map() };
 
     const temVitoria = jogadores.some((j) => j.vitorias);
     const cabeca = jogadores.map((j, i) => {
       const total = el('output', { class: 'total' }, '0');
-      const coluna = el('th', { scope: 'col' },
+      const coluna = el('th', { scope: 'col', class: `j${i}` }, el('div', { class: 'placa' }, coroa(),
         el('button', { type: 'button', class: 'nome', 'aria-haspopup': 'dialog', onclick: () => folhaNome(i) }, j.nome), total,
-        temVitoria && el('span', { class: 'extra' }, j.vitorias ? `${j.vitorias} ${j.vitorias === 1 ? 'vitória' : 'vitórias'}` : ''));
+        temVitoria && el('span', { class: 'extra' }, ...(j.vitorias ? [el('span', { 'aria-hidden': 'true' }, `★ ${j.vitorias}`), el('span', { class: 'so-leitor' }, `${j.vitorias} ${j.vitorias === 1 ? 'vitória' : 'vitórias'}`)] : []))));
       partes.totais[i] = total;
       partes.colunas[i] = coluna;
       return coluna;
     });
 
+    // O quadradinho de cada casa: a face do dado, os pontos que ela vale ou, nas de somar, um mais.
+    const quadrado = (c) => (c.tipo === 'numero' ? dado(c.face) : el('span', { class: 'valor', 'aria-hidden': 'true' }, c.tipo === 'fixa' ? String(P.valor(partida, c)) : '+'));
     const linhas = P.casas(partida).map((c) => el('tr', {},
-      el('th', { scope: 'row' }, el('span', { class: 'casa' }, c.tipo === 'numero' && dado(c.face), el('span', {}, c.nome, c.tipo === 'fixa' && el('small', {}, String(P.valor(partida, c)))))),
+      el('th', { scope: 'row' }, el('button', { type: 'button', class: `casa ${c.tipo === 'numero' ? '' : 'jogada'}`, 'aria-expanded': 'false', onclick: (e) => explicar(c, e.currentTarget) }, quadrado(c), el('span', {}, c.nome))),
       jogadores.map((_, j) => {
         const botao = el('button', { type: 'button', onclick: () => folhaMarcar(j, c) });
         partes.casas.set(`${j}:${c.id}`, botao);
-        return el('td', {}, botao);
+        return el('td', { class: `j${j}` }, botao);
       })));
 
     partes.vez = el('button', { type: 'button', class: 'vez', 'aria-haspopup': 'dialog', onclick: folhaVez });
@@ -422,7 +480,7 @@
       for (const c of P.casas(partida)) {
         const botao = partes.casas.get(`${i}:${c.id}`);
         const pontos = j.marcas[c.id];
-        botao.textContent = pontos === undefined ? '' : pontos === 0 ? '✕' : pontos;
+        botao.replaceChildren(...(pontos === undefined ? [] : [el('span', {}, pontos === 0 ? '✕' : String(pontos))]));
         botao.className = pontos === undefined ? 'vazia' : pontos === 0 ? 'riscada' : 'marcada';
         botao.parentElement.classList.toggle('na-vez', i === vez);
         botao.setAttribute('aria-label', `${j.nome}, ${c.nome}: ${pontos === undefined ? 'marcar' : pontos === 0 ? 'riscada' : `${pontos} pontos`}`);
@@ -435,6 +493,7 @@
       animar(partes.frase, 'mudou');
     }
     partes.vez.disabled = fim;
+    partes.vez.className = fim ? 'vez' : `vez j${vez}`;
     partes.vez.replaceChildren(...(fim ? [el('b', {}, 'Fim de jogo')] : ['Vez de', el('b', {}, partida.jogadores[vez].nome)]));
     partes.rodada.replaceChildren('Rodada', el('b', {}, `${P.rodada(partida)} de ${P.casas(partida).length}`));
     partes.bom.hidden = fim;
@@ -468,7 +527,7 @@
   let festa = null;
   const festaDoGeneral = () => {
     festa?.remove();
-    const esta = festa = el('div', { class: 'general', 'aria-hidden': 'true' }, el('div', {}, [6, 6, 6, 6, 6].map(dado)), el('b', {}, 'General!'));
+    const esta = festa = el('div', { class: 'general', 'aria-hidden': 'true' }, el('div', {}, [6, 6, 6, 6, 6].map(dado)), el('b', { class: 'letreiro' }, 'General!'));
     document.body.append(esta);
     setTimeout(() => esta.remove(), 2400);
     P.confete(1.2);
@@ -539,11 +598,13 @@
 
   const folhaMarcar = (j, casa) => {
     const atual = partida.jogadores[j].marcas[casa.id];
+    const dados = (n) => el('span', { class: `quantos ${n === 4 ? 'quatro' : ''}`, 'aria-hidden': 'true' }, Array.from({ length: n }, () => dado(casa.face)));
     const botao = (pontos, rotulo, classe = '') => el('button', {
       type: 'button', class: `ponto ${classe}`, 'aria-pressed': atual === undefined ? null : String(atual === pontos), onclick: () => marcar(j, casa, pontos),
-    }, el('b', {}, String(pontos)), rotulo && el('small', {}, rotulo));
+    }, casa.tipo === 'numero' && pontos > 0 && dados(pontos / casa.face), el('b', {}, String(pontos)), rotulo && el('small', {}, rotulo));
 
-    abrirFolha(`${partida.jogadores[j].nome} · ${casa.nome}`, casa.ajuda,
+    abrirFolhaDe(j, `${partida.jogadores[j].nome} · ${casa.nome}`, casa.ajuda,
+      casa.tipo === 'fixa' && exemplo(P.explicar(partida, casa)),
       el('div', { class: `pontos ${casa.tipo}` }, P.opcoes(partida, casa).map((o) => botao(o.pontos, o.rotulo))),
       el('div', { class: 'fim-folha' },
         botao(0, 'Riscar', 'riscar'),
@@ -566,7 +627,7 @@
     const dicas = sugestao && el('div', { class: 'linha-fala' }, 'Tente:', tentar(sugestao), tentar(antes));
     escrevendo = true;
     const naVez = P.vez(partida) === j;
-    abrirFolha(antes, naVez && 'Está na vez.',
+    abrirFolhaDe(j, antes, naVez && 'Está na vez.',
       !naVez && P.abertas(partida, j).length > 0 && el('button', { type: 'button', class: 'tentar passar', onclick: () => passarVez(j) }, `Passar a vez para ${antes}`),
       el('form', { class: 'fala', onsubmit: (e) => {
         e.preventDefault();
@@ -593,7 +654,7 @@
 
   const folhaVez = () => abrirFolha('De quem é a vez?', 'Depois segue a ordem da mesa.',
     el('div', { class: 'vezes' }, partida.jogadores.map((x, j) => el('button', {
-      type: 'button', class: 'tentar', 'aria-pressed': String(j === P.vez(partida)), disabled: !P.abertas(partida, j).length,
+      type: 'button', class: `tentar j${j}`, 'aria-pressed': String(j === P.vez(partida)), disabled: !P.abertas(partida, j).length,
       onclick: () => passarVez(j),
     }, x.nome))));
 
@@ -607,7 +668,7 @@
     el('ul', { class: 'partidas' }, [...partidas].reverse().map((p) => el('li', {},
       el('time', { datetime: new Date(p.quando).toISOString() }, `${quando(p.quando)} · ${P.CARTELAS[p.cartela].nome}`),
       el('b', {}, P.frase(p)),
-      el('ol', {}, P.classificacao(p).map((x) => el('li', {}, `${x.nome} `, el('strong', {}, String(x.total)))))))),
+      el('ol', {}, P.classificacao(p).map((x) => el('li', { class: `j${x.i}` }, `${x.nome} `, el('strong', {}, String(x.total)))))))),
     el('div', { class: 'acoes' }, el('button', { type: 'button', class: 'simples', onclick: folhaLimparPartidas }, 'Limpar as partidas anteriores')));
   const folhaLimparPartidas = () => abrirFolha('Limpar as partidas anteriores?', 'A lista fica vazia, e não dá para desfazer. As vitórias no topo da cartela continuam.',
     el('div', { class: 'acoes' },
@@ -619,12 +680,13 @@
         aviso.textContent = 'Partidas anteriores limpas';
       } }, 'Limpar'),
       el('button', { type: 'button', class: 'simples', onclick: folhaPartidas }, 'Deixar como está')));
-  const botaoPartidas = () => partidas.length > 0 && el('button', { type: 'button', class: 'simples ver-partidas', 'aria-haspopup': 'dialog', onclick: folhaPartidas }, 'Partidas anteriores');
+  const botaoPartidas = (desenho = null) => partidas.length > 0 && el('button', { type: 'button', class: `ver-partidas ${desenho ? '' : 'simples'}`, 'aria-haspopup': 'dialog', onclick: folhaPartidas }, desenho, 'Partidas anteriores');
 
   const folhaResultado = () => {
     abrirFolha(P.frase(partida), null,
-      el('ol', { class: 'lugares' }, P.classificacao(partida).map((x) => el('li', { class: x.lugar === 1 && 'primeiro' },
-        el('span', {}, `${x.lugar}º`), el('b', {}, x.nome), el('strong', {}, String(x.total))))),
+      // Na lista, do primeiro ao último. Na tela, com três ou quatro, o primeiro fica no meio, como em todo pódio.
+      el('ol', { class: 'podio' }, P.classificacao(partida).map((x, k, lista) => el('li', { class: `j${x.i} lugar-${x.lugar} ${x.lugar === 1 && x.total ? 'na-frente' : ''}`, style: `order:${lista.length > 2 && k < 2 ? 1 - k : k}` },
+        coroa(), el('b', {}, x.nome), el('div', { class: 'degrau' }, el('strong', {}, String(x.total)), el('span', {}, `${x.lugar}º`))))),
       el('div', { class: 'acoes' },
         el('button', { type: 'button', class: 'principal', onclick: () => {
           folha.close();

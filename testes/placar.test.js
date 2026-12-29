@@ -12,6 +12,24 @@ const nova = (nomes = ['Ana', 'Beto'], mais = {}) => P.novaPartida({ nomes, ...m
 const pontosDe = (p, id) => P.opcoes(p, P.casa(p, id)).map((o) => o.pontos);
 const encher = (p, j, pontos = 0) => P.casas(p).forEach((c) => P.marcar(p, j, c.id, c.id === 'general' ? pontos : 0));
 
+test('o balão de cada casa mostra dados que fazem mesmo a jogada', () => {
+  for (const cartela of ['classica', 'completa']) {
+    const p = nova(['Ana', 'Beto'], { cartela });
+    for (const c of P.casas(p)) {
+      const { texto, dados, contam } = P.explicar(p, c);
+      assert.equal(dados.length, 5, c.id);
+      assert.ok(dados.every((d) => d >= 1 && d <= 6), c.id);
+      const iguais = [...new Set(dados)].map((d) => dados.filter((x) => x === d).length).sort((a, b) => b - a);
+      const seguidos = (n) => dados.slice(0, n).every((d, i) => d === dados[0] + i);
+      const vale = { trinca: iguais[0] === 3, quadra: iguais[0] === 4, fula: iguais.join() === '3,2', sequencia: seguidos(5), maior: seguidos(5), menor: seguidos(4) && !seguidos(5), general: iguais[0] === 5, livre: true };
+      if (c.tipo === 'numero') assert.deepEqual([dados.filter((d) => d === c.face).length, contam], [3, 3], c.id); else assert.ok(vale[c.id], c.id);
+      const pontos = c.tipo === 'numero' ? 3 * c.face : c.tipo === 'soma' ? dados.reduce((s, d) => s + d) : P.valor(p, c);
+      assert.ok(texto.includes(` ${pontos} pontos`), `${c.id}: ${texto}`);
+      assert.equal(texto.includes('de mão'), c.tipo === 'fixa' && p.boca > 0, c.id);
+    }
+  }
+});
+
 test('cada cartela tem as casas certas e sem id repetido', () => {
   assert.equal(P.CARTELAS.classica.casas.length, 10);
   assert.equal(P.CARTELAS.completa.casas.length, 13);
