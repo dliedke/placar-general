@@ -34,9 +34,13 @@
   });
   // "Marque general" chegava só como "general", que não marca. Quanto mais vezes a frase aparece na lista, mais o Vosk aposta nela,
   // e com oito ele deixa de perder o começo sem inventar marca em "general" dito sozinho.
+  // "Pau no general" perde o "pau" ainda mais, e leva mais peso.
   const PESO = 8;
-  const reforco = (partida) => P.casas(partida).filter((c) => c.tipo === 'fixa').flatMap((c) => [P.comArtigo(c), P.comArtigo(c).slice(2)])
-    .flatMap((casa) => ['marca', 'marque', 'bota', 'bote'].flatMap((m) => Array(PESO).fill(`${m} ${casa}`)));
+  const PESO_PAU = 20;
+  const reforco = (partida) => P.casas(partida).filter((c) => c.tipo === 'fixa').map(P.comArtigo).flatMap((casa) => [
+    ...['marca', 'marque', 'bota', 'bote'].flatMap((m) => [`${m} ${casa}`, `${m} ${casa.slice(2)}`]).concat(`zero n${casa}`).flatMap((f) => Array(PESO).fill(f)),
+    ...Array(PESO_PAU).fill(`pau n${casa}`),
+  ]);
   const CONVERSA = `agora vez sua seu minha meu jogar joga jogo jogou jogada vai vamos vou não sim é foi era está tá eu você ele ela a gente quem quando
     onde como por que porque isso esse essa aqui aí ali lá de do da no na em com sem para mim muito mais menos bem mal novo logo anda hoje ontem amanhã
     ponto pontos dado dados copo mesa ganhou perdeu quero quer tem tinha deu tirei tirou marca marcar passa pega dá olha nossa caramba só já ainda também

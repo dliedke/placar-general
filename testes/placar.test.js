@@ -622,7 +622,7 @@ test('conversa sobre os pontos não marca nada', () => {
 test('a voz confirma do jeito que a pessoa falou', () => {
   const p = nova();
   P.ensinarFala(p, 'Beto', 'Bêto');
-  const confirma = (frases, dito) => { for (const t of frases.split('|')) assert.equal(P.confirmar(P.entender(p, t)), `Confirmado, ${dito}.`, t); };
+  const confirma = (frases, dito) => { for (const t of frases.split('|')) assert.equal(P.confirmar(P.entender(p, t)), `Ok, ${dito}.`, t); };
   confirma('bote 3 no 1|bota 3 no 1|3 no 1|três no um|bote 3 pontos no 1', '3 no um');
   confirma('16 no 4|vai lá, dezesseis no quatro, agora é você', '16 no quatro');
   confirma('no quatro deu dezesseis|no 4, 16', 'no quatro, 16');
@@ -646,7 +646,7 @@ test('a voz confirma do jeito que a pessoa falou', () => {
   confirma('Ana, 12 no 4', 'Ana, 12 no quatro'); // casa cheia: pode ser correção
   assert.equal(P.entender(p, '8 no 3').dito, undefined);
   // Na Completa, a sequência que marcou.
-  assert.equal(P.confirmar(P.entender(nova(['Ana', 'Beto'], { cartela: 'completa' }), '30 na sequência')), 'Confirmado, 30 na sequência menor.');
+  assert.equal(P.confirmar(P.entender(nova(['Ana', 'Beto'], { cartela: 'completa' }), '30 na sequência')), 'Ok, 30 na sequência menor.');
 });
 
 test('o que a voz diz ao confirmar ou recusar não vira outra ordem', () => {
@@ -699,7 +699,7 @@ test('com o marcar por voz desligado, nada marca e as perguntas continuam', () =
   assert.ok(!P.vocabulario(p, null, true, false).frases.some((f) => P.entender(p, f)?.marca));
   // As ordens de marcar jogada vão repetidas, para o "marque" de "marque general" não se perder. O nome sozinho não pode ter esse peso.
   const vezes = (f) => P.vocabulario(p, null).frases.filter((x) => x === f).length;
-  for (const f of ['marque general', 'marca general', 'marque o general', 'bote a fula', 'marque quadra', 'marca sequência']) assert.ok(vezes(f) > 5, f);
+  for (const f of ['marque general', 'marca general', 'marque o general', 'bote a fula', 'marque quadra', 'marca sequência', 'pau no general', 'pau na fula', 'zero no general']) assert.ok(vezes(f) > 5, f);
   for (const f of ['general de mão', 'risca o general', 'dezesseis no quatro', 'o que é bom']) assert.equal(vezes(f), 1, f);
 });
 
@@ -1065,7 +1065,7 @@ test('"desfaz", sozinho, desfaz a última marca, e com a casa apaga a casa', () 
   P.marcar(p, 0, 'n4', 12);
   assert.equal(desfaz(), 'Ana: desfez o quatro, voltou para 16');
   assert.equal(desfaz(), 'Ana: desfez o quatro');
-  assert.equal(falas.at(-1), 'Confirmado, desfiz o quatro.');
+  assert.equal(falas.at(-1), 'Ok, desfiz o quatro.');
   assert.equal(desfaz(), 'Ninguém marcou nada ainda.');
   P.marcar(p, 0, 'fula', 0);
   P.marcar(p, 0, 'fula', null);

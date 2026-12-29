@@ -353,7 +353,7 @@
     const nome = P.falado(partida, partida.jogadores[j].nome);
     return citado && !/^[oa]$/.test(citado) ? `${dito} ${citado} ${nome}` : `${nome}, ${dito}`;
   };
-  P.confirmar = ({ dito }) => `Confirmado, ${dito}.`;
+  P.confirmar = ({ dito }) => `Ok, ${dito}.`;
 
   // O que o placar marcou ou apagou (`pontos` null), escrito na tela, ou por que não. `falada` é para a voz dizer por que não.
   P.dizerMarca = (partida, j, { id, pontos, erro }, falada = false) => {
@@ -387,7 +387,7 @@
     if (!lance) return 'Ninguém marcou nada ainda.';
     const { j, id, antes } = lance;
     const casa = P.comArtigo(P.casa(partida, id));
-    if (falada) return `Confirmado, desfiz ${casa}.`;
+    if (falada) return `Ok, desfiz ${casa}.`;
     return `${partida.jogadores[j].nome}: desfez ${casa}${antes === null ? '' : `, voltou para ${antes || 'riscado'}`}`;
   };
 
