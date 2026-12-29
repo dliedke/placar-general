@@ -640,7 +640,7 @@ test('conversa sobre os pontos não marca nada', () => {
 test('a voz confirma do jeito que a pessoa falou', () => {
   const p = nova();
   P.ensinarFala(p, 'Beto', 'Bêto');
-  const confirma = (frases, dito) => { for (const t of frases.split('|')) assert.equal(P.confirmar(P.entender(p, t)), `Ok, ${dito}.`, t); };
+  const confirma = (frases, dito) => { for (const t of frases.split('|')) assert.equal(P.confirmar(P.entender(p, t)), `${dito}.`, t); };
   confirma('bote 3 no 1|bota 3 no 1|3 no 1|três no um|bote 3 pontos no 1', '3 no um');
   confirma('16 no 4|vai lá, dezesseis no quatro, agora é você', '16 no quatro');
   confirma('no quatro deu dezesseis|no 4, 16', 'no quatro, 16');
@@ -664,20 +664,20 @@ test('a voz confirma do jeito que a pessoa falou', () => {
   confirma('Ana, 12 no 4', 'Ana, 12 no quatro'); // casa cheia: pode ser correção
   assert.equal(P.entender(p, '8 no 3').dito, undefined);
   // Na Completa, a sequência que marcou.
-  assert.equal(P.confirmar(P.entender(nova(['Ana', 'Beto'], { cartela: 'completa' }), '30 na sequência')), 'Ok, 30 na sequência menor.');
+  assert.equal(P.confirmar(P.entender(nova(['Ana', 'Beto'], { cartela: 'completa' }), '30 na sequência')), '30 na sequência menor.');
 });
 
 test('a marca escolhida depois da câmera é confirmada como a de quem falou', () => {
   const p = nova();
   const diz = (id, pontos, mao, partida = p) => P.confirmar(P.pedidoDoToque(partida, 0, { id, pontos }, mao));
-  assert.equal(diz('n3', 9), 'Ok, 9 no três.');
-  assert.equal(diz('n1', 0), 'Ok, risquei o um.');
-  assert.equal(diz('fula', 20), 'Ok, fula.');
-  assert.equal(diz('fula', 25, true), 'Ok, fula de mão.');
-  assert.equal(diz('general', 0), 'Ok, risquei o general.');
+  assert.equal(diz('n3', 9), '9 no três.');
+  assert.equal(diz('n1', 0), 'risquei o um.');
+  assert.equal(diz('fula', 20), 'fula.');
+  assert.equal(diz('fula', 25, true), 'fula de mão.');
+  assert.equal(diz('general', 0), 'risquei o general.');
   const completa = nova(['Ana', 'Beto'], { cartela: 'completa' });
-  assert.equal(diz('trinca', 17, false, completa), 'Ok, 17 na trinca.');
-  assert.equal(diz('menor', 30, false, completa), 'Ok, sequência menor.');
+  assert.equal(diz('trinca', 17, false, completa), '17 na trinca.');
+  assert.equal(diz('menor', 30, false, completa), 'sequência menor.');
 });
 
 test('o que a voz diz ao confirmar ou recusar não vira outra ordem', () => {
@@ -1100,7 +1100,7 @@ test('"desfaz", sozinho, desfaz a última marca, e com a casa apaga a casa', () 
   P.marcar(p, 0, 'n4', 12);
   assert.equal(desfaz(), 'Ana: desfez o quatro, voltou para 16');
   assert.equal(desfaz(), 'Ana: desfez o quatro');
-  assert.equal(falas.at(-1), 'Ok, desfiz o quatro.');
+  assert.equal(falas.at(-1), 'Desfiz o quatro.');
   assert.equal(desfaz(), 'Ninguém marcou nada ainda.');
   P.marcar(p, 0, 'fula', 0);
   P.marcar(p, 0, 'fula', null);

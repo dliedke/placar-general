@@ -137,12 +137,23 @@
   // ---------- Voz e ouvido ----------
   // Qualquer toque na tela cala a voz. `calou` avisa o botão "O que é bom?" que este toque era só para calar.
   let calou = false;
-  document.addEventListener('pointerdown', () => { calou = P.calar(); despedida = false; ajustarOuvido(); }, true);
+  document.addEventListener('pointerdown', () => { calou = calar(); despedida = false; ajustarOuvido(); }, true);
 
   // Fala com o microfone fora do caminho. No iPhone ele tem que fechar antes de a voz começar.
   const dizer = (texto, ritmo = 1, aoTerminar = null) => {
     if (P.iphone) Object.values(ouvidos).forEach((o) => o(false, true));
     P.falar(texto, ritmo, () => { aoTerminar?.(); ajustarOuvido(); });
+    ajustarOuvido();
+  };
+
+  // A fala que vem de um toque pega o microfone do navegador aberto. No Android, fechar na hora em que ela começa corta o começo, que na
+  // confirmação é o número. Por isso ele fecha antes, e a voz espera um instante.
+  const FECHAR_ANTES = 300;
+  let vaiFalar = 0;
+  const calar = () => { const esperava = Boolean(vaiFalar); clearTimeout(vaiFalar); vaiFalar = 0; return P.calar() || esperava; };
+  const dizerInteiro = (...fala) => {
+    if (P.iphone || ouvido !== 'navegador' || !partes.microfone.hasAttribute('data-ouvindo')) { dizer(...fala); return; }
+    vaiFalar = setTimeout(() => { vaiFalar = 0; dizer(...fala); }, FECHAR_ANTES);
     ajustarOuvido();
   };
 
@@ -242,7 +253,7 @@
   // Só ouve com a cartela na tela e com jogo em andamento. O do navegador também fecha enquanto a voz fala, para não ouvir
   // a si mesmo. O outro fica aberto e se faz de surdo, menos no iPhone.
   const ajustarOuvido = () => {
-    const falando = P.falando();
+    const falando = P.falando() || Boolean(vaiFalar);
     const podeOuvir = microfone && naCartela && document.visibilityState === 'visible';
     const ouvindo = podeOuvir && !P.acabou(partida);
     ouvidos.navegador?.(ouvindo && ouvido === 'navegador' && !falando);
@@ -549,7 +560,7 @@
   };
 
   let ultimaFalada = null;
-  const marcarFalado = (pedido) => {
+  const marcarFalado = (pedido, falar = dizer) => {
     const { j, marca, comNome, vez } = pedido;
     if (escrevendo) return;
     const agora = Date.now();
@@ -568,14 +579,14 @@
     // Quem ouve um erro corrige em seguida: o tempo para isso conta a partir do fim da fala.
     const falada = ultimaFalada;
     const perguntou = vez ? ` ${P.responder(partida, { j, vez }).texto}` : ''; // "16 no 4, quem é agora?"
-    dizer(P.confirmar(pedido) + perguntou, 1, () => { falada.quando = Date.now(); });
+    falar(P.confirmar(pedido) + perguntou, 1, () => { falada.quando = Date.now(); });
   };
 
   // Escolhida no toque, depois da câmera: confirma na tela e na voz, igual a quem marca falando.
   const marcarDaCamera = (j, casa, pontos, mao) => {
     const pedido = P.pedidoDoToque(partida, j, { id: casa.id, pontos }, mao);
     Object.values(ouvidos).forEach((o) => o.respondeu(pedido));
-    marcarFalado(pedido);
+    marcarFalado(pedido, dizerInteiro);
   };
 
   // A lista sai devagar, para dar tempo de acompanhar na cartela. Se uma casa é boa ou não sai no ritmo normal, que é curto, e também a brincadeira, a vez e quem está ganhando.
@@ -799,7 +810,7 @@
   // Voltar para o app aberto também procura versão nova: no celular ele quase nunca é fechado de verdade.
   let registro = null;
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') { P.calar(); camera?.pausar(); }
+    if (document.visibilityState === 'hidden') { calar(); camera?.pausar(); }
     else registro?.update().catch(() => {});
     ajustarOuvido();
     ficarAceso();

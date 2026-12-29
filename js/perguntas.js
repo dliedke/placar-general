@@ -353,7 +353,7 @@
     const nome = P.falado(partida, partida.jogadores[j].nome);
     return citado && !/^[oa]$/.test(citado) ? `${dito} ${citado} ${nome}` : `${nome}, ${dito}`;
   };
-  P.confirmar = ({ dito }) => `Ok, ${dito}.`;
+  P.confirmar = ({ dito }) => `${dito}.`;
   // A marca escolhida no toque, depois da câmera, vira um pedido igual ao de quem falou: "9 no três", "fula de mão", "risquei o um".
   P.pedidoDoToque = (partida, j, marca, mao = false) => {
     const jeito = !marca.pontos ? 'risca' : mao ? 'mao' : 'jogada';
@@ -392,7 +392,7 @@
     if (!lance) return 'Ninguém marcou nada ainda.';
     const { j, id, antes } = lance;
     const casa = P.comArtigo(P.casa(partida, id));
-    if (falada) return `Ok, desfiz ${casa}.`;
+    if (falada) return `Desfiz ${casa}.`;
     return `${partida.jogadores[j].nome}: desfez ${casa}${antes === null ? '' : `, voltou para ${antes || 'riscado'}`}`;
   };
 

@@ -22,7 +22,7 @@ Ou toque na câmera, no rodapé, e deixe o celular ler os dados por você.
 - **Uma cor para cada um**: azul, vermelha, verde e roxa, pela ordem da mesa. A coluna pintada é a de quem está na vez.
 - **O que é fula mesmo?** Toque no nome da casa, à esquerda, para ver a regra, quanto vale e um exemplo com os dados.
 - **O que é bom?** O botão chama pelo nome quem está na vez e fala devagar o que ainda está em aberto. Sem nada preenchido, diz "faltam todos". Com até três casas preenchidas, diz "tudo menos o dois". Depois disso, fala a lista, do um ao seis e depois as jogadas.
-- **Ler os dados com a câmera**: toque na câmera, no rodapé, e aponte bem de cima para os cinco dados, em uma mesa ou toalha lisa. Ela lê sozinha e mostra o que dá para marcar para quem está na vez, com a melhor opção já em destaque. Um toque marca, e a voz confirma: "Ok, 9 no três". Leu errado? Toque no dado até ficar certo, ou em **Ler de novo**. A imagem não sai do celular.
+- **Ler os dados com a câmera**: toque na câmera, no rodapé, e aponte bem de cima para os cinco dados, em uma mesa ou toalha lisa. Ela lê sozinha e mostra o que dá para marcar para quem está na vez, com a melhor opção já em destaque. Um toque marca, e a voz confirma: "9 no três". Leu errado? Toque no dado até ficar certo, ou em **Ler de novo**. A imagem não sai do celular.
 - **Melhor opção**: é a que rende mais até o fim da partida, contando os pontos de agora e o que as outras casas ainda podem dar. Por isso às vezes é riscar o um, em vez de gastar o seis com um dado só. Ela não olha o placar dos outros, e quem escolhe é você.
 - **Marcar em voz alta**: ligue o microfone no topo da cartela e diga "16 no 4" ou "fula de mão". Veja [como marcar falando](#como-marcar-falando).
 - **Perguntar em voz alta**: com o microfone ligado, pergunte e o placar responde, sem ninguém tocar no celular. Veja [o que dá para perguntar](#o-que-dá-para-perguntar).
@@ -54,7 +54,7 @@ A partida fica guardada só no aparelho. Quando sai versão nova, o app se atual
 | desfaz, desfaz a última | o mesmo que o botão **Desfazer** |
 | 16 no 4 pro Beto | para o Beto, mesmo fora da vez dele |
 
-Sem dizer o nome de alguém, a marca vai para quem está na vez. A voz confirma do jeito que você falou: para "bote 3 no 1", ela diz "Ok, 3 no um", e para "fula de mão", "Ok, fula de mão". O nome só entra se você disser, como em "Ok, 16 no quatro pro Beto". No topo aparece por uns segundos o que foi marcado e para quem: "Ana: 3 no um". Se não der para marcar, ela também diz: "Ana, não posso marcar 8 no três". Entendeu errado? Use **Desfazer**, diga logo os pontos certos da mesma casa ("não, 12 no 4") ou diga "apaga o 4".
+Sem dizer o nome de alguém, a marca vai para quem está na vez. A voz confirma do jeito que você falou: para "bote 3 no 1", ela diz "3 no um", e para "marca a fula", "fula". O nome só entra se você disser, como em "16 no quatro pro Beto". No topo aparece por uns segundos o que foi marcado e para quem: "Ana: 3 no um". Se não der para marcar, ela também diz: "Ana, não posso marcar 8 no três". Entendeu errado? Use **Desfazer**, diga logo os pontos certos da mesma casa ("não, 12 no 4") ou diga "apaga o 4".
 
 "Apaga o 4" vale para quem acabou de marcar o quatro. Se a última marca foi em outra casa, vale para quem está na vez. Para apagar de outra pessoa, diga o nome: "apaga o 4 do Beto".
 
