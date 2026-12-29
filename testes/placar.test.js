@@ -413,6 +413,7 @@ test('marca pelos pontos e pela casa', () => {
   marcou(p, ['24 no 6', 'vinte e quatro no seis'], 0, 'n6', 24);
   marcou(p, ['marca 1 no 1', 'marque um no um', 'bote 1 no 1', 'marque um num', 'Mark 1 no 1', 'que um num', 'que um no um'], 0, 'n1', 1);
   marcou(p, ['Mark a fula', 'marque a fula', 'bote a fula'], 0, 'fula', 20);
+  marcou(p, ['marque general', 'Mark General', 'marque o general', 'bote general', 'marque geral'], 0, 'general', 50);
   marcou(p, ['3 no 3', 'três no três'], 0, 'n3', 3);
   marcou(p, ['20 na fula', 'vinte na fula', 'vinte no full'], 0, 'fula', 20);
   marcou(p, ['55 no general', 'cinquenta e cinco no general'], 0, 'general', 55);
@@ -696,6 +697,10 @@ test('com o marcar por voz desligado, nada marca e as perguntas continuam', () =
   assert.equal(P.escutar(p, [['por que eu sou tão ruim']], true, false).graca, 'ruim');
   for (const t of ['dezesseis no quatro', 'marca um', 'marque um', 'bote um', 'marque a fula', 'bote a fula', 'risque o três', 'risca o três', 'pau no um', 'pau na fula', 'apaga o quatro', 'apaga a fula', 'pode riscar o general', 'deu fula']) assert.ok(P.vocabulario(p, null).frases.includes(t), t);
   assert.ok(!P.vocabulario(p, null, true, false).frases.some((f) => P.entender(p, f)?.marca));
+  // As ordens de marcar jogada vão repetidas, para o "marque" de "marque general" não se perder. O nome sozinho não pode ter esse peso.
+  const vezes = (f) => P.vocabulario(p, null).frases.filter((x) => x === f).length;
+  for (const f of ['marque general', 'marca general', 'marque o general', 'bote a fula', 'marque quadra', 'marca sequência']) assert.ok(vezes(f) > 5, f);
+  for (const f of ['general de mão', 'risca o general', 'dezesseis no quatro', 'o que é bom']) assert.equal(vezes(f), 1, f);
 });
 
 // ---------- Perguntas de brincadeira ----------

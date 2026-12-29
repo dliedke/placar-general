@@ -32,6 +32,11 @@
       ...pontos.flatMap((n) => MANDA.map((m) => `${m} ${n}`)), ...RISCA.flatMap((r) => [`${r} ${casa}`, `${r} ${nome}`]), `${casa} riscado`, `apaga ${casa}`, `apaga ${nome}`, `apague ${casa}`, `limpa ${casa}`, `vou arriscar ${casa}`,
       ...(c.tipo === 'fixa' ? [...['marca', 'marque', 'bota', 'bote'].flatMap((m) => [`${m} ${nome}`, `${m} ${casa}`]), `pode marcar ${casa}`, `vou marcar ${casa}`, `deu ${nome}`, `${nome} normal`, `${nome} de mão`, `${casa} de mão`, `marca ${nome} de mão`] : [])];
   });
+  // "Marque general" chegava só como "general", que não marca. Quanto mais vezes a frase aparece na lista, mais o Vosk aposta nela,
+  // e com oito ele deixa de perder o começo sem inventar marca em "general" dito sozinho.
+  const PESO = 8;
+  const reforco = (partida) => P.casas(partida).filter((c) => c.tipo === 'fixa').flatMap((c) => [P.comArtigo(c), P.comArtigo(c).slice(2)])
+    .flatMap((casa) => ['marca', 'marque', 'bota', 'bote'].flatMap((m) => Array(PESO).fill(`${m} ${casa}`)));
   const CONVERSA = `agora vez sua seu minha meu jogar joga jogo jogou jogada vai vamos vou não sim é foi era está tá eu você ele ela a gente quem quando
     onde como por que porque isso esse essa aqui aí ali lá de do da no na em com sem para mim muito mais menos bem mal novo logo anda hoje ontem amanhã
     ponto pontos dado dados copo mesa ganhou perdeu quero quer tem tinha deu tirei tirou marca marcar passa pega dá olha nossa caramba só já ainda também
@@ -127,7 +132,7 @@
       ...CASAS.flatMap((c) => [`o ${c} é bom`, `a ${c} é boa`, `${c} é bom`, `${c} ainda dá`, `posso marcar o ${c}`, `falta o ${c}`, `é bom o ${c}`, `o ${c} tá livre`, `a ${c} já foi`]),
       ...(comMarcas ? [...DESFAZ, ...ordens(partida)] : []),
       ...CONVERSA, '[unk]',
-    ])];
+    ]), ...(comMarcas ? reforco(partida) : [])];
     return { frases, nomes, duvidosos, quase: new Map(gracas.map((g) => [semCurtas(g), g])) };
   };
 
