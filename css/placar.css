@@ -212,9 +212,11 @@ thead .na-vez { background: linear-gradient(var(--papel) 60%, var(--claro) 60%);
 .na-vez .placa::after { content: ''; position: absolute; left: 50%; bottom: -12px; border: solid transparent; border-width: 9px 10px 0; border-top-color: var(--cor-borda); translate: -50% 0; }
 
 tbody th, tbody td { border-top: 1px solid var(--linha); padding: 0; height: 40px; }
+/* Uma linha fina entre as colunas, para o número não ficar solto quando são quatro. */
+tbody td { border-left: 1px solid var(--linha); }
 tbody .na-vez { background: var(--claro); }
 tbody th { text-align: left; font-weight: 700; }
-.casa { justify-content: flex-start; gap: 8px; padding: 0 2px 0 10px; text-align: left; font-size: 1.0625rem; line-height: 1.05; }
+.casa { justify-content: flex-start; gap: 7px; padding: 0 2px 0 7px; text-align: left; font-size: 1.0625rem; line-height: 1.05; }
 .casa, tbody button { display: flex; align-items: center; }
 /* Pontilhado, como palavra de dicionário: toque para ver o que é. */
 .jogada > span:last-child { text-decoration: underline dotted 2px var(--suave); text-underline-offset: 4px; }
