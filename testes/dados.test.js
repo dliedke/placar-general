@@ -1,8 +1,9 @@
-// A leitura dos dados pela câmera, ainda em teste (dados.html). As fotos são desenhadas aqui: dados vistos de cima, com borda e ruído.
+// A leitura dos dados pela câmera e a melhor opção com eles. As fotos são desenhadas aqui: dados vistos de cima, com borda e ruído.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 require('../js/regras.js');
 require('../js/dados.js');
+require('../js/sugestao.js');
 const P = globalThis.Placar;
 
 const FACES = { 1: [[0, 0]], 2: [[1, 1], [-1, -1]], 3: [[1, 1], [0, 0], [-1, -1]], 4: [[1, 1], [-1, -1], [1, -1], [-1, 1]], 5: [[1, 1], [-1, -1], [1, -1], [-1, 1], [0, 0]], 6: [[1, 1], [-1, -1], [1, -1], [-1, 1], [1, 0], [-1, 0]] };
@@ -81,6 +82,43 @@ test('com os dados lidos, a folha oferece só o que dá para marcar, e o resto p
     for (let n = 0; n < 6 ** 5; n += 7) {
       const dados = [0, 1, 2, 3, 4].map((i) => (Math.floor(n / 6 ** i) % 6) + 1);
       for (const x of P.jogadasCom(p, P.casas(p), dados).da) assert.ok(P.opcoes(p, x.casa).some((o) => o.pontos === x.pontos), `${cartela} ${dados} ${x.casa.id} ${x.pontos}`);
+    }
+  }
+});
+
+test('quanto cada casa ainda rende bate com as chances conhecidas do jogo de três lances', () => {
+  const rende = (id, p) => P.quantoRende(p, [P.casa(p, id)]);
+  const completa = { cartela: 'completa', pontos: {}, boca: 0 };
+  const perto = (a, b) => assert.ok(Math.abs(a - b) < 0.002, `${a} e não ${b}`);
+  for (let f = 1; f <= 6; f++) perto(rende(`n${f}`, completa), 5 * f * (1 - (5 / 6) ** 3));
+  perto(rende('general', completa) / 50, 0.04603);
+  perto(rende('maior', completa) / 40, 0.2611);
+  // O prêmio de mão só entra no primeiro lance: seis gerais em 7776.
+  perto(rende('general', { cartela: 'classica', pontos: {}, boca: 5 }), 50 * 0.04603 + (5 * 6) / 7776);
+});
+
+test('a melhor opção olha o que ainda vem, e não só os pontos de agora', () => {
+  const partida = { cartela: 'classica', pontos: {}, boca: 5 };
+  const melhor = (dados, ids, p = partida) => { const m = P.melhorOpcao(p, ids ? ids.split(' ').map((id) => P.casa(p, id)) : P.casas(p), dados); return `${m.casa.id} ${m.pontos}`; };
+  assert.equal(melhor([2, 3, 3, 3, 6]), 'n3 9');
+  assert.equal(melhor([3, 3, 3, 5, 5]), 'fula 20');
+  assert.equal(melhor([5, 5, 5, 5, 2]), 'quadra 40');
+  assert.equal(melhor([3, 3, 3, 3, 3]), 'general 50');
+  // Um dado só no seis é desperdício: melhor marcar ou riscar o um.
+  assert.equal(melhor([1, 2, 3, 4, 6]), 'n1 1');
+  assert.equal(melhor([2, 3, 3, 4, 6], 'n1 n6 general fula'), 'n1 0');
+  assert.equal(melhor([2, 3, 3, 4, 6], 'n6 general'), 'general 0');
+  assert.equal(melhor([2, 3, 3, 4, 6], 'n5'), 'n5 0');
+  // Vale para os valores de uma partida antiga.
+  assert.equal(melhor([3, 3, 3, 5, 5], 'fula n3', { ...partida, pontos: { fula: 1 } }), 'n3 9');
+  // A escolhida é sempre uma das que aparecem na folha.
+  for (const cartela of ['classica', 'completa']) {
+    const p = { cartela, pontos: {}, boca: P.CARTELAS[cartela].boca };
+    for (let n = 0; n < 6 ** 5; n += 11) {
+      const dados = [0, 1, 2, 3, 4].map((i) => (Math.floor(n / 6 ** i) % 6) + 1);
+      const casas = P.casas(p).filter((_, i) => (n >> (i % 7)) & 1 || i === n % 10);
+      const m = P.melhorOpcao(p, casas, dados); const r = P.jogadasCom(p, casas, dados);
+      assert.ok(m.pontos ? r.da.some((x) => x.casa === m.casa && x.pontos === m.pontos) : r.riscar.includes(m.casa), `${cartela} ${dados}`);
     }
   }
 });

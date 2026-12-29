@@ -639,12 +639,22 @@
         resultado.querySelectorAll('.lidos button')[i].focus();
       } }, f ? dado(f) : el('span', { class: 'falta' }, '?'))));
       const completo = !faces.includes(0);
-      const { da, riscar } = completo ? P.jogadasCom(partida, P.abertas(partida, j), faces) : { da: [], riscar: [] };
+      const abertas = P.abertas(partida, j);
+      const { da, riscar } = completo ? P.jogadasCom(partida, abertas, faces) : { da: [], riscar: [] };
+      const melhor = completo && P.melhorOpcao(partida, abertas, faces);
+      const jogada = ({ casa, pontos, mao }) => el('button', { type: 'button', class: 'ponto', onclick: () => marcar(j, casa, pontos) }, el('span', {}, casa.nome, mao && el('small', {}, 'de mão')), el('b', {}, String(pontos)));
+      // Já vem realçada, mas quem marca é a pessoa. Se há outra de mais pontos, diz por que não é ela.
+      const realce = () => el('button', { type: 'button', class: 'ponto melhor', onclick: () => marcar(j, melhor.casa, melhor.pontos) },
+        el('span', {}, da.length + riscar.length > 1 && el('small', {}, 'Melhor opção'), melhor.pontos ? melhor.casa.nome : `Riscar ${P.comArtigo(melhor.casa)}`,
+          da.length > 0 && melhor.pontos < da[0].pontos && el('small', {}, 'Guarda as outras para uma jogada melhor')),
+        el('b', {}, melhor.pontos ? String(melhor.pontos) : '✕'));
+      const outras = riscar.filter((casa) => casa !== melhor.casa);
       resultado.replaceChildren(...[dados,
         el('p', { class: 'dica' }, completo ? 'Leu errado? Toque no dado até ficar certo.' : 'Toque nos que faltaram até ficarem certos.'),
-        da.length > 0 && el('div', { class: 'jogadas' }, da.map(({ casa, pontos, mao }) => el('button', { type: 'button', class: 'ponto', onclick: () => marcar(j, casa, pontos) }, el('span', {}, casa.nome, mao && el('small', {}, 'de mão')), el('b', {}, String(pontos))))),
-        riscar.length > 0 && el('p', { class: da.length ? 'dica' : 'estado' }, da.length ? 'Ou risque uma casa:' : 'Nada para marcar com esses dados. Risque uma casa:'),
-        riscar.length > 0 && el('div', { class: 'riscaveis' }, riscar.map((casa) => el('button', { type: 'button', class: 'tentar', 'aria-label': `Riscar ${casa.nome}`, onclick: () => marcar(j, casa, 0) }, casa.nome)))].filter(Boolean));
+        completo && !da.length && el('p', { class: 'estado' }, 'Nada para marcar com esses dados.'),
+        completo && el('div', { class: 'jogadas' }, realce(), da.filter((x) => x.casa !== melhor.casa || x.mao).map(jogada)),
+        outras.length > 0 && el('p', { class: 'dica' }, `Ou risque ${melhor.pontos ? 'uma' : 'outra'} casa:`),
+        outras.length > 0 && el('div', { class: 'riscaveis' }, outras.map((casa) => el('button', { type: 'button', class: 'tentar', 'aria-label': `Riscar ${casa.nome}`, onclick: () => marcar(j, casa, 0) }, casa.nome)))].filter(Boolean));
     };
 
     const esta = P.criarCamera({
@@ -661,7 +671,9 @@
     const ligar = async () => {
       botao.hidden = true;
       resultado.replaceChildren();
-      const abriu = await esta.abrir();
+      const abrindo = esta.abrir();
+      setTimeout(() => P.quantoRende(partida, P.abertas(partida, j)), 0); // a conta da melhor opção fica pronta enquanto a câmera abre
+      const abriu = await abrindo;
       if (camera !== esta) return; // fecharam a folha enquanto a câmera abria
       foto.hidden = abriu;
       oferecer(abriu ? 'Ler agora' : 'Tentar de novo');

@@ -22,7 +22,8 @@ Ou toque na câmera, no rodapé, e deixe o celular ler os dados por você.
 - **Uma cor para cada um**: azul, vermelha, verde e roxa, pela ordem da mesa. A coluna pintada é a de quem está na vez.
 - **O que é fula mesmo?** Toque no nome da casa, à esquerda, para ver a regra, quanto vale e um exemplo com os dados.
 - **O que é bom?** O botão chama pelo nome quem está na vez e fala devagar o que ainda está em aberto. Sem nada preenchido, diz "faltam todos". Com até três casas preenchidas, diz "tudo menos o dois". Depois disso, fala a lista, do um ao seis e depois as jogadas.
-- **Ler os dados com a câmera**: toque na câmera, no rodapé, e aponte bem de cima para os cinco dados, em uma mesa ou toalha lisa. Ela lê sozinha e mostra o que dá para marcar para quem está na vez. Um toque marca. Leu errado? Toque no dado até ficar certo, ou em **Ler de novo**. A imagem não sai do celular.
+- **Ler os dados com a câmera**: toque na câmera, no rodapé, e aponte bem de cima para os cinco dados, em uma mesa ou toalha lisa. Ela lê sozinha e mostra o que dá para marcar para quem está na vez, com a melhor opção já em destaque. Um toque marca. Leu errado? Toque no dado até ficar certo, ou em **Ler de novo**. A imagem não sai do celular.
+- **Melhor opção**: é a que rende mais até o fim da partida, contando os pontos de agora e o que as outras casas ainda podem dar. Por isso às vezes é riscar o um, em vez de gastar o seis com um dado só. Ela não olha o placar dos outros, e quem escolhe é você.
 - **Marcar em voz alta**: ligue o microfone no topo da cartela e diga "16 no 4" ou "fula de mão". Veja [como marcar falando](#como-marcar-falando).
 - **Perguntar em voz alta**: com o microfone ligado, pergunte e o placar responde, sem ninguém tocar no celular. Veja [o que dá para perguntar](#o-que-dá-para-perguntar).
 - **Fim do jogo**: a voz diz quem ganhou, por quantos pontos e o total de cada um. Fora isso, ela só fala quando você pede ou quando marca por voz.
@@ -145,6 +146,7 @@ Testes: `node --test testes/*.test.js`
 | `js/ouvido-local.js` | o microfone sem apito, que entende a fala no aparelho |
 | `js/vocabulario.js` | as palavras e os nomes que o sem apito espera ouvir |
 | `js/dados.js` | achar os dados e ler as faces em uma imagem |
+| `js/sugestao.js` | a melhor opção com os dados que saíram |
 | `js/camera.js` | abrir a câmera, decidir quando a leitura vale e desenhar por cima |
 | `js/app.js` | as telas |
 | `dados.html` e `js/dados-teste.js` | a página para testar a câmera e guardar a foto que ela errou |

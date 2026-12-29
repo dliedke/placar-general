@@ -349,6 +349,10 @@ progress { display: block; width: 100%; height: 12px; margin-bottom: 10px; accen
 .jogadas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 8px; margin: 14px 0 18px; }
 .jogadas .ponto { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 60px; padding: 6px 14px; text-align: left; font-size: 1.15rem; font-weight: 700; line-height: 1.1; }
 .jogadas .ponto small { margin-top: 2px; font-weight: 500; }
+.jogadas .melhor { grid-column: 1 / -1; min-height: 78px; background: var(--cor); color: #fff; font-size: 1.35rem; font-weight: 800; }
+.jogadas .melhor b { font-size: 2.4rem; }
+.jogadas .melhor small { color: inherit; font-size: 1rem; }
+.jogadas .melhor small:first-child { margin: 0 0 2px; }
 .jogadas + .dica, .dica + .estado { margin-top: 14px; }
 .riscaveis { display: flex; flex-wrap: wrap; gap: 12px 8px; margin: 8px 0 6px; }
 .riscaveis .tentar { color: var(--risco); }
