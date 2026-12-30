@@ -4,6 +4,8 @@ require('../js/regras.js');
 require('../js/gracas.js');
 require('../js/perguntas.js');
 require('../js/estado.js');
+require('../js/recordes.js');
+require('../js/nuvem.js');
 require('../js/vocabulario.js');
 require('../js/ouvido-local.js');
 const P = globalThis.Placar;
@@ -965,7 +967,7 @@ test('todo arquivo das páginas leva o ?v= da versão do sw.js, para o celular n
   const ler = (f) => require('node:fs').readFileSync(require('node:path').join(__dirname, '..', f), 'utf8');
   const versao = ler('sw.js').match(/const VERSAO = (\d+);/)[1];
   const daPagina = (f) => [...ler(f).matchAll(/(?:src|href)="([^"]+\.(?:js|css|webmanifest)[^"]*)"/g)].map((m) => m[1]);
-  assert.equal(daPagina('index.html').length, 16);
+  assert.equal(daPagina('index.html').length, 20);
   assert.equal(daPagina('frases.html').length, 6);
   assert.ok(ler('sw.js').includes("'frases.html'"));
   const arquivos = [...daPagina('index.html'), ...daPagina('frases.html')];
@@ -1220,6 +1222,141 @@ test('a partida terminada entra na lista, segue as correções e não volta depo
   assert.deepEqual(P.registrar([outra], P.completar({ ...lista[0] }), 3000).map((x) => x.id), [5, lista[0].id]);
   assert.equal(P.completarPartidas(Array.from({ length: 400 }, (_, i) => ({ ...lista[0], id: i }))).at(-1).id, 399);
   assert.equal(P.completarPartidas(Array.from({ length: 400 }, (_, i) => ({ ...lista[0], id: i }))).length, 300);
+});
+
+// Uma partida terminada, com os pontos de cada um no general. `marcas` troca o de outras casas.
+let hora = 1000;
+const terminada = (pontos, { quando = hora += 1000, dados = 5, cartela = 'classica', marcas = {} } = {}) => {
+  const p = nova(Object.keys(pontos), { dados, cartela });
+  p.id = quando;
+  Object.values(pontos).forEach((n, j) => P.casas(p).forEach((c) => { p.jogadores[j].marcas[c.id] = c.id === 'general' ? n : marcas[c.id] ?? 0; }));
+  return P.completarPartidas([{ ...p, quando, em: quando }])[0];
+};
+
+test('os recordes da mesa contam vitórias, sequência, maior pontuação, surra e aperto', () => {
+  const lista = [terminada({ Ana: 50, Beto: 0 }), terminada({ Beto: 55, Ana: 50 }), terminada({ ana: 50, Beto: 0, Caio: 0 }), terminada({ Ana: 55, Beto: 50 }), terminada({ Ana: 0, Beto: 0 })];
+  assert.ok(lista.every(Boolean));
+  const r = P.recordes([...lista].reverse()); // a ordem da lista não importa
+  assert.deepEqual(r.turma.map((x) => [x.nome, x.vitorias, x.jogos]), [['Ana', 3, 5], ['Beto', 1, 5], ['Caio', 0, 1]]);
+  assert.deepEqual([r.jogos, r.maior.nome, r.maior.total, r.maior.quando], [5, 'Beto', 55, lista[1].quando]); // igualar não toma o recorde
+  assert.deepEqual([r.surra.nome, r.surra.vantagem, r.surra.sobre, r.surra.quando], ['Ana', 50, 'Beto', lista[0].quando]);
+  assert.deepEqual([r.aperto.nome, r.aperto.vantagem, r.aperto.sobre], ['Beto', 5, 'Ana']);
+  assert.deepEqual(r.turma.map((x) => [x.generais, x.deMao]), [[4, 1], [2, 1], [0, 0]]);
+  // Tudo no zero não tem ganhador, e corta a sequência. Sem ela, a Ana vinha de duas.
+  assert.equal(r.embalado, null);
+  assert.deepEqual([P.recordes(lista.slice(0, 4)).embalado.nome, P.recordes(lista.slice(0, 4)).embalado.seguidas], ['Ana', 2]);
+  // Empate dá a vitória aos dois e não vale como surra, nem como sequência.
+  const empate = P.recordes([terminada({ Ana: 50, Beto: 50 })]);
+  assert.deepEqual([empate.turma.map((x) => x.vitorias), empate.maior.nome, empate.surra, empate.aperto, empate.embalado], [[1, 1], 'Ana e Beto', null, null, null]);
+  // Uma só decidida não é ao mesmo tempo a maior surra e a mais apertada.
+  assert.equal(P.recordes(lista.slice(0, 1)).aperto, null);
+  const nada = P.recordes([]);
+  assert.deepEqual([nada.turma, nada.maior, nada.surra, nada.azar], [[], null, null, null]);
+});
+
+test('o azar da mesa é de quem mais risca por partida, e a casa mais riscada precisa se repetir', () => {
+  const cheia = (n) => ({ n1: 1, n2: n, n3: 3, n4: 4, n5: 5, n6: 6, fula: 20, sequencia: 30, quadra: 40 });
+  const uma = P.recordes([terminada({ Ana: 50, Beto: 0 }, { marcas: cheia(2) })]);
+  assert.deepEqual([uma.azar.nome, uma.azar.riscadas, uma.azar.risca], ['Beto', 1, null]);
+  const duas = P.recordes([terminada({ Ana: 50, Beto: 0 }, { marcas: cheia(2) }), terminada({ Ana: 50, Beto: 0 }, { marcas: cheia(2) })]);
+  assert.deepEqual([duas.azar.nome, duas.azar.risca.id, duas.azar.porPartida], ['Beto', 'general', 1]);
+  assert.equal(P.recordes([terminada({ Ana: 50, Beto: 50 }, { marcas: cheia(0) })]).azar, null); // riscaram igual
+});
+
+test('cinco e dez dados, e cada cartela, têm recordes separados', () => {
+  const lista = [terminada({ Ana: 50, Beto: 0 }), terminada({ Ana: 100, Beto: 0 }, { dados: 10 }), terminada({ Ana: 100, Beto: 0 }, { dados: 10 })];
+  assert.deepEqual(P.mesas(lista).map((m) => [m.id, m.nome, m.partidas.length]), [['5-classica', '5 dados', 1], ['10-classica', '10 dados', 2]]);
+  assert.deepEqual(P.mesas([...lista, terminada({ Ana: 50, Beto: 0 }, { cartela: 'completa' })]).map((m) => m.nome), ['5 dados, Clássica', '10 dados, Clássica', '5 dados, Completa']);
+  assert.deepEqual(P.mesas([]), []);
+});
+
+test('recorde novo só aparece com três partidas antes, na mesma mesa, e tem que passar', () => {
+  const tres = [terminada({ Ana: 50, Beto: 0 }), terminada({ Ana: 50, Beto: 0 }), terminada({ Ana: 0, Beto: 50 })];
+  const agora = terminada({ Ana: 0, Beto: 55 });
+  assert.deepEqual([P.recordeNovo([...tres, agora], agora).total, P.recordeNovo([...tres, agora], agora).caiu.total], [55, 50]);
+  assert.equal(P.recordeNovo([...tres.slice(1), agora], agora), null);
+  const igual = terminada({ Ana: 50, Beto: 0 });
+  assert.equal(P.recordeNovo([...tres, igual], igual), null);
+  const dez = terminada({ Ana: 100, Beto: 0 }, { dados: 10 });
+  assert.equal(P.recordeNovo([...tres, dez], dez), null);
+  // Olhar de novo depois continua valendo, mesmo que alguém já tenha feito mais.
+  const depois = terminada({ Ana: 55, Beto: 0 });
+  assert.equal(P.recordeNovo([...tres, agora, depois], agora).total, 55);
+  assert.equal(P.recordeNovo([...tres, agora, depois], depois), null);
+  assert.equal(P.recordeNovo(tres, nova()), null); // não terminou
+});
+
+const aparelho = (partidas = [], partida = null, tiradas = {}) => ({ partidas, partida, tiradas });
+
+test('junta dois aparelhos: ficam as partidas dos dois, e repetir não muda nada', () => {
+  const [a, b, c] = [terminada({ Ana: 50, Beto: 0 }), terminada({ Ana: 0, Beto: 50 }), terminada({ Ana: 55, Beto: 0 })];
+  const celular = aparelho([a, c], nova(['Ana', 'Beto']));
+  const ipad = aparelho([b, c], nova(['Ana', 'Caio']));
+  ipad.partida.em = celular.partida.em + 5;
+  const junto = P.juntar(celular, ipad);
+  assert.deepEqual(junto.partidas.map((p) => p.id), [a.id, b.id, c.id]);
+  assert.equal(junto.partida.jogadores[1].nome, 'Caio');
+  for (const x of [P.juntar(ipad, celular), P.juntar(junto, ipad), P.juntar(celular, junto), P.juntar(junto, junto), P.juntar(junto, JSON.parse(JSON.stringify(junto)))]) assert.ok(P.mesmaNuvem(x, junto));
+  // Na mesma hora, os dois escolhem a mesma.
+  ipad.partida.em = celular.partida.em;
+  assert.ok(P.mesmaNuvem(P.juntar(celular, ipad), P.juntar(ipad, celular)));
+  assert.ok(P.mesmaNuvem(P.juntar(celular, null).partidas, [a, c]));
+});
+
+test('a mesma partida corrigida em um aparelho vale nos dois', () => {
+  const velha = terminada({ Ana: 50, Beto: 0 });
+  const certa = { ...terminada({ Ana: 55, Beto: 0 }, { quando: velha.quando }), em: velha.em + 1 };
+  for (const j of [P.juntar(aparelho([velha]), aparelho([certa])), P.juntar(aparelho([certa]), aparelho([velha]))]) assert.deepEqual(j.partidas, [certa]);
+});
+
+test('partida limpa ou desfeita não volta do outro aparelho', () => {
+  const [a, b] = [terminada({ Ana: 50, Beto: 0 }), terminada({ Ana: 0, Beto: 50 })];
+  const cheio = aparelho([a, b]);
+  // Desfez o fim da segunda. Se ela terminar de novo, volta.
+  const desfeito = aparelho([a], null, { ids: { [b.id]: b.em + 1 } });
+  for (const j of [P.juntar(desfeito, cheio), P.juntar(cheio, desfeito)]) assert.deepEqual(j.partidas.map((p) => p.id), [a.id]);
+  assert.equal(P.juntar(desfeito, aparelho([a, { ...b, em: b.em + 2 }])).partidas.length, 2);
+  // Limpou tudo: só fica o que veio depois.
+  const limpo = aparelho([], null, { limpo: a.em });
+  for (const j of [P.juntar(limpo, cheio), P.juntar(cheio, limpo)]) assert.deepEqual(j.partidas.map((p) => p.id), [b.id]);
+  // Aparelho que acabou de entrar: as partidas dele ficam, e o que ele limpou antes não apaga as da conta.
+  const entrando = P.juntar(aparelho([a]), aparelho([], null, { limpo: b.em }), true);
+  assert.deepEqual(entrando.partidas.map((p) => p.id), [a.id]);
+  assert.deepEqual(P.juntar(entrando, aparelho([], null, { limpo: b.em })).partidas.map((p) => p.id), [a.id]);
+  assert.equal(P.juntar(aparelho([], null, { limpo: b.em }), cheio, true).partidas.length, 2);
+});
+
+test('a partida da conta nunca tira da tela outra que está no meio', () => {
+  const minha = nova(['Ana', 'Beto']);
+  P.marcar(minha, 0, 'n1', 1);
+  const outra = { ...nova(['Caio', 'Dani']), id: minha.id + 9, em: minha.em + 9 };
+  assert.equal(P.trocaPartida(minha, outra), false);
+  assert.equal(P.trocaPartida(minha, { ...outra, id: minha.id }), true); // a mesma, marcada no outro aparelho
+  assert.equal(P.trocaPartida(minha, { ...outra, id: minha.id, em: minha.em - 1 }), false);
+  assert.equal(P.trocaPartida(nova(), { ...outra, em: Date.now() + 9999 }), true); // a minha nem começou
+  assert.equal(P.trocaPartida(null, outra), true);
+  assert.equal(P.trocaPartida(minha, null), false);
+  encher(minha, 0, 50);
+  encher(minha, 1);
+  assert.equal(P.trocaPartida(minha, outra), true); // a minha terminou
+});
+
+test('nuvem estragada não derruba nem apaga', () => {
+  const a = terminada({ Ana: 50, Beto: 0 });
+  for (const ruim of [null, {}, [], 'x', { partidas: 3, tiradas: 'x', partida: { cartela: 'toString' } }, { tiradas: { limpo: 1e300, ids: { '<b>': 5, 7: 'x' } } }]) {
+    const j = P.juntar(aparelho([a], nova()), ruim);
+    assert.deepEqual([j.partidas.length, j.tiradas, j.partida.jogadores[0].nome], [1, { limpo: 0, ids: {} }, 'Ana']);
+  }
+  // Nome comprido ou com sinais entra como texto, no tamanho de sempre.
+  const p = P.completarNuvem({ partida: { ...nova(), jogadores: [{ nome: '<img src=x onerror=alert(1)>' }, { nome: 'Beto' }] } }).partida;
+  assert.equal(p.jogadores[0].nome.length, P.MAX_NOME);
+});
+
+test('a partida guardada antes de existir a hora da mudança usa a de quando começou', () => {
+  const { em, ...antiga } = nova();
+  assert.equal(P.completar(antiga).em, antiga.id);
+  const { em: _, ...resumo } = terminada({ Ana: 50, Beto: 0 });
+  assert.equal(P.completarPartidas([resumo])[0].em, resumo.quando);
 });
 
 test('partida estragada na lista é descartada, e as outras continuam', () => {

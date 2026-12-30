@@ -35,11 +35,25 @@ Ou toque na câmera, no rodapé, e deixe o celular ler os dados por você.
 - **Claro ou escuro**: o app segue o tema do aparelho até você mexer no botão do topo. Depois vale a sua escolha.
 - **Errou?** Use **Desfazer**, ou toque na casa para corrigir ou apagar.
 - **Festa**: general marcado tem festa na tela, e o fim do jogo, para quem ganhou, com confete. Quando o aparelho pede menos movimento, ele cai mais devagar e sem girar.
-- **Partidas anteriores**: na tela inicial, que abre em **Nova**, e no fim do jogo. Mostra o dia, quem jogou, quem ganhou e os pontos de cada um. Só entra partida que chegou ao fim. Ficam as últimas 300, só no aparelho, e dá para limpar a lista.
+- **Partidas anteriores**: na tela inicial, que abre em **Nova**, e no fim do jogo. Mostra o dia, quem jogou, quem ganhou e os pontos de cada um. Só entra partida que chegou ao fim. Ficam as últimas 300, e dá para limpar a lista.
+- **Recordes da mesa**: no mesmo lugar. Mostra quantas partidas cada um ganhou, quem vem ganhando em sequência, a maior pontuação, a maior surra, a vitória mais apertada, os generais e quem mais risca. Sai das partidas anteriores, com 5 e 10 dados separados. Limpar a lista limpa os recordes.
+- **Novo recorde**: quem passa a maior pontuação da mesa vê o aviso no fim do jogo. Só vale depois de três partidas.
+- **Mandar o resultado**: no fim do jogo, faz uma imagem com o pódio e abre a lista de apps do celular, com o WhatsApp entre eles. Onde o navegador não deixa, a imagem fica guardada no aparelho.
+- **O mesmo placar em todos os aparelhos**: na tela inicial, toque em **Entrar com o Google** e use a mesma conta em cada um. Veja [como funciona](#o-mesmo-placar-em-todos-os-aparelhos).
 - **Jogar de novo** mantém a turma, soma a vitória e passa o começo para o próximo da mesa.
 - **Limpar as vitórias de todos**: na tela inicial, que abre em **Nova**. Só aparece quando alguém tem vitória, pede confirmação e não mexe na partida em andamento.
 
-A partida fica guardada só no aparelho. Quando sai versão nova, o app se atualiza sozinho e a partida continua.
+A partida fica guardada só no aparelho, a não ser que você entre com o Google. Quando sai versão nova, o app se atualiza sozinho e a partida continua.
+
+### O mesmo placar em todos os aparelhos
+
+Com a mesma conta do Google, vão de um aparelho para o outro as partidas anteriores, os recordes, os nomes, o jeito de falar cada um, as vitórias e a partida em andamento. Tema e microfone são de cada aparelho.
+
+- O app junta tudo ao abrir, ao voltar para ele e pouco depois de cada marca. Não é ao vivo: marque em um aparelho por vez.
+- Se dois aparelhos estão no meio de partidas diferentes, cada um continua na sua.
+- Limpar as partidas anteriores limpa em todos.
+- Fica em uma pasta escondida do seu Google Drive. O placar não vê seus outros arquivos, e não há servidor.
+- Sem login ou sem internet, tudo funciona igual, só naquele aparelho.
 
 ### Como marcar falando
 
@@ -154,6 +168,10 @@ Testes: `node --test testes/*.test.js`
 | --- | --- |
 | `js/regras.js` | cartelas, pontos possíveis, soma, vez, frases e o que ainda é bom |
 | `js/estado.js` | criar a partida, marcar, desfazer e guardar, e a lista das que terminaram |
+| `js/recordes.js` | as contas dos recordes da mesa |
+| `js/nuvem.js` | juntar o placar de dois aparelhos |
+| `js/google.js` | login com o Google e a pasta escondida do Google Drive |
+| `js/cartaz.js` | a imagem do resultado |
 | `js/festa.js` | o confete |
 | `js/tema.js` | claro ou escuro |
 | `js/voz.js` | a voz do aparelho |

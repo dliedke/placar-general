@@ -8,6 +8,7 @@
   const calmo = matchMedia('(prefers-reduced-motion: reduce)');
   let partida = P.carregar();
   let partidas = P.carregarPartidas(); // as que terminaram
+  let tiradas = P.carregarTiradas(); // as que saíram da lista, para não voltarem do outro aparelho
   const DEVAGAR = 0.75;
   let naCartela = false;
   let microfone = false;
@@ -15,9 +16,13 @@
   // Guarda a partida e deixa em dia a cópia dela nas partidas anteriores. `terminou` é a hora de ela entrar lá.
   const guardar = (terminou = false) => {
     P.salvar(partida);
+    nuvem.mudou();
     if (!terminou && !partidas.some((x) => x.id === partida.id)) return;
     partidas = P.registrar(partidas, partida, terminou ? Date.now() : null);
     P.salvarPartidas(partidas);
+    if (partidas.some((x) => x.id === partida.id)) return;
+    tiradas.ids[partida.id] = Date.now(); // desfizeram o fim
+    P.salvarTiradas(tiradas);
   };
 
   // Todo texto entra como texto, nunca como HTML: os nomes são livres.
@@ -61,6 +66,9 @@
     fala: 'M4 4.5h16v11.5H11L6.5 20v-4H4zM8.5 8.5h7M8.5 12h4',
     celular: 'M7 2.5h10v19H7zM12 7v7M9 11.5l3 3 3-3',
     camera: 'M3 8.5h4.2L9 5.5h6l1.8 3H21V19H3zM12 10a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8',
+    medalha: 'M12 2.8a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4M8 14l-1.6 7.2L12 18.4l5.6 2.8L16 14',
+    mandar: 'M8 10.5H5V21h14V10.5h-3M12 15V3M7.8 7 12 2.8 16.2 7',
+    nuvem: 'M7 18.5h10.4a4 4 0 0 0 .6-7.95A6.1 6.1 0 0 0 6.5 9.2 4.7 4.7 0 0 0 7 18.5z',
     lixo: 'M4.5 7h15M9 7V4h6v3M6.5 7l1 13.5h9l1-13.5',
   };
   const icone = (nome) => {
@@ -340,6 +348,7 @@
   const botaoInstalar = () => !comoApp() && el('button', { type: 'button', class: 'instalar', onclick: instalar }, icone('celular'), 'Adicionar à tela inicial');
 
   // ---------- Nova partida ----------
+  let preenchendo = false; // mexeu na tela inicial e ainda não começou
   const telaNova = () => {
     naCartela = false;
     fecharBalao();
@@ -350,7 +359,8 @@
     const rascunho = history.state;
     const nomes = Array.from({ length: P.MAX_JOGADORES }, (_, i) => (base ? base.jogadores[i]?.nome : rascunho?.nomes[i]) ?? '');
     const escolha = { quantos: base?.jogadores.length ?? rascunho?.quantos ?? 2, dados: base?.dados ?? rascunho?.dados ?? 5, cartela: base?.cartela ?? rascunho?.cartela ?? 'classica' };
-    const guardarRascunho = () => history.replaceState({ nomes, ...escolha }, '');
+    const guardarRascunho = () => { preenchendo = true; history.replaceState({ nomes, ...escolha }, ''); };
+    preenchendo = false;
     const emAndamento = Boolean(base) && !P.acabou(base) && base.jogadores.some((j) => P.marcadas(j));
 
     const campos = el('div', { class: 'nomes' });
@@ -379,7 +389,7 @@
     const comecar = (e) => {
       e.preventDefault();
       partida = P.novaPartida({ nomes: nomes.slice(0, escolha.quantos), cartela: escolha.cartela, dados: escolha.dados }, base);
-      P.salvar(partida);
+      guardar();
       telaCartela();
     };
 
@@ -390,7 +400,7 @@
         el('div', { class: 'acoes' },
           el('button', { type: 'button', class: 'principal', onclick: () => {
             P.limparVitorias(base);
-            P.salvar(base);
+            guardar();
             folha.close();
             limpar.hidden = true;
             aviso.textContent = 'Vitórias limpas';
@@ -418,7 +428,7 @@
           el('button', { type: 'submit', class: 'principal' }, 'Começar'),
           emAndamento && el('p', { class: 'cuidado' }, 'Começar apaga a partida em andamento.'),
           base && el('button', { type: 'button', class: 'simples', onclick: telaCartela }, 'Voltar para a cartela'))),
-      el('nav', { class: 'mais', 'aria-label': 'Mais' }, botaoPartidas(icone('trofeu')), linkFrases('O que dizer em voz alta', icone('fala')), botaoInstalar(), limpar),
+      el('nav', { class: 'mais', 'aria-label': 'Mais' }, botaoPartidas(icone('trofeu')), botaoRecordes(icone('medalha')), botaoConta(), linkFrases('O que dizer em voz alta', icone('fala')), botaoInstalar(), limpar),
     );
     scrollTo(0, 0);
   };
@@ -544,7 +554,7 @@
     }
     festa?.remove();
     folhaResultado();
-    if (P.lideranca(partida).lideres.length) P.confete(2.5);
+    if (P.lideranca(partida).lideres.length) P.confete(P.recordeNovo(partidas, partida) ? 4 : 2.5);
   };
 
   // Cinco dados iguais merecem. Sem voz: ela só fala quando pedem. O último general do jogo já cai na festa do fim.
@@ -753,7 +763,7 @@
 
   const passarVez = (j) => {
     P.passarVez(partida, j);
-    P.salvar(partida);
+    guardar();
     folha.close();
     atualizar();
     avisar(`Vez de ${partida.jogadores[j].nome}`);
@@ -766,31 +776,128 @@
     }, x.nome))));
 
   // ---------- Partidas anteriores ----------
-  const quando = (ms) => {
-    const data = new Date(ms);
-    const ano = data.getFullYear() !== new Date().getFullYear() && { year: 'numeric' };
-    return `${data.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', ...ano })}, ${data.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
-  };
-  const folhaPartidas = () => abrirFolha('Partidas anteriores', `${partidas.length === 1 ? 'Uma partida guardada' : `${partidas.length} partidas guardadas`} neste aparelho.`,
+  const dia = (ms, resto = {}) => new Date(ms).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', ...(new Date(ms).getFullYear() !== new Date().getFullYear() && { year: 'numeric' }), ...resto });
+  const quando = (ms) => `${dia(ms, { weekday: 'long' })}, ${new Date(ms).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+  const conta = (n, um, varios) => `${n === 1 ? 'Uma' : n} ${n === 1 ? um : varios}`;
+  const folhaPartidas = () => abrirFolha('Partidas anteriores', `${conta(partidas.length, 'partida guardada', 'partidas guardadas')} ${nuvem.conta() ? 'na sua conta do Google' : 'neste aparelho'}.`,
     el('ul', { class: 'partidas' }, [...partidas].reverse().map((p) => el('li', {},
       el('time', { datetime: new Date(p.quando).toISOString() }, `${quando(p.quando)} · ${P.CARTELAS[p.cartela].nome}${p.dados === 5 ? '' : `, ${p.dados} dados`}`),
       el('b', {}, P.frase(p)),
       el('ol', {}, P.classificacao(p).map((x) => el('li', { class: `j${x.i}` }, `${x.nome} `, el('strong', {}, String(x.total)))))))),
     el('div', { class: 'acoes' }, el('button', { type: 'button', class: 'simples', onclick: folhaLimparPartidas }, 'Limpar as partidas anteriores')));
-  const folhaLimparPartidas = () => abrirFolha('Limpar as partidas anteriores?', 'A lista fica vazia, e não dá para desfazer. As vitórias no topo da cartela continuam.',
+  const folhaLimparPartidas = () => abrirFolha('Limpar as partidas anteriores?', `A lista e os recordes da mesa ficam vazios${nuvem.conta() ? ', em todos os seus aparelhos' : ''}, e não dá para desfazer. As vitórias no topo da cartela continuam.`,
     el('div', { class: 'acoes' },
       el('button', { type: 'button', class: 'principal', onclick: () => {
         partidas = [];
+        tiradas = { limpo: Date.now(), ids: {} };
         P.salvarPartidas(partidas);
+        P.salvarTiradas(tiradas);
+        nuvem.mudou();
         folha.close();
-        document.querySelector('.ver-partidas')?.remove();
+        document.querySelectorAll('.ver-partidas').forEach((no) => no.remove());
         aviso.textContent = 'Partidas anteriores limpas';
       } }, 'Limpar'),
       el('button', { type: 'button', class: 'simples', onclick: folhaPartidas }, 'Deixar como está')));
   const botaoPartidas = (desenho = null) => partidas.length > 0 && el('button', { type: 'button', class: `ver-partidas ${desenho ? '' : 'simples'}`, 'aria-haspopup': 'dialog', onclick: folhaPartidas }, desenho, 'Partidas anteriores');
 
+  // ---------- Recordes da mesa ----------
+  // `mesa` é o jeito de jogar: cinco ou dez dados, e a cartela. Sem escolha, o da última partida.
+  const folhaRecordes = (mesa) => {
+    const mesas = P.mesas(partidas);
+    const esta = mesas.find((m) => m.id === mesa) ?? mesas.find((m) => m.id === P.mesaDe(partidas.at(-1)));
+    const { jogos, turma, maior, surra, aperto, embalado, azar } = P.recordes(esta.partidas);
+    const venceu = turma[0].vitorias;
+    const pessoa = (x) => el('b', { class: `pessoa j${x.lugar}` }, x.nome);
+    const recorde = (titulo, x, numero, resto) => x && el('li', {}, el('span', {}, titulo), el('strong', {}, String(numero), el('small', {}, numero === 1 ? ' ponto' : ' pontos')), el('p', {}, pessoa(x), ` ${resto}`));
+    const generais = (x) => (!x.generais ? 'nenhum general' : `${x.generais} ${x.generais === 1 ? 'general' : 'generais'}${x.deMao ? `, ${x.deMao} de mão` : ''}`);
+    const riscos = (x) => (!x.riscadas ? 'não riscou nada' : `risca ${x.porPartida.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} por partida${x.risca ? `, mais ${P.comArtigo(x.risca)}` : ''}`);
+    abrirFolha('Recordes da mesa', `${conta(jogos, 'partida', 'partidas')}${mesas.length > 1 ? '' : ` com ${esta.nome}`}.`,
+      mesas.length > 1 && el('div', { class: 'mesas' }, mesas.map((m) => el('button', { type: 'button', class: 'tentar', 'aria-pressed': String(m === esta), onclick: () => { folhaRecordes(m.id); folha.querySelector('.mesas [aria-pressed=true]').focus(); } }, m.nome))),
+      el('ol', { class: `turma de-${turma.length === 4 ? 2 : Math.min(3, turma.length)}` }, turma.map((x) => el('li', { class: `placa j${x.lugar} ${venceu && x.vitorias === venceu ? 'na-frente' : ''}` },
+        coroa(), el('b', {}, x.nome), el('strong', {}, String(x.vitorias)), el('span', {}, x.vitorias === 1 ? 'vitória' : 'vitórias'), x.jogos < jogos && el('small', {}, `em ${x.jogos}`)))),
+      embalado && el('p', { class: 'embalado' }, pessoa(embalado), ` ganhou as últimas ${embalado.seguidas}`),
+      maior && el('ul', { class: 'marcos' },
+        recorde('Maior pontuação', maior, maior.total, `em ${dia(maior.quando)}`),
+        recorde('Maior surra', surra, surra?.vantagem, `em cima de ${surra?.sobre}, em ${dia(surra?.quando)}`),
+        recorde('Vitória mais apertada', aperto, aperto?.vantagem, `na frente de ${aperto?.sobre}, em ${dia(aperto?.quando)}`)),
+      el('h3', {}, 'Generais e riscos'),
+      el('ul', { class: 'costumes' }, turma.map((x) => el('li', {}, pessoa(x), el('p', {}, `${generais(x)} · ${riscos(x)}`), x === azar && el('em', {}, 'Azar da mesa')))));
+  };
+  const botaoRecordes = (desenho = null) => partidas.length > 0 && el('button', { type: 'button', class: `ver-partidas ${desenho ? '' : 'simples'}`, 'aria-haspopup': 'dialog', onclick: () => folhaRecordes() }, desenho, 'Recordes da mesa');
+
+  // ---------- Conta do Google ----------
+  const RECADOS = {
+    indo: 'Juntando os placares…', ok: 'Tudo em dia.', erro: 'Sem conexão com o Google. Tento de novo daqui a pouco.',
+    vencido: 'O login venceu. Toque em Reconectar para voltar a juntar os placares.', negado: 'O Google recusou o acesso ao Drive. Saia da conta e entre de novo.',
+  };
+  let recadoConta = null; // só existe com a folha da conta aberta
+  const desenharConta = () => {
+    const dono = nuvem.conta();
+    const venceu = nuvem.estado() === 'vencido';
+    recadoConta.replaceChildren(...(dono ? [
+      el('p', { class: 'recado' }, el('b', {}, dono.nome), dono.email && el('small', {}, dono.email)),
+      el('p', { class: 'recado', role: 'status' }, RECADOS[nuvem.estado()] ?? ''),
+      el('div', { class: 'acoes' },
+        el('button', { type: 'button', class: 'principal', onclick: () => (venceu ? nuvem.entrar(ondeEstou()) : nuvem.sincronizar()) }, venceu ? 'Reconectar' : 'Juntar agora'),
+        el('button', { type: 'button', class: 'simples', onclick: async () => { await nuvem.sair(); folha.close(); avisar('Você saiu. O placar continua neste aparelho.'); } }, 'Sair da conta')),
+    ] : [
+      el('p', { class: 'recado' }, 'Entre com a mesma conta no celular e no iPad. As partidas, os recordes, as vitórias e os nomes ficam iguais nos dois.'),
+      el('p', { class: 'recado' }, 'Fica em uma pasta escondida do seu Google Drive. O placar não vê seus outros arquivos.'),
+      el('div', { class: 'acoes' }, el('button', { type: 'button', class: 'principal', onclick: () => nuvem.entrar(ondeEstou()) }, 'Entrar com o Google')),
+    ]));
+  };
+  const folhaConta = () => {
+    const corpo = el('div', {});
+    abrirFolha('Placar no Google', null, corpo);
+    recadoConta = corpo;
+    desenharConta();
+  };
+  const textoConta = () => (!nuvem.conta() ? 'Entrar com o Google' : nuvem.estado() === 'vencido' ? 'Placar no Google: reconectar' : 'Placar no Google');
+  const botaoConta = () => P.temGoogle && el('button', { type: 'button', 'aria-haspopup': 'dialog', onclick: folhaConta }, icone('nuvem'), el('span', { class: 'da-conta' }, textoConta()));
+  const mudouConta = () => {
+    document.querySelector('.da-conta')?.replaceChildren(textoConta());
+    if (!recadoConta?.isConnected || !folha.open) return;
+    const foco = [...recadoConta.querySelectorAll('button')].indexOf(document.activeElement);
+    desenharConta();
+    if (foco >= 0) recadoConta.querySelectorAll('button')[foco]?.focus();
+  };
+
+  // O que juntou com a conta. As listas entram na hora. A partida só troca quando ninguém está no meio de nada.
+  const receberNuvem = (junto) => {
+    const mudou = !P.mesmaNuvem(partidas, junto.partidas);
+    ({ partidas, tiradas } = junto);
+    P.salvarPartidas(partidas);
+    P.salvarTiradas(tiradas);
+    const troca = P.trocaPartida(partida, junto.partida);
+    if (!parado()) return !troca;
+    if (troca) { partida = junto.partida; P.salvar(partida, false); }
+    if (naCartela) { if (troca) telaCartela(); } else if (troca || mudou) { const altura = scrollY; telaNova(); scrollTo(0, altura); }
+    return true;
+  };
+  const jogando = () => naCartela && !P.acabou(partida);
+  const parado = () => !folha.open && !balao && !preenchendo && !P.falando() && !document.activeElement?.matches('input');
+  const ondeEstou = () => (naCartela ? 'cartela' : 'nova');
+  const nuvem = P.criarNuvem({ ler: () => ({ partidas, tiradas, partida }), aplicar: receberNuvem, livre: parado, jogando, aoMudar: mudouConta, avisar: (texto) => avisar(texto) });
+
+  // ---------- Fim do jogo ----------
   const folhaResultado = () => {
+    const novo = P.recordeNovo(partidas, partida);
+    // A imagem fica pronta antes do toque, porque o celular só abre a lista de apps logo depois dele. Espera o pódio subir.
+    let cartaz = null;
+    const preparar = () => (cartaz ??= P.fazerCartaz(partida, {
+      rodape: `${P.quantosDados(partida)} dados · ${dia(partidas.find((x) => x.id === partida.id)?.quando ?? Date.now(), { year: 'numeric' })}`,
+      recorde: novo && 'Novo recorde da mesa!',
+    }));
+    const mandar = el('button', { type: 'button', class: 'tentar mandar', onclick: async () => {
+      let fim = 'falhou';
+      try { fim = await P.mandarCartaz(await preparar()); } catch { cartaz = null; }
+      if (fim === 'guardou') rotulo.textContent = 'Imagem guardada no aparelho';
+      if (fim === 'falhou') rotulo.textContent = 'Não deu. Tente de novo';
+    } }, icone('mandar'), el('span', {}, 'Mandar o resultado'));
+    const rotulo = mandar.lastChild;
+    setTimeout(() => { if (mandar.isConnected) preparar().catch(() => { cartaz = null; }); }, 1200);
     abrirFolha(P.frase(partida), null,
+      novo && el('p', { class: 'novo-recorde' }, el('b', { class: 'letreiro' }, 'Novo recorde!'), novo.caiu ? `${novo.total} pontos. O recorde era ${novo.caiu.total}, de ${novo.caiu.nome}.` : `${novo.total} pontos.`),
       // Na lista, do primeiro ao último. Na tela, com três ou quatro, o primeiro fica no meio, como em todo pódio.
       el('ol', { class: 'podio' }, P.classificacao(partida).map((x, k, lista) => el('li', { class: `j${x.i} lugar-${x.lugar} ${x.lugar === 1 && x.total ? 'na-frente' : ''}`, style: `order:${lista.length > 2 && k < 2 ? 1 - k : k}` },
         coroa(), el('b', {}, x.nome), el('div', { class: 'degrau' }, el('strong', {}, String(x.total)), el('span', {}, `${x.lugar}º`))))),
@@ -798,11 +905,13 @@
         el('button', { type: 'button', class: 'principal', onclick: () => {
           folha.close();
           partida = P.revanche(partida);
-          P.salvar(partida);
+          guardar();
           telaCartela();
         } }, 'Jogar de novo'),
-        el('button', { type: 'button', class: 'simples', onclick: () => folha.close() }, 'Ver a cartela'),
-        botaoPartidas()));
+        mandar,
+        el('div', { class: 'atalhos' },
+          el('button', { type: 'button', class: 'simples', onclick: () => folha.close() }, 'Ver a cartela'),
+          botaoRecordes(), botaoPartidas())));
   };
 
   // Enquanto alguém escreve um nome, o que se fala não marca.
@@ -833,8 +942,11 @@
 
   setInterval(ajustarOuvido, 2000); // se algum aviso do navegador se perder, o microfone volta mesmo assim
 
-  if (partida) telaCartela(); else telaNova();
+  const voltouPara = nuvem.voltar();
+  if (partida && voltouPara !== 'nova') telaCartela(); else telaNova();
   if (esperaToque && naCartela && !P.acabou(partida)) avisar('Toque na tela para o microfone voltar');
+
+  nuvem.iniciar(ondeEstou);
 
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => { registro = r; }).catch(() => {});
