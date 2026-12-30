@@ -3,8 +3,8 @@
 // O login é por redirecionamento e vale cerca de 1 hora. Depois é renovado sem tela, ao abrir o app ou voltar para ele.
 (() => {
   const P = (globalThis.Placar ??= {});
-  // O mesmo cliente do Letroca, no Google Cloud. Só o ID é público: o "client secret" nunca entra aqui.
-  const CLIENTE = '737867009905-iceaarv2q6l8lkj8gga52kn06jgq8oak.apps.googleusercontent.com';
+  // Cliente OAuth só do placar, no mesmo projeto do Google Cloud que o do Letroca. Só o ID é público: o "client secret" nunca entra aqui.
+  const CLIENTE = '737867009905-g863bphlcj8ci4t35e4u4a572fh3isik.apps.googleusercontent.com';
   const ESCOPO = 'https://www.googleapis.com/auth/drive.appdata';
   // Tem que ser igual ao "URI de redirecionamento autorizado" no Google Cloud, sem barra no fim.
   const VOLTA = location.origin + location.pathname.replace(/index\.html$/, '').replace(/\/$/, '');
