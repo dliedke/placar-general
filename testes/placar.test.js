@@ -1250,6 +1250,27 @@ test('o microfone sem apito espera ouvir toda marca que a cartela aceita', () =>
   }
 });
 
+test('a pergunta que chega sem o começo ainda vale, e a que parece conversa só se a pessoa insistir', () => {
+  const p = nova(['Ana', 'Beto']);
+  const v = P.vocabulario(p, null);
+  const meia = (t) => { const m = P.meiaPergunta(P.arrumarOuvido(t, v)); return m && [m.certa, P.entender(p, m.texto)]; };
+  for (const t of ['é bom', 'é bom agora', 'por que é bom agora']) assert.deepEqual(meia(t), [true, { j: 0, casas: null }], t);
+  for (const t of ['é bom pro beto', 'por que é bom pro beto']) assert.deepEqual(meia(t), [true, { j: 1, casas: null }], t);
+  for (const t of ['bom', 'bom agora', 'falta']) assert.deepEqual(meia(t), [false, { j: 0, casas: null }], t);
+  assert.deepEqual(meia('bom pro beto'), [false, { j: 1, casas: null }]);
+  // A pergunta sobre uma casa também perde o começo. Com o artigo é pergunta. Sem ele, ou com "boa", pode ser elogio.
+  for (const [t, id] of [['bom o cinco', 'n5'], ['bom o um', 'n1'], ['bom a fula', 'fula'], ['a bom o seis', 'n6'], ['bom a quadra', 'quadra'], ['bom o general', 'general'], ['bom a sequência', 'sequencia']]) assert.deepEqual(meia(t), [true, { j: 0, casas: [id] }], t);
+  for (const [t, id] of [['boa fula', 'fula'], ['boa a fula', 'fula'], ['bom general', 'general'], ['bom seis', 'n6']]) assert.deepEqual(meia(t), [false, { j: 0, casas: [id] }], t);
+  for (const t of ['que bom', 'tá bom', 'muito bom', 'bom dia', 'ficou bom', 'isso é bom', 'é bom um café', 'é bom o dez', 'bom o dez', 'faltam', 'falta um', 'é boa', 'não é bom', 'é']) assert.equal(meia(t), null, t);
+  // "É bom", uma pausa, "o cinco": é sobre o cinco, e não a lista. O dez não é casa, e aí o app fica quieto.
+  for (const [t, id] of [['o cinco', 'n5'], ['a fula', 'fula'], ['o full', 'fula'], ['general', 'general']]) assert.deepEqual(P.escutar(p, [['é bom'], [t]]), { j: 0, casas: [id] }, t);
+  for (const t of ['o dez', 'esse café']) assert.equal(P.escutar(p, [['é bom'], [t]]), null, t);
+  for (const [t, id] of [['é bom o 5', 'n5'], ['é bom o full', 'fula'], ['é bom a fula', 'fula'], ['é boa a sequência', 'sequencia']]) assert.deepEqual(P.entender(p, t), { j: 0, casas: [id] }, t);
+  // Inteiras, elas não precisam disso.
+  assert.equal(P.entender(p, 'é bom'), null);
+  assert.deepEqual(P.entender(p, 'é bom o três')?.casas, ['n3']);
+});
+
 test('sem a lista de palavras do modelo, vale o nome como foi escrito', () => {
   const p = nova(['Ana', 'Beto']);
   const v = P.vocabulario(p, null);

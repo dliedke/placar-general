@@ -9,8 +9,9 @@
   const FOLGA = 400; // depois que a voz termina, ainda sobra um resto de som na sala
   const ECO = 2000;
   const MAX_ATRASO = 8; // segundos de som na fila; em celular lento, passar disso é responder tarde demais
-  const DUVIDA = 1500; // "risca o", uma pausa, "três"
+  const DUVIDA = 1500; // "risca o", uma pausa, "três", ou "é bom", uma pausa, "o cinco"
   const EMENDA = 3000; // "dezesseis", uma pausa, "no quatro": o Vosk separa em duas frases
+  const INSISTE = 6000; // "bom", e em seguida "bom" de novo, é quem pergunta "o que é bom" e o celular corta
   const PARADO = 3000; // tanto tempo sem chegar som, com o microfone aberto, é o aparelho que parou de mandar
   const MUDO = 1500; // no iPhone, tanto tempo só com zeros não é silêncio, é microfone morto
   const TRAVADO = 6000; // o Vosk recebeu som e não respondeu
@@ -18,6 +19,8 @@
   const SEM_RESPOSTA = 5000; // o pedido do microfone ficou pendurado
   const MAX_PAUSA = 8000;
   const SILENCIO = 2; // segundos de silêncio depois da fala, para ele perceber que a frase acabou
+  // Com ?ouvi=cru, o som vem sem o tratamento do aparelho, que pode ser o que corta o começo das frases.
+  const CRU = new URLSearchParams(globalThis.location?.search).get('ouvi') === 'cru';
   const Contexto = globalThis.AudioContext ?? globalThis.webkitAudioContext;
 
   P.temOuvidoLocal = Boolean(globalThis.WebAssembly && globalThis.indexedDB && Contexto && globalThis.navigator?.mediaDevices?.getUserMedia);
@@ -49,7 +52,7 @@
   };
 
   const erroDoMicrofone = (e) => (['NotAllowedError', 'SecurityError'].includes(e?.name) ? 'not-allowed' : 'audio-capture');
-  const pedirSom = () => navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  const pedirSom = () => navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: !CRU, noiseSuppression: !CRU, autoGainControl: !CRU } });
   const soltarSom = (som) => som?.getTracks().forEach((t) => t.stop());
 
   const carregarVosk = () => (globalThis.Vosk ? Promise.resolve() : new Promise((ok, erro) => {
@@ -135,29 +138,40 @@
       let atrasado = false;
       let sobra = null; // a frase anterior, se não entendeu
       let espera = 0;
+      let insistiu = null; // a última pergunta pela metade, e quando ela chegou
+      let segura = null; // responde à pergunta pela metade, se não vier o resto
       let ouvindo = null;
 
-      ouvinte.on('partialresult', respondeu);
+      ouvinte.on('partialresult', (m) => { respondeu(); if (segura && m.result?.partial) clearTimeout(espera); }); // vem mais alguma coisa
       // Só responde à frase terminada: no meio dela, um pedaço de conversa parece pergunta com mais frequência.
       ouvinte.on('result', (m) => {
         respondeu();
-        if (aberto !== este || P.falando()) return;
+        if (aberto !== este || P.falando()) { segura = null; return; }
         const texto = P.arrumarOuvido(m.result.text ?? '', vocabulario);
         const agora = performance.now();
-        const pedido = texto && entender(sobra && agora - sobra.quando < EMENDA && P.caladaHa() > agora - sobra.quando ? [[sobra.texto], [texto]] : [[texto]]);
-        if (!texto) return;
+        if (!texto) { segura?.(); return; } // era só barulho
+        const antes = sobra && agora - sobra.quando < EMENDA && P.caladaHa() > agora - sobra.quando ? sobra.texto : null;
+        let pedido = entender(antes ? [[antes], [texto]] : [[texto]]);
+        // Logo depois da voz, "é bom" pode ser o fim dela. E depois de outra frase, é o fim da frase: "isso", "é bom".
+        const metade = !pedido && P.caladaHa() > ECO && (!antes || P.meiaPergunta(antes));
+        const meia = metade ? (antes && P.meiaPergunta(`${antes} ${texto}`)) || P.meiaPergunta(texto) : null;
+        if (meia && (meia.certa || (insistiu?.casa === meia.casa && agora - insistiu?.quando < INSISTE))) pedido = entender([[meia.texto]]);
+        insistiu = meia && !pedido ? { casa: meia.casa, quando: agora } : null;
         tentativas = 0; // está ouvindo
         clearTimeout(espera);
-        sobra = pedido && !pedido.marca?.duvida ? null : { texto, quando: agora };
+        segura = null;
+        sobra = pedido && !pedido.marca?.duvida && !meia ? null : { texto, quando: agora };
         P.espiar?.({ texto, pedido });
         if (!pedido || (P.caladaHa() < ECO && P.ehEco(pedido, respondido))) return;
         const responder = () => {
+          segura = null;
           if (aberto !== este || P.falando()) return;
           sobra = null;
           respondido = pedido;
           aoPerguntar(pedido);
         };
-        if (pedido.marca?.duvida) espera = setTimeout(responder, DUVIDA);
+        if (meia) segura = responder;
+        if (meia || pedido.marca?.duvida) espera = setTimeout(responder, DUVIDA);
         else responder();
       });
       ouvinte.on('error', respondeu);

@@ -244,7 +244,7 @@
       if (e.reabriu) reabriu[e.reabriu] = (reabriu[e.reabriu] ?? 0) + 1;
       if (e.nota) { frases.push(`· ${e.nota}`); frases.splice(0, frases.length - 4); }
       if (e.texto) { frases.push(`${e.pedido ? '✓' : '✗'} ${[e.texto, ...(e.pedido ? [] : e.outras ?? [])].join(' | ')}`); frases.splice(0, frases.length - 4); }
-      const som = ouvido === 'local' ? `, som ${(pico * 100).toFixed(1)}, atraso ${atraso.toFixed(1)} s${surdo ? ', falando' : ''}` : '';
+      const som = ouvido === 'local' ? `, som${new URLSearchParams(location.search).get('ouvi') === 'cru' ? ' cru' : ''} ${(pico * 100).toFixed(1)}, atraso ${atraso.toFixed(1)} s${surdo ? ', falando' : ''}` : '';
       const safari = P.iphone ? `, Safari ${/Version\/([\d.]+)/.exec(navigator.userAgent)?.[1] ?? '?'}` : '';
       painel.textContent = [`${OUVIDOS[ouvido][0]}, versão ${VERSAO}${safari}${calmo.matches ? ', menos movimento' : ''}${som}`, ...(Object.keys(reabriu).length ? [`reabriu: ${Object.entries(reabriu).map(([x, n]) => `${x} ${n}`).join(', ')}`] : []), ...frases].join('\n');
     };

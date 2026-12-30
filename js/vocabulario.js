@@ -16,6 +16,7 @@
     'o que tá bom', 'o que que é bom', 'que que é bom', 'o que é bom agora', 'o que é bom para mim', 'o que é bom pra mim', 'o que falta para mim', 'o que falta pra mim'];
   const CASAS = ['um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'general', 'quadra', 'fula', 'sequência', 'seguida', 'trinca', 'livre',
     'sequência menor', 'sequência maior', 'quatro iguais'];
+  const DA_FULA = CASAS.filter((c) => /^(?:quadra|fula|se[qg]u|trinca)/.test(c)); // as que pedem "a", e não "o"
   // As ordens de marcar, só com os pontos que cada casa aceita. "No um", dito depressa, soa "num". "Risca" é a palavra que ele
   // mais perde, então vai com o que soa parecido: o `perguntas.js` entende todas. "Vou arriscar" é conversa, e está aqui para não
   // virar "vou riscar".
@@ -137,6 +138,7 @@
       ...nomes.flatMap(({ forma }) => ['pro', 'pra', 'para o', 'para a'].flatMap((x) => [`${x} ${forma}`, `o que falta ${x} ${forma}`, `o que é bom ${x} ${forma}`, `é bom ${x} ${forma}`, `dá ${x} ${forma} ganhar`])),
       ...nomes.flatMap(({ forma }) => ['o', 'a'].flatMap((x) => [`${x} ${forma} ainda pode ganhar`, `${x} ${forma} ainda tem chance`])),
       ...CASAS.flatMap((c) => [`o ${c} é bom`, `a ${c} é boa`, `${c} é bom`, `${c} ainda dá`, `posso marcar o ${c}`, `falta o ${c}`, `é bom o ${c}`, `o ${c} tá livre`, `a ${c} já foi`]),
+      ...DA_FULA.flatMap((c) => [`é bom a ${c}`, `é boa a ${c}`]),
       ...(comMarcas ? [...DESFAZ, ...ordens(partida), ...UM_NO_UM] : []),
       ...CONVERSA, '[unk]',
     ]), ...(comMarcas ? reforco(partida) : [])];
@@ -154,6 +156,16 @@
     // "falta três" continua de fora: a mesa fala isso contando ponto.
     return ouvido.replace(/ para a mim$/, ' para mim').replace(/^(o que|que|por que)( ainda)?(?: dá)?(?: é)? bom$/, (tudo, _, ainda = '') => (tudo === 'que bom' ? tudo : `o que${ainda} é bom`))
       .replace(/^ainda é bom$/, 'o que ainda é bom').replace(/^é bom (?=(?:um|dois|três|quatro|cinco|seis)$)/, 'é bom o ').replace(/^por que (?=(?:ainda )?(?:falta|sobrou)$)/, 'o que ');
+  };
+
+  // O celular corta o começo da fala: "o que é bom" chega "é bom" ou só "bom", e "é bom o cinco", "bom o cinco". Devolve a pergunta
+  // inteira, ou null. Não é `certa` a que também é conversa da mesa, como "bom!" e "boa fula!": essa só vale se a pessoa insistir.
+  const CASA_CORTADA = new RegExp(`^(?:[oa] )?(bom|boa) ((?:[oa] )*)(${[...CASAS].sort((a, b) => b.length - a.length).join('|')})$`);
+  P.meiaPergunta = (ouvido) => {
+    const [, elogio, artigo, casa] = ouvido.match(CASA_CORTADA) ?? [];
+    if (casa) return { texto: `é bom o ${casa}`, casa, certa: elogio === 'bom' && artigo !== '' };
+    const [, bom, resto = ''] = ouvido.match(/^(?:por que )?(é bom|bom|falta)((?: agora| ainda)?(?: (?:pro|pra|para) .+)?)$/) ?? [];
+    return bom ? { texto: `o que ${bom === 'bom' ? 'é bom' : bom}${resto}`, certa: bom === 'é bom' } : null;
   };
 
   // Troca o que ele ouviu pelo nome de verdade. Um nome que o modelo não conhece some ou vira outra palavra: "pro", "pra tinha".
