@@ -16,7 +16,10 @@
     'o que tá bom', 'o que que é bom', 'que que é bom', 'o que é bom agora', 'o que é bom para mim', 'o que é bom pra mim', 'o que falta para mim', 'o que falta pra mim'];
   const CASAS = ['um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'general', 'quadra', 'fula', 'sequência', 'seguida', 'trinca', 'livre',
     'sequência menor', 'sequência maior', 'quatro iguais'];
-  const DA_FULA = CASAS.filter((c) => /^(?:quadra|fula|se[qg]u|trinca)/.test(c)); // as que pedem "a", e não "o"
+  // Só quando a cartela tem duplas. Sem "duas fulas" na lista, "marca duas fulas" chegava "marca fula", que vale a metade.
+  const DUPLAS = ['fula dupla', 'sequência dupla', 'quadra dupla', 'general duplo'];
+  const DUAS = ['duas fulas', 'duas sequências', 'duas quadras', 'dois generais'].flatMap((x) => [x, `marca ${x}`, `deu ${x}`, `saiu ${x}`]);
+  const daFula = (c) => /^(?:quadra|fula|se[qg]u|trinca)/.test(c); // as que pedem "a", e não "o"
   // As ordens de marcar, só com os pontos que cada casa aceita. "No um", dito depressa, soa "num". "Risca" é a palavra que ele
   // mais perde, então vai com o que soa parecido: o `perguntas.js` entende todas. "Vou arriscar" é conversa, e está aqui para não
   // virar "vou riscar".
@@ -132,14 +135,16 @@
       ...Object.values(P.GRACAS).flatMap((g) => g.frases),
       ...nomes.flatMap(({ forma }) => ['o', 'a'].flatMap((x) => [`por que ${x} ${forma} é tão ruim`, `por que ${x} ${forma} tem tanta sorte`, `${x} ${forma} tá roubando`])),
     ];
+    const temDuplas = P.casas(partida).some((c) => c.dupla);
+    const casas = temDuplas ? [...CASAS, ...DUPLAS] : CASAS;
     const frases = [...new Set([
       ...PERGUNTAS,
       ...gracas,
       ...nomes.flatMap(({ forma }) => ['pro', 'pra', 'para o', 'para a'].flatMap((x) => [`${x} ${forma}`, `o que falta ${x} ${forma}`, `o que é bom ${x} ${forma}`, `é bom ${x} ${forma}`, `dá ${x} ${forma} ganhar`])),
       ...nomes.flatMap(({ forma }) => ['o', 'a'].flatMap((x) => [`${x} ${forma} ainda pode ganhar`, `${x} ${forma} ainda tem chance`])),
-      ...CASAS.flatMap((c) => [`o ${c} é bom`, `a ${c} é boa`, `${c} é bom`, `${c} ainda dá`, `posso marcar o ${c}`, `falta o ${c}`, `é bom o ${c}`, `o ${c} tá livre`, `a ${c} já foi`]),
-      ...DA_FULA.flatMap((c) => [`é bom a ${c}`, `é boa a ${c}`]),
-      ...(comMarcas ? [...DESFAZ, ...ordens(partida), ...UM_NO_UM] : []),
+      ...casas.flatMap((c) => [`o ${c} é bom`, `a ${c} é boa`, `${c} é bom`, `${c} ainda dá`, `posso marcar o ${c}`, `falta o ${c}`, `é bom o ${c}`, `o ${c} tá livre`, `a ${c} já foi`]),
+      ...casas.filter(daFula).flatMap((c) => [`é bom a ${c}`, `é boa a ${c}`]),
+      ...(comMarcas ? [...DESFAZ, ...ordens(partida), ...UM_NO_UM, ...(temDuplas ? DUAS : [])] : []),
       ...CONVERSA, '[unk]',
     ]), ...(comMarcas ? reforco(partida) : [])];
     return { frases, nomes, duvidosos, quase: new Map(gracas.map((g) => [semCurtas(g), g])) };
@@ -160,7 +165,7 @@
 
   // O celular corta o começo da fala: "o que é bom" chega "é bom" ou só "bom", e "é bom o cinco", "bom o cinco". Devolve a pergunta
   // inteira, ou null. Não é `certa` a que também é conversa da mesa, como "bom!" e "boa fula!": essa só vale se a pessoa insistir.
-  const CASA_CORTADA = new RegExp(`^(?:[oa] )?(bom|boa) ((?:[oa] )*)(${[...CASAS].sort((a, b) => b.length - a.length).join('|')})$`);
+  const CASA_CORTADA = new RegExp(`^(?:[oa] )?(bom|boa) ((?:[oa] )*)(${[...CASAS, ...DUPLAS].sort((a, b) => b.length - a.length).join('|')})$`);
   P.meiaPergunta = (ouvido) => {
     const [, elogio, artigo, casa] = ouvido.match(CASA_CORTADA) ?? [];
     if (casa) return { texto: `é bom o ${casa}`, casa, certa: elogio === 'bom' && artigo !== '' };

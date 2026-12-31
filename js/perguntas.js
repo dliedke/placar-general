@@ -85,7 +85,13 @@
 
   // ---------- Perguntas por uma casa ----------
   // Cada jeito de chamar a casa e os ids que ele pode ser. Vale o que existir na cartela: "sequência" são duas na Completa.
+  // As duplas vêm antes, senão "fula dupla" seria a fula.
+  const EM_DOBRO = '(?:dupl[ao]s?|dubl[aeo]s?|dobrad[ao]s?|em dobro)';
   const JOGADAS = [
+    [`(?:full (?:hand|house)|ful+a?s?) ${EM_DOBRO}`, ['fulaDupla']],
+    [`(?:sequencia|seguida)s? ${EM_DOBRO}`, ['sequenciaDupla']],
+    [`(?:quadras?|quadrada|poquer|poker) ${EM_DOBRO}`, ['quadraDupla']],
+    [`(?:general|generais) ${EM_DOBRO}`, ['generalDuplo']],
     ['quatro iguais', ['quadra']],
     ['tres iguais', ['trinca']],
     ['cinco iguais', ['general']],
@@ -103,6 +109,20 @@
   const JOGADA = `(?:${juntar(JOGADAS)})\\b`;
   const NUMERO = `(?:${juntar(NUMEROS)})\\b`;
   const idsDe = (nome) => [...JOGADAS, ...NUMEROS].find(([r]) => new RegExp(`^(?:${r})$`).test(nome))[1];
+
+  // Outros jeitos de dizer a dupla: "duas quadras", "dois generais", "dupla de fula", "fula de mão dupla". Só na cartela que tem duplas:
+  // nas outras, "saiu duas quadras" é conversa. "Dezesseis no dois, general" não é o duplo.
+  const FEMININA = 'ful+a?s?|fura|pula|quadr[ao]s?|sequencias?|seguidas?';
+  const DUPLAS_FALADAS = [
+    [new RegExp(`\\b(?:duas|(?<!\\b(?:n?[oe]|d?o|ao|pro) )dois) (${FEMININA})\\b`, 'g'), '$1 dupla'],
+    [/\b(?:dois (?:generais|gerais)|(?<!\b(?:n?[oe]|d?o|ao|pro) )dois (?:general|geral))\b/g, 'general duplo'],
+    [new RegExp(`\\bdupla (?:de |da )?(${FEMININA})\\b`, 'g'), '$1 dupla'],
+    [/\bduplo (?:de |do )?(?:general|generais|geral)\b/g, 'general duplo'],
+    [/\bquatro(?= dupl[ao]\b)/g, 'quadra'],
+    [new RegExp(`\\b(${FEMININA}|general|geral) (d[ea] (?:mao|boca|primeira)) (dupl[ao])\\b`, 'g'), '$1 $3 $2'],
+  ];
+  const temDuplas = (partida) => P.casas(partida).some((c) => c.dupla);
+  const juntarDuplas = (partida, fala) => (temDuplas(partida) ? DUPLAS_FALADAS.reduce((t, [r, certo]) => t.replace(r, certo), fala) : fala);
 
   const MEIO = `(?: (?:ainda|tambem|ja|nao|agora|aqui|ai|la|mais|mesmo|${MIM}))*`;
   // Antes do verbo, o número pode vir sozinho: "três é bom". Depois do verbo precisa do artigo, senão
@@ -306,12 +326,15 @@
     return null;
   };
 
-  // O que a ordem marca: `{ id, pontos }`. Se não dá para marcar, `erro` diz por quê.
+  // O que a ordem marca: `{ id, pontos }`. Se não dá para marcar, `erro` diz por quê. "Oitenta na quadra" só pode ser na dupla.
   const lerMarca = (partida, j, { ids, pontos, mao }) => {
-    const casas = ids.map((id) => P.casa(partida, id)).filter(Boolean);
-    if (!casas.length) return { id: ids[0], erro: 'inexistente' };
+    const ditas = ids.map((id) => P.casa(partida, id)).filter(Boolean);
+    if (!ditas.length) return { id: ids[0], erro: 'inexistente' };
+    const aceitam = (cs) => cs.filter((c) => P.podeMarcar(partida, c, pontos));
+    const duplas = pontos && !aceitam(ditas).length ? aceitam(P.casas(partida).filter((c) => c.dupla && ids.some((id) => c.id.startsWith(id)))) : [];
+    const casas = duplas.length ? duplas : ditas;
     const valor = (c) => {
-      const normal = c.tipo === 'fixa' ? P.valor(partida, c) + (mao ? partida.boca : 0) : null;
+      const normal = c.tipo === 'fixa' ? P.valor(partida, c) + (mao ? P.premio(partida, c) : 0) : null;
       return pontos === undefined || (mao && normal !== null) ? normal : pontos;
     };
     const boas = casas.filter((c) => valor(c) !== null && P.podeMarcar(partida, c, valor(c)));
@@ -364,7 +387,7 @@
 
   // O que o placar marcou ou apagou (`pontos` null), escrito na tela, ou por que não. `falada` é para a voz dizer por que não.
   P.dizerMarca = (partida, j, { id, pontos, erro }, falada = false) => {
-    if (erro === 'inexistente') return `${P.CARTELAS.completa.casas.find((c) => c.id === id).nome} não existe nesta cartela.`;
+    if (erro === 'inexistente') return `${P.nomeDaCasa(id)} não existe nesta cartela.`;
     const nome = falada ? P.falado(partida, partida.jogadores[j].nome) : partida.jogadores[j].nome;
     const casa = P.comArtigo(P.casa(partida, id));
     const ordem = pontos ? `marcar ${pontos} n${casa}` : `riscar ${casa}`;
@@ -380,13 +403,13 @@
   // O que dizer na tela para quem falou só metade: o nome da jogada, sem mandar marcar, ou "risca", sem a casa. Pode ser
   // conversa, ou o microfone que perdeu o resto.
   P.faltouDizer = (partida, fala) => {
-    const pecas = separar(TROCAS.reduce((t, [r, certo]) => t.replace(r, certo), limpar(fala ?? '')));
+    const pecas = separar(TROCAS.reduce((t, [r, certo]) => t.replace(r, certo), juntarDuplas(partida, limpar(fala ?? ''))));
     if (pecas.length !== 1) return null;
     const [{ tipo, texto }] = pecas;
     if (tipo === 'apaga') return `Ouvi só "${texto}". Diga também a casa, como "apaga o quatro".`;
     if (tipo === 'risca' && texto.startsWith('risc')) return `Ouvi só "${texto}". Diga também a casa, como "zero no um".`;
     const casa = tipo === 'jogada' && idsDe(texto).map((id) => P.casa(partida, id)).find(Boolean);
-    return casa ? `Ouvi só "${casa.nome}". Diga "marca" ou "risca" antes.` : null;
+    return casa ? `Ouvi só "${P.nomeDaCasa(casa.id)}". Diga "marca" ou "risca" antes.` : null;
   };
 
   // O que o Desfazer desfez, ou nada. Falada, diz só a casa: com os pontos, o microfone podia ouvir a própria voz e marcar de novo.
@@ -422,7 +445,7 @@
   // marcar vem com `marca`, com `dito`, que é o que a voz repete, e com `comNome` se disseram de quem é. Pergunta de brincadeira
   // vem com o tema em `graca`, e `comGracas` false deixa todas passarem. `comMarcas` false faz o mesmo com as ordens. Sem pergunta, null.
   P.entender = (partida, texto, comGracas = true, comMarcas = true) => {
-    const { j, resto, citado } = acharPessoa(partida, limpar(texto).slice(-200));
+    const { j, resto, citado } = acharPessoa(partida, juntarDuplas(partida, limpar(texto).slice(-200)));
     if (j < 0) return null;
     const { vez, sobra } = acharVez(resto, citado);
     const podeMarcar = comMarcas && vez !== 'depoisDele'; // aí o nome é o da pergunta, não o de quem marca
@@ -479,6 +502,8 @@
   P.EXEMPLOS = [
     { titulo: 'Marcar os pontos', ajuda: 'Diga os pontos e a casa. Vai para quem está na vez, ou para quem você disser. De mão é a jogada pronta no primeiro lance.', ordem: true,
       frases: ['dezesseis no quatro', 'quatro no um', 'marca um no um', 'marque um no um', 'bote três no um', 'no quatro deu dezesseis', 'fula de mão', 'general de mão', 'marca a fula', 'deu fula', 'vinte na fula', 'risca o general', 'pode riscar o três', 'pau no três', 'zero no três', 'doze no três pro Beto', 'apaga o quatro', 'apaga a fula', 'desfaz', 'desfaz a última'] },
+    { titulo: 'As duplas, com dez dados', ajuda: 'Diga "dupla" ou "duplo" depois do nome da jogada. Sem isso, vale a normal. Nas perguntas também: "general duplo é bom?".', ordem: true, duplas: true,
+      frases: ['marca a fula dupla', 'marca o general duplo', 'quadra dupla de mão', 'oitenta na quadra dupla', 'deu sequência dupla', 'deu duas quadras', 'risca a sequência dupla', 'pau no general duplo', 'apaga a fula dupla'] },
     { titulo: 'O que ainda é bom', ajuda: 'Responde tudo o que está em aberto para quem está na vez.',
       frases: ['o que é bom', 'o que ainda é bom', 'o que falta', 'o que ainda falta', 'falta o que', 'o que sobrou', 'quais são bons', 'quais faltam', 'quais são as opções',
         'o que eu posso fazer', 'o que eu posso marcar', 'o que dá para fazer', 'o que ainda vale'] },
@@ -555,8 +580,7 @@
     if (!casas) return { texto: P.oQueEBom(partida, j), abertas, usadas: [] };
     const daCartela = casas.map((id) => P.casa(partida, id)).filter(Boolean);
     if (!daCartela.length) {
-      const nomes = casas.map((id) => P.CARTELAS.completa.casas.find((c) => c.id === id).nome);
-      return { texto: `${P.juntarNomes(nomes)} não existe nesta cartela.`, abertas: [], usadas: [] };
+      return { texto: `${P.juntarNomes(casas.map(P.nomeDaCasa))} não existe nesta cartela.`, abertas: [], usadas: [] };
     }
     const boas = daCartela.filter((c) => abertas.includes(c));
     const usadas = daCartela.filter((c) => !abertas.includes(c));

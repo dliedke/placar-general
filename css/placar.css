@@ -425,17 +425,17 @@ progress { display: block; width: 100%; height: 12px; margin-bottom: 10px; accen
 .general {
   position: fixed; inset: 0; z-index: 2; display: grid; place-content: center; justify-items: center; gap: 14px; pointer-events: none;
 }
-.general .letreiro { font-size: clamp(3.4rem, 19vw, 5.6rem); rotate: -5deg; }
-.general div { display: flex; gap: 8px; padding: 12px 14px; border-radius: 20px; background: var(--forte); font-size: 1.6rem; --dado: var(--sobre-forte); --pino: var(--forte); }
+.general .letreiro { font-size: clamp(3.4rem, 19vw, 5.6rem); rotate: -5deg; text-align: center; }
+.general div { display: grid; grid-template-columns: repeat(5, max-content); gap: 8px; padding: 12px 14px; border-radius: 20px; background: var(--forte); font-size: 1.6rem; --dado: var(--sobre-forte); --pino: var(--forte); }
 
 @media (prefers-reduced-motion: no-preference) {
   .general { animation: sumir .35s ease-in 2.05s forwards; }
   .general b { animation: carimbo .4s cubic-bezier(.2, 1.5, .4, 1) .35s backwards; }
   .general .dado { animation: rolar .5s cubic-bezier(.2, 1.3, .4, 1) backwards; }
-  .general .dado:nth-child(2) { animation-delay: .06s; }
-  .general .dado:nth-child(3) { animation-delay: .12s; }
-  .general .dado:nth-child(4) { animation-delay: .18s; }
-  .general .dado:nth-child(5) { animation-delay: .24s; }
+  .general .dado:nth-child(5n + 2) { animation-delay: .06s; }
+  .general .dado:nth-child(5n + 3) { animation-delay: .12s; }
+  .general .dado:nth-child(5n + 4) { animation-delay: .18s; }
+  .general .dado:nth-child(5n) { animation-delay: .24s; }
   .marca .dado { animation: rolar .6s cubic-bezier(.2, 1.3, .4, 1) backwards; }
   .marca .dado:nth-child(2) { animation-delay: .07s; }
   .marca .dado:nth-child(3) { animation-delay: .14s; }
@@ -548,8 +548,8 @@ progress { display: block; width: 100%; height: 12px; margin-bottom: 10px; accen
   .placa { padding: 5px 6px 4px; }
   .total, .de-4 .total { font-size: 2.6rem; }
   thead th, .de-4 thead th { padding: 17px 7px 13px; }
-  tbody th, tbody td { height: 34px; }
-  tbody button { min-height: 34px; font-size: 1.6rem; }
+  tbody th, tbody td { height: 32px; }
+  tbody button { min-height: 32px; font-size: 1.6rem; }
   .casa .dado, .de-4 .casa .dado { font-size: .92rem; }
   .valor, .de-4 .valor { width: 1.52rem; height: 1.52rem; border-radius: 7px; font-size: 1rem; }
   .pe { min-height: 84px; padding-block: 10px max(12px, env(safe-area-inset-bottom)); }

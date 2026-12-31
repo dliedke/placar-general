@@ -391,10 +391,21 @@
   // As faces de `n` dados que fazem a jogada, ou null. Com dez dados na mesa, bastam cinco deles.
   const iguais = (vezes, n) => { const f = vezes.findLastIndex((v) => v >= n); return f < 0 ? null : Array(n).fill(f + 1); };
   const seguidos = (vezes, n) => { for (let de = 6 - n; de >= 0; de--) if (vezes.slice(de, de + n).every(Boolean)) return Array.from({ length: n }, (_, i) => de + i + 1); return null; };
+  const seq = (de) => [0, 1, 2, 3, 4].map((i) => de + i);
   const JOGADAS = {
     fula: (vezes) => { const tres = iguais(vezes, 3); const dois = tres && iguais(vezes.map((v, i) => (i === tres[0] - 1 ? 0 : v)), 2); return dois && [...tres, ...dois]; },
     sequencia: (vezes) => seguidos(vezes, 5), maior: (vezes) => seguidos(vezes, 5), menor: (vezes) => seguidos(vezes, 4),
     trinca: (vezes) => iguais(vezes, 3), quadra: (vezes) => iguais(vezes, 4), general: (vezes) => iguais(vezes, 5), livre: () => [],
+    // As duplas, de números diferentes: 3-3-3-2-2 com 1-1-1-6-6, e 4-4-4-4 com 5-5-5-5. As sequências podem ser iguais, e o general duplo
+    // também vale com os dez dados iguais.
+    fulaDupla: (vezes) => {
+      const tres = [6, 5, 4, 3, 2, 1].filter((f) => vezes[f - 1] >= 3).slice(0, 2);
+      const dois = [6, 5, 4, 3, 2, 1].filter((f) => vezes[f - 1] >= 2 && !tres.includes(f)).slice(0, 2);
+      return tres.length + dois.length < 4 ? null : [...tres.flatMap((f) => [f, f, f]), ...dois.flatMap((f) => [f, f])];
+    },
+    sequenciaDupla: (vezes) => [[2, 2], [1, 2], [1, 1]].map(([a, b]) => [...seq(a), ...seq(b)]).find((usar) => contar(usar).every((n, i) => vezes[i] >= n)) ?? null,
+    quadraDupla: (vezes) => { const quatro = [6, 5, 4, 3, 2, 1].filter((f) => vezes[f - 1] >= 4).slice(0, 2); return quatro.length < 2 ? null : quatro.flatMap((f) => [f, f, f, f]); },
+    generalDuplo: (vezes) => { const usar = vezes.flatMap((v, i) => Array(5 * Math.floor(v / 5)).fill(i + 1)); return usar.length < 10 ? null : usar; },
   };
 
   // Quantos pontos estes dados fazem na casa. Zero se não fazem a jogada. `vezes` é quantos deram cada face, do um ao seis.
@@ -418,7 +429,7 @@
     const contas = casas.map((casa) => ({ casa, pontos: P.pontosCom(partida, casa, dados) }));
     return {
       da: contas.filter((x) => x.pontos).sort((a, b) => b.pontos - a.pontos)
-        .flatMap((x) => (x.casa.tipo === 'fixa' && partida.boca > 0 ? [x, { ...x, pontos: x.pontos + partida.boca, mao: true }] : [x])),
+        .flatMap((x) => (x.casa.tipo === 'fixa' && partida.boca > 0 ? [x, { ...x, pontos: x.pontos + P.premio(partida, x.casa), mao: true }] : [x])),
       riscar: contas.filter((x) => !x.pontos).map((x) => x.casa),
     };
   };

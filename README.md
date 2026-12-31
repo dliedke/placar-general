@@ -34,7 +34,7 @@ Ou toque na câmera, no rodapé, e deixe o celular ler os dados por você.
 - **Tela acesa**: com a cartela aberta, a tela não apaga sozinha. Na economia de bateria o celular pode não deixar.
 - **Claro ou escuro**: o app segue o tema do aparelho até você mexer no botão do topo. Depois vale a sua escolha.
 - **Errou?** Use **Desfazer**, ou toque na casa para corrigir ou apagar.
-- **Festa**: general marcado tem festa na tela, e o fim do jogo, para quem ganhou, com confete. Quando o aparelho pede menos movimento, ele cai mais devagar e sem girar.
+- **Festa**: general marcado tem festa na tela, maior ainda no general duplo, e o fim do jogo, para quem ganhou, com confete. Quando o aparelho pede menos movimento, ele cai mais devagar e sem girar.
 - **Partidas anteriores**: na tela inicial, que abre em **Nova**, e no fim do jogo. Mostra o dia, quem jogou, quem ganhou e os pontos de cada um. Só entra partida que chegou ao fim. Ficam as últimas 300, e dá para limpar a lista.
 - **Recordes da mesa**: no mesmo lugar. Mostra quantas partidas cada um ganhou, quem vem ganhando em sequência, a maior pontuação, a maior surra, a vitória mais apertada, os generais e quem mais risca. Sai das partidas anteriores, com 5 e 10 dados separados. Limpar a lista limpa os recordes.
 - **Novo recorde**: quem passa a maior pontuação da mesa vê o aviso no fim do jogo. Só vale depois de três partidas.
@@ -63,6 +63,7 @@ Com a mesma conta do Google, vão de um aparelho para o outro as partidas anteri
 | fula de mão, general de mão | a jogada com o prêmio de mão |
 | marca a fula, deu fula, 20 na fula | a jogada normal |
 | 22 na trinca | a soma dos dados, na cartela Completa |
+| marca a fula dupla, deu duas quadras, general duplo de mão, 80 na quadra | a dupla, no jogo com dez dados |
 | risca o general, pau no três, zero no um | a casa riscada |
 | apaga o 4, apaga a fula | limpa a casa |
 | desfaz, desfaz a última | o mesmo que o botão **Desfazer** |
@@ -120,7 +121,7 @@ Na primeira vez, o sem apito demora para ficar pronto. Dá para fechar a janela 
 
 ## Pontos
 
-As regras do General mudam de um lugar para outro. Por isso há duas cartelas.
+As regras do General mudam de um lugar para outro. Por isso há duas cartelas para o jogo com cinco dados. Com [dez](#com-dez-dados), a cartela é uma só.
 
 | Casa | Clássica | Completa |
 | --- | --- | --- |
@@ -137,20 +138,23 @@ De mão é a jogada pronta no primeiro lance.
 
 ### Com dez dados
 
-A escolha fica na tela inicial, em **Quantos dados?**, e vale para a partida inteira. As jogadas são as mesmas, feitas com cinco quaisquer dos dez dados, e tudo vale o dobro:
+A escolha fica na tela inicial, em **Quantos dados?**, e vale para a partida inteira. Com dez dados, fula, sequência, quadra e general saem quase sempre. Por isso a cartela é outra: as jogadas normais, com os pontos de sempre, e mais as **duplas**, que valem o dobro e são bem mais difíceis.
 
-| Casa | Clássica | Completa |
-| --- | --- | --- |
-| Um a Seis | soma dos dez dados daquele número, até 60 no Seis | igual |
-| Trinca | não tem | soma dos dez dados |
-| Quadra | 80 | soma dos dez dados |
-| Fula | 40 | 50 |
-| Sequência | 60 | 60 a menor, 80 a maior |
-| General | 100 | 100 |
-| Livre | não tem | soma dos dez dados |
-| Prêmio de mão | 10 | não tem |
+| Casa | Pontos | De mão | Como é |
+| --- | --- | --- | --- |
+| Um a Seis | soma dos dez dados daquele número, até 60 no Seis | | |
+| Fula | 20 | 25 | com cinco quaisquer dos dez |
+| Sequência | 30 | 35 | com cinco quaisquer dos dez |
+| Quadra | 40 | 45 | com quatro quaisquer dos dez |
+| General | 50 | 55 | com cinco quaisquer dos dez |
+| Fula dupla | 40 | 50 | duas fulas, com quatro números diferentes: 3-3-3-2-2 e 1-1-1-6-6 |
+| Sequência dupla | 60 | 70 | duas sequências de cinco, iguais ou não: 1-2-3-4-5 e 2-3-4-5-6 |
+| Quadra dupla | 80 | 90 | duas quadras de números diferentes: 4-4-4-4 e 5-5-5-5 |
+| General duplo | 100 | 110 | dois generais: 6-6-6-6-6 e 2-2-2-2-2, ou os dez dados iguais |
 
-Na câmera, os dados que não entram nas melhores opções ficam apagados. Com dez dados e três lances, quem tenta o general consegue em 78% das vezes. Por isso, no começo da Clássica, a opção que rende mais até o fim costuma ser marcar um número e deixar a jogada para depois. A de mais pontos agora aparece ao lado.
+Quem fez a dupla escolhe onde marcar: nela ou na normal. Em uma rodada só, com três lances, quem tenta consegue a fula dupla em 47% das vezes, a quadra dupla em 44%, a sequência dupla em 16% e o general duplo em 3,5%.
+
+Partida de dez dados que começou antes das duplas termina com os pontos antigos, e a próxima já vem com a cartela nova. Na câmera, os dados que não entram nas melhores opções ficam apagados.
 
 ## Para desenvolver
 

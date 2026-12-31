@@ -358,15 +358,15 @@
     // Na primeira partida, o que já foi preenchido fica no histórico da aba, para não se perder se a página recarregar.
     const rascunho = history.state;
     const nomes = Array.from({ length: P.MAX_JOGADORES }, (_, i) => (base ? base.jogadores[i]?.nome : rascunho?.nomes[i]) ?? '');
-    const escolha = { quantos: base?.jogadores.length ?? rascunho?.quantos ?? 2, dados: base?.dados ?? rascunho?.dados ?? 5, cartela: base?.cartela ?? rascunho?.cartela ?? 'classica' };
+    const escolha = { quantos: base?.jogadores.length ?? rascunho?.quantos ?? 2, dados: base?.dados ?? rascunho?.dados ?? 5, cartela: P.cartelaPara(5, base?.cartela ?? rascunho?.cartela ?? 'classica') };
     const guardarRascunho = () => { preenchendo = true; history.replaceState({ nomes, ...escolha }, ''); };
     preenchendo = false;
     const emAndamento = Boolean(base) && !P.acabou(base) && base.jogadores.some((j) => P.marcadas(j));
 
     const campos = el('div', { class: 'nomes' });
-    const dobro = el('p', { class: 'dica' }, 'Com dez dados, tudo vale o dobro.');
-
-    const mostrarDobro = () => { dobro.hidden = escolha.dados === 5; };
+    // Com dez dados a cartela é uma só, a das duplas, e não há o que escolher.
+    const comDez = el('p', { class: 'dica' }, 'Com dez dados, a cartela ganha as jogadas duplas, que valem o dobro.');
+    const mostrarCartelas = () => { cartelas.hidden = escolha.dados !== 5; comDez.hidden = !cartelas.hidden; };
     const desenharNomes = () => campos.replaceChildren(...nomes.slice(0, escolha.quantos).map((nome, i) => {
       const campo = el('input', {
         type: 'text', maxlength: P.MAX_NOME, placeholder: `Jogador ${i + 1}`, 'aria-label': `Nome do jogador ${i + 1}`,
@@ -383,12 +383,12 @@
     }));
 
     const opcao = (grupo, valor, ...conteudo) => el('label', { class: 'opcao' },
-      el('input', { type: 'radio', name: grupo, value: valor, checked: escolha[grupo] === valor, onchange: () => { escolha[grupo] = valor; guardarRascunho(); desenharNomes(); mostrarDobro(); } }),
+      el('input', { type: 'radio', name: grupo, value: valor, checked: escolha[grupo] === valor, onchange: () => { escolha[grupo] = valor; guardarRascunho(); desenharNomes(); mostrarCartelas(); } }),
       el('span', {}, ...conteudo));
 
     const comecar = (e) => {
       e.preventDefault();
-      partida = P.novaPartida({ nomes: nomes.slice(0, escolha.quantos), cartela: escolha.cartela, dados: escolha.dados }, base);
+      partida = P.novaPartida({ nomes: nomes.slice(0, escolha.quantos), cartela: P.cartelaPara(escolha.dados, escolha.cartela), dados: escolha.dados }, base);
       guardar();
       telaCartela();
     };
@@ -408,8 +408,10 @@
           el('button', { type: 'button', class: 'simples', onclick: () => folha.close() }, 'Deixar como está')));
     } }, icone('lixo'), 'Limpar as vitórias de todos');
 
+    const cartelas = el('fieldset', {}, el('legend', {}, 'Cartela'),
+      el('div', { class: 'opcoes duas' }, Object.entries(P.CARTELAS).filter(([, c]) => !c.dados).map(([id, c]) => opcao('cartela', id, el('b', {}, c.nome), el('small', {}, c.resumo)))));
     desenharNomes();
-    mostrarDobro();
+    mostrarCartelas();
 
     tela.className = 'nova';
     tela.replaceChildren(
@@ -420,10 +422,9 @@
             el('div', { class: 'opcoes tres' }, [2, 3, 4].map((n) => opcao('quantos', n, el('b', {}, String(n)))))),
           el('fieldset', {}, el('legend', {}, 'Quantos dados?'),
             el('div', { class: 'opcoes duas' }, Object.keys(P.MODALIDADES).map((n) => opcao('dados', Number(n), el('b', {}, n))))),
-          dobro),
+          comDez),
         el('fieldset', {}, el('legend', {}, 'Quem joga, na ordem da mesa'), campos),
-        el('fieldset', {}, el('legend', {}, 'Cartela'),
-          el('div', { class: 'opcoes duas' }, Object.entries(P.CARTELAS).map(([id, c]) => opcao('cartela', id, el('b', {}, c.nome), el('small', {}, c.resumo))))),
+        cartelas,
         el('div', { class: 'acoes' },
           el('button', { type: 'submit', class: 'principal' }, 'Começar'),
           emAndamento && el('p', { class: 'cuidado' }, 'Começar apaga a partida em andamento.'),
@@ -549,7 +550,7 @@
     atualizar();
     animar(partes.casas.get(`${j}:${casa.id}`), 'nova-marca');
     if (!terminou) {
-      if (casa.id === 'general' && pontos && !tinha) festaDoGeneral();
+      if (/^general/.test(casa.id) && pontos && !tinha) festaDoGeneral(casa.dupla);
       return;
     }
     festa?.remove();
@@ -557,14 +558,16 @@
     if (P.lideranca(partida).lideres.length) P.confete(P.recordeNovo(partidas, partida) ? 4 : 2.5);
   };
 
-  // Cinco dados iguais merecem. Sem voz: ela só fala quando pedem. O último general do jogo já cai na festa do fim.
+  // Cinco dados iguais merecem, e o general duplo merece mais. Sem voz: ela só fala quando pedem. O último general do jogo já cai na
+  // festa do fim.
   let festa = null;
-  const festaDoGeneral = () => {
+  const festaDoGeneral = (duplo) => {
     festa?.remove();
-    const esta = festa = el('div', { class: 'general', 'aria-hidden': 'true' }, el('div', {}, [6, 6, 6, 6, 6].map(dado)), el('b', { class: 'letreiro' }, 'General!'));
+    const esta = festa = el('div', { class: 'general', 'aria-hidden': 'true' },
+      el('div', {}, Array(5).fill(6).concat(duplo ? Array(5).fill(5) : []).map(dado)), el('b', { class: 'letreiro' }, duplo ? ['General', el('br'), 'duplo!'] : 'General!'));
     document.body.append(esta);
     setTimeout(() => esta.remove(), 2400);
-    P.confete(1.2);
+    P.confete(duplo ? 2.5 : 1.2);
   };
 
   // O que o placar entendeu, ou por que não marcou, aparece escrito por um instante.
@@ -809,7 +812,7 @@
     const venceu = turma[0].vitorias;
     const pessoa = (x) => el('b', { class: `pessoa j${x.lugar}` }, x.nome);
     const recorde = (titulo, x, numero, resto) => x && el('li', {}, el('span', {}, titulo), el('strong', {}, String(numero), el('small', {}, numero === 1 ? ' ponto' : ' pontos')), el('p', {}, pessoa(x), ` ${resto}`));
-    const generais = (x) => (!x.generais ? 'nenhum general' : `${x.generais} ${x.generais === 1 ? 'general' : 'generais'}${x.deMao ? `, ${x.deMao} de mão` : ''}`);
+    const generais = (x) => (!x.generais ? 'nenhum general' : `${x.generais} ${x.generais === 1 ? 'general' : 'generais'}${x.duplos ? `, ${x.duplos} ${x.duplos === 1 ? 'duplo' : 'duplos'}` : ''}${x.deMao ? `, ${x.deMao} de mão` : ''}`);
     const riscos = (x) => (!x.riscadas ? 'não riscou nada' : `risca ${x.porPartida.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} por partida${x.risca ? `, mais ${P.comArtigo(x.risca)}` : ''}`);
     abrirFolha('Recordes da mesa', `${conta(jogos, 'partida', 'partidas')}${mesas.length > 1 ? '' : ` com ${esta.nome}`}.`,
       mesas.length > 1 && el('div', { class: 'mesas' }, mesas.map((m) => el('button', { type: 'button', class: 'tentar', 'aria-pressed': String(m === esta), onclick: () => { folhaRecordes(m.id); folha.querySelector('.mesas [aria-pressed=true]').focus(); } }, m.nome))),

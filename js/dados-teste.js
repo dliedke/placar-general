@@ -18,13 +18,14 @@
   const quantos = () => (achar('dez').checked ? 10 : 5);
   let faces = [];
   const mostrarResultado = () => {
-    const partida = { cartela: 'classica', dados: faces.length, pontos: {}, boca: P.CARTELAS.classica.boca * P.emDobro(faces.length) };
+    const cartela = P.cartelaPara(faces.length, 'classica');
+    const partida = { cartela, dados: faces.length, pontos: {}, boca: P.CARTELAS[cartela].boca };
     achar('resultado').hidden = false;
     achar('lidos').replaceChildren(...faces.map((f, i) => no('button', { type: 'button', 'aria-label': f ? `Dado ${i + 1}: ${f}. Trocar` : `Dado ${i + 1}: não vi. Escolher`, onclick: () => { faces[i] = (f % 6) + 1; mostrarResultado(); achar('lidos').children[i].focus(); } }, f ? dado(f) : no('span', { class: 'falta' }, '?'))));
     const faltam = faces.filter((f) => !f).length;
     const da = faltam ? [] : P.jogadasCom(partida, P.casas(partida), faces).da;
     const melhor = da[0]?.casa;
-    achar('titulo').textContent = faltam ? (faltam === faces.length ? 'Não vi nenhum dado' : `Vi ${faces.length - faltam} de ${faces.length} dados`) : melhor.tipo === 'fixa' ? `Deu ${melhor.nome.toLowerCase()}!` : 'O que dá para marcar';
+    achar('titulo').textContent = faltam ? (faltam === faces.length ? 'Não vi nenhum dado' : `Vi ${faces.length - faltam} de ${faces.length} dados`) : melhor.tipo === 'fixa' ? `Deu ${(melhor.fala ?? melhor.nome).toLowerCase()}!` : 'O que dá para marcar';
     achar('da').replaceChildren(...da.map(({ casa, pontos, mao }) => no('li', {}, casa.nome, ...(mao ? [no('small', {}, 'de mão')] : []), no('b', {}, String(pontos)))));
   };
 

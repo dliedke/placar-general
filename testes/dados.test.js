@@ -107,6 +107,43 @@ test('com dez dados, bastam cinco deles para a jogada, e os outros não atrapalh
   assert.equal(contam('general', [2, 2, 2, 2, 2, 2, 2, 3, 3, 3]), '22222');
 });
 
+test('as duplas precisam de números diferentes, menos a sequência e o general', () => {
+  const partida = { cartela: 'duplas', dados: 10, pontos: {}, boca: 5 };
+  const feitas = (texto) => { const dados = [...texto].map(Number); return P.casas(partida).filter((c) => c.tipo === 'fixa' && P.pontosCom(partida, c, dados)).map((c) => c.id).join(' '); };
+  assert.equal(feitas('3332211166'), 'fula fulaDupla');
+  assert.equal(feitas('3332233322'), 'fula quadra general quadraDupla'); // a mesma fula duas vezes não vale como dupla
+  assert.equal(feitas('3332211122'), 'fula quadra'); // o par se repete
+  assert.equal(feitas('4444555526'), 'fula quadra quadraDupla');
+  assert.equal(feitas('4444444412'), 'quadra general'); // duas quadras do mesmo número
+  assert.equal(feitas('1234523456'), 'sequencia sequenciaDupla');
+  assert.equal(feitas('1234512345'), 'sequencia sequenciaDupla');
+  assert.equal(feitas('2345623456'), 'sequencia sequenciaDupla');
+  assert.equal(feitas('1234562346'), 'sequencia'); // só um cinco
+  assert.equal(feitas('6666622222'), 'fula quadra general quadraDupla generalDuplo');
+  assert.equal(feitas('6666666666'), 'quadra general generalDuplo');
+  assert.equal(feitas('6666662222'), 'fula quadra general quadraDupla');
+  // Todo lance de dez dados: a dupla feita sai de dados que estão na mesa, e a normal também dá.
+  const de = { fulaDupla: ['fula', 10], sequenciaDupla: ['sequencia', 10], quadraDupla: ['quadra', 8], generalDuplo: ['general', 10] };
+  const casa = (id) => P.casa(partida, id);
+  for (let n = 0; n < 6 ** 8; n += 97) {
+    const dados = [0, 1, 2, 3, 4, 5, 6, 7, 2, 5].map((i) => (Math.floor(n / 6 ** i) % 6) + 1);
+    for (const [id, [normal, quantos]] of Object.entries(de)) {
+      if (!P.pontosCom(partida, casa(id), dados)) continue;
+      assert.ok(P.pontosCom(partida, casa(normal), dados), `${id} ${dados}`);
+      assert.equal(P.contamEm(casa(id), dados).filter(Boolean).length, quantos, `${id} ${dados}`);
+    }
+  }
+  // Na folha: as duas, cada uma com a sua de mão, que na dupla também dobra.
+  const { da } = P.jogadasCom(partida, ['quadra', 'quadraDupla', 'generalDuplo'].map(casa), [...'4444555526'].map(Number));
+  assert.deepEqual(da.map((x) => `${x.casa.id} ${x.pontos}${x.mao ? ' de mão' : ''}`), ['quadraDupla 80', 'quadraDupla 90 de mão', 'quadra 40', 'quadra 45 de mão']);
+});
+
+test('com dez dados e três lances, as duplas saem bem menos do que as normais', () => {
+  const p = { cartela: 'duplas', dados: 10, pontos: {}, boca: 0 };
+  const chance = (id) => P.quantoRende(p, [P.casa(p, id)]) / P.casa(p, id).pontos;
+  for (const [id, certa] of [['fulaDupla', 0.472], ['sequenciaDupla', 0.159], ['quadraDupla', 0.444], ['generalDuplo', 0.035]]) assert.ok(Math.abs(chance(id) - certa) < 1e-3, `${id} ${chance(id)}`);
+});
+
 test('com os dados lidos, a folha oferece só o que dá para marcar, e o resto para riscar', () => {
   const partida = { cartela: 'classica', pontos: {}, boca: 5 };
   const casas = P.casas(partida);
@@ -157,7 +194,7 @@ test('a que rende mais até o fim olha o que ainda vem, e não só os pontos de 
   // Vale para os valores de uma partida antiga.
   assert.equal(melhor([3, 3, 3, 5, 5], 'fula n3', { ...partida, pontos: { fula: 1 } }), 'n3 9');
   // As escolhidas são sempre das que aparecem na folha, e a segunda só vem quando dá mais pontos agora.
-  for (const [cartela, quantos] of [['classica', 5], ['completa', 5], ['classica', 10], ['completa', 10]]) {
+  for (const [cartela, quantos] of [['classica', 5], ['completa', 5], ['classica', 10], ['completa', 10], ['duplas', 10]]) {
     const p = { cartela, dados: quantos, pontos: {}, boca: P.CARTELAS[cartela].boca };
     for (let n = 0; n < 6 ** 5; n += 11) {
       const dados = [0, 1, 2, 3, 4, 2, 0, 4, 1, 3].slice(0, quantos).map((i) => (Math.floor(n / 6 ** i) % 6) + 1);

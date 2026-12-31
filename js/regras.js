@@ -7,6 +7,7 @@
     .map((nome, i) => ({ id: `n${i + 1}`, nome, fala: `o ${nome.toLowerCase()}`, tipo: 'numero', face: i + 1, ajuda: `Quantos dados deram ${i + 1}?` }));
   const fixa = (id, nome, pontos, ajuda, fala) => ({ id, nome, fala, tipo: 'fixa', pontos, ajuda });
   const soma = (id, nome, ajuda) => ({ id, nome, tipo: 'soma', ajuda });
+  const dupla = (...casa) => ({ ...fixa(...casa), dupla: true }); // só com dez dados: a jogada duas vezes, que vale o dobro
 
   // `boca` é o prêmio de mão: a jogada feita no primeiro lance. Com 0 a opção some. O nome antigo ficou porque está nas partidas salvas.
   P.CARTELAS = {
@@ -37,18 +38,44 @@
         soma('livre', 'Livre', 'Qualquer jogada'),
       ],
     },
+    // Com dez dados as jogadas da Clássica saem quase sempre, e só os números decidiam. As duplas é que são difíceis.
+    duplas: {
+      nome: 'Duplas',
+      dados: 10,
+      boca: 5,
+      casas: [
+        ...numeros,
+        fixa('fula', 'Fula', 20, 'Três dados iguais e mais dois iguais'),
+        fixa('sequencia', 'Sequência', 30, 'Cinco dados em sequência'),
+        fixa('quadra', 'Quadra', 40, 'Quatro dados iguais'),
+        fixa('general', 'General', 50, 'Cinco dados iguais'),
+        dupla('fulaDupla', 'Fula dupla', 40, 'Duas fulas, com quatro números diferentes'),
+        dupla('sequenciaDupla', 'Seq. dupla', 60, 'Duas sequências de cinco dados, iguais ou não', 'sequência dupla'),
+        dupla('quadraDupla', 'Quadra dupla', 80, 'Duas quadras, de números diferentes'),
+        dupla('generalDuplo', 'General duplo', 100, 'Dois generais, com os dez dados'),
+      ],
+    },
   };
+  // O nome inteiro da casa, de qualquer cartela: serve para dizer que ela não existe nesta.
+  P.nomeDaCasa = (id) => {
+    const { nome, tipo, fala } = Object.values(P.CARTELAS).flatMap((c) => c.casas).find((c) => c.id === id);
+    return fala && tipo !== 'numero' ? fala[0].toUpperCase() + fala.slice(1) : nome;
+  };
+  // A cartela que `dados` pede. Com dez é sempre a das duplas, e com cinco, a escolhida.
+  P.cartelaPara = (dados, escolhida) => Object.keys(P.CARTELAS).find((id) => P.CARTELAS[id].dados === dados) ?? (P.CARTELAS[escolhida]?.dados ? 'classica' : escolhida);
 
   P.MAX_PONTOS = 999;
-  // A modalidade, escolhida ao começar. Com dez dados as jogadas são as mesmas, feitas com cinco quaisquer deles, e tudo vale o dobro. As
-  // casas de número e as de somar contam os dez. Partida guardada antes disso não tem o campo, e é de cinco.
+  // A modalidade, escolhida ao começar. Com dez dados cada jogada é feita com cinco quaisquer deles, a dupla usa os dez, e as casas de
+  // número contam os dez. Partida guardada antes disso não tem o campo, e é de cinco. As de dez dados de antes da cartela `duplas` usavam a
+  // Clássica ou a Completa, com tudo valendo o dobro (`emDobro`), e continuam assim.
   P.MODALIDADES = { 5: { extenso: 'cinco' }, 10: { extenso: 'dez' } };
   P.quantosDados = (partida) => partida.dados ?? 5;
   P.dadosPorExtenso = (partida) => P.MODALIDADES[P.quantosDados(partida)].extenso;
-  P.emDobro = (dados) => dados / 5; // por quanto multiplicar os pontos da cartela
+  P.emDobro = (cartela, dados) => (P.CARTELAS[cartela].dados ? 1 : dados / 5); // por quanto multiplicar os pontos da cartela
   P.casas = (partida) => P.CARTELAS[partida.cartela].casas;
   P.casa = (partida, id) => P.casas(partida).find((c) => c.id === id);
-  P.valor = (partida, casa) => partida.pontos[casa.id] ?? casa.pontos * P.emDobro(P.quantosDados(partida));
+  P.valor = (partida, casa) => partida.pontos[casa.id] ?? casa.pontos * P.emDobro(partida.cartela, P.quantosDados(partida));
+  P.premio = (partida, casa) => (casa.tipo === 'fixa' ? partida.boca * (casa.dupla ? 2 : 1) : 0); // o de mão, que na dupla também dobra
   P.ajuda = (partida, casa) => (casa.tipo === 'soma' ? `${casa.ajuda}: some os ${P.dadosPorExtenso(partida)} dados` : casa.ajuda);
 
   // O que dá para marcar na casa, fora o zero de quem risca.
@@ -58,15 +85,17 @@
     if (casa.tipo === 'soma') return Array.from({ length: 5 * dados + 1 }, (_, i) => ({ pontos: i + dados, rotulo: '' }));
     const valor = P.valor(partida, casa);
     const fez = [{ pontos: valor, rotulo: 'Fez' }];
-    if (partida.boca > 0) fez.push({ pontos: valor + partida.boca, rotulo: 'De mão' });
+    if (partida.boca > 0) fez.push({ pontos: valor + P.premio(partida, casa), rotulo: 'De mão' });
     return fez;
   };
 
-  // O balão da cartela: a regra, em uma frase, e cinco dados de exemplo, ou dez, na casa que soma os dez. Os primeiros `contam` são os que
-  // fazem a jogada.
+  // O balão da cartela: a regra, em uma frase, e cinco dados de exemplo, ou dez, na dupla e na casa que soma os dez. Os primeiros
+  // `contam` são os que fazem a jogada.
   const DE_EXEMPLO = {
     trinca: [[4, 4, 4, 2, 5], 5], quadra: [[6, 6, 6, 6, 2], 4], fula: [[3, 3, 3, 5, 5], 5], sequencia: [[2, 3, 4, 5, 6], 5],
     menor: [[1, 2, 3, 4, 6], 4], maior: [[2, 3, 4, 5, 6], 5], general: [[6, 6, 6, 6, 6], 5], livre: [[2, 6, 3, 5, 5], 5],
+    fulaDupla: [[3, 3, 3, 2, 2, 1, 1, 1, 6, 6], 10], sequenciaDupla: [[1, 2, 3, 4, 5, 2, 3, 4, 5, 6], 10],
+    quadraDupla: [[4, 4, 4, 4, 5, 5, 5, 5, 2, 6], 8], generalDuplo: [[6, 6, 6, 6, 6, 2, 2, 2, 2, 2], 10],
   };
   P.explicar = (partida, casa) => {
     const { face, tipo } = casa;
@@ -77,7 +106,7 @@
       return { texto: `${P.ajuda(partida, casa)}. Aqui, ${todos.reduce((s, n) => s + n)} pontos.`, dados: todos, contam: todos.length };
     }
     const valor = P.valor(partida, casa);
-    return { texto: `${casa.ajuda}. Vale ${valor} pontos${partida.boca > 0 ? `, ou ${valor + partida.boca} de mão, no primeiro lance` : ''}.`, dados, contam };
+    return { texto: `${casa.ajuda}. Vale ${valor} pontos${partida.boca > 0 ? `, ou ${valor + P.premio(partida, casa)} de mão, no primeiro lance` : ''}.`, dados, contam };
   };
 
   P.podeMarcar = (partida, casa, pontos) => pontos === 0 || P.opcoes(partida, casa).some((o) => o.pontos === pontos);
@@ -170,7 +199,7 @@
   // Todas as casas abertas de um jogador, na ordem da cartela: do um ao seis e depois as jogadas.
   P.abertas = (partida, j) => P.casas(partida).filter((c) => partida.jogadores[j].marcas[c.id] === undefined);
 
-  const FEMININAS = new Set(['fula', 'sequencia', 'quadra', 'trinca', 'menor', 'maior']);
+  const FEMININAS = new Set(['fula', 'sequencia', 'quadra', 'trinca', 'menor', 'maior', 'fulaDupla', 'sequenciaDupla', 'quadraDupla']);
   P.feminina = (casa) => FEMININAS.has(casa.id);
   P.comArtigo = (casa) => (casa.tipo === 'numero' ? casa.fala : `${P.feminina(casa) ? 'a' : 'o'} ${(casa.fala ?? casa.nome).toLowerCase()}`);
 

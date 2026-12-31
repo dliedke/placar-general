@@ -7,7 +7,7 @@
   const chave = (nome) => nome.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
   const emOrdem = (partidas) => [...partidas].sort((a, b) => a.quando - b.quando);
 
-  // Com dez dados tudo vale o dobro, e a cartela completa tem mais casas. Por isso cada jeito de jogar tem os seus recordes.
+  // Com dez dados a cartela é outra, e a completa tem mais casas. Por isso cada jeito de jogar tem os seus recordes.
   P.mesaDe = (p) => `${P.quantosDados(p)}-${p.cartela}`;
   P.mesas = (partidas) => {
     const cartelas = new Set(partidas.map((p) => p.cartela));
@@ -28,13 +28,13 @@
     const decididas = [];
     for (const p of partidas) {
       const { lideres, vantagem } = P.lideranca(p);
-      const general = P.casa(p, 'general');
+      const generais = P.casas(p).filter((c) => /^general/.test(c.id)); // o normal e, com dez dados, o duplo
       p.jogadores.forEach((j, i) => {
-        const x = pessoas.get(chave(j.nome)) ?? { jogos: 0, vitorias: 0, seguidas: 0, generais: 0, deMao: 0, riscadas: 0, casas: new Map() };
+        const x = pessoas.get(chave(j.nome)) ?? { jogos: 0, vitorias: 0, seguidas: 0, generais: 0, duplos: 0, deMao: 0, riscadas: 0, casas: new Map() };
         pessoas.set(chave(j.nome), x);
         const ganhou = lideres.some((l) => l.i === i);
         Object.assign(x, { nome: j.nome, lugar: i, jogos: x.jogos + 1, vitorias: x.vitorias + ganhou, seguidas: ganhou && lideres.length === 1 ? x.seguidas + 1 : 0 });
-        if (j.marcas.general) { x.generais++; if (j.marcas.general > P.valor(p, general)) x.deMao++; }
+        generais.filter((c) => j.marcas[c.id]).forEach((c) => { x.generais++; if (c.dupla) x.duplos++; if (j.marcas[c.id] > P.valor(p, c)) x.deMao++; });
         P.casas(p).filter((c) => j.marcas[c.id] === 0).forEach((c) => { x.riscadas++; x.casas.set(c.id, { casa: c, vezes: (x.casas.get(c.id)?.vezes ?? 0) + 1 }); });
       });
       if (!lideres.length) continue;

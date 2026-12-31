@@ -12,8 +12,9 @@ const P = globalThis.Placar;
 
 const nova = (nomes = ['Ana', 'Beto'], mais = {}) => P.novaPartida({ nomes, ...mais });
 const pontosDe = (p, id) => P.opcoes(p, P.casa(p, id)).map((o) => o.pontos);
-// As duas cartelas, com cinco e com dez dados.
-const MESAS = [5, 10].flatMap((dados) => ['classica', 'completa'].map((cartela) => ({ cartela, dados })));
+// A das duplas é a que se joga com dez dados. As outras com dez são de partida guardada antes dela.
+const DUPLAS = { cartela: 'duplas', dados: 10 };
+const MESAS = [...[5, 10].flatMap((dados) => ['classica', 'completa'].map((cartela) => ({ cartela, dados }))), DUPLAS];
 const encher = (p, j, pontos = 0) => P.casas(p).forEach((c) => P.marcar(p, j, c.id, c.id === 'general' ? pontos : 0));
 
 test('o balão de cada casa mostra dados que fazem mesmo a jogada', () => {
@@ -21,13 +22,17 @@ test('o balão de cada casa mostra dados que fazem mesmo a jogada', () => {
     const p = nova(['Ana', 'Beto'], mesa);
     for (const c of P.casas(p)) {
       const { texto, dados: todos, contam } = P.explicar(p, c);
-      const dados = todos.slice(0, 5); // com dez, só a casa que soma mostra os outros cinco
-      assert.equal(todos.length, c.tipo === 'soma' ? mesa.dados : 5, c.id);
+      const dados = todos.slice(0, 5); // com dez, só a casa que soma e a dupla mostram os outros cinco
+      assert.equal(todos.length, c.tipo === 'soma' || c.dupla ? mesa.dados : 5, c.id);
       assert.ok(c.tipo !== 'soma' || texto.includes(` os ${mesa.dados === 10 ? 'dez' : 'cinco'} dados`), texto);
       assert.ok(dados.every((d) => d >= 1 && d <= 6), c.id);
       const iguais = [...new Set(dados)].map((d) => dados.filter((x) => x === d).length).sort((a, b) => b - a);
       const seguidos = (n) => dados.slice(0, n).every((d, i) => d === dados[0] + i);
       const vale = { trinca: iguais[0] === 3, quadra: iguais[0] === 4, fula: iguais.join() === '3,2', sequencia: seguidos(5), maior: seguidos(5), menor: seguidos(4) && !seguidos(5), general: iguais[0] === 5, livre: true };
+      if (c.dupla) { // quantos de cada número, só nos que contam
+        const vezes = [1, 2, 3, 4, 5, 6].map((f) => todos.slice(0, contam).filter((d) => d === f).length).filter(Boolean).sort((a, b) => b - a).join();
+        vale[c.id] = c.id === 'sequenciaDupla' ? seguidos(5) && todos.slice(5).every((d, i) => d === todos[5] + i) : vezes === { fulaDupla: '3,3,2,2', quadraDupla: '4,4', generalDuplo: '5,5' }[c.id];
+      }
       if (c.tipo === 'numero') assert.deepEqual([dados.filter((d) => d === c.face).length, contam], [3, 3], c.id); else assert.ok(vale[c.id], c.id);
       const pontos = c.tipo === 'numero' ? 3 * c.face : c.tipo === 'soma' ? todos.reduce((s, d) => s + d) : P.valor(p, c);
       assert.ok(texto.includes(` ${pontos} pontos`), `${c.id}: ${texto}`);
@@ -39,6 +44,7 @@ test('o balão de cada casa mostra dados que fazem mesmo a jogada', () => {
 test('cada cartela tem as casas certas e sem id repetido', () => {
   assert.equal(P.CARTELAS.classica.casas.length, 10);
   assert.equal(P.CARTELAS.completa.casas.length, 13);
+  assert.equal(P.CARTELAS.duplas.casas.length, 14);
   for (const c of Object.values(P.CARTELAS)) assert.equal(new Set(c.casas.map((x) => x.id)).size, c.casas.length);
 });
 
@@ -64,7 +70,21 @@ test('casa de soma vai de 5 a 30', () => {
   assert.equal(pontos.at(-1), 30);
 });
 
-test('com dez dados as jogadas valem o dobro, e os números e as somas contam os dez', () => {
+test('com dez dados, as jogadas valem o normal, e as duplas, o dobro, também de mão', () => {
+  const p = nova(['Ana', 'Beto'], DUPLAS);
+  assert.deepEqual(['fula', 'sequencia', 'quadra', 'general'].map((id) => pontosDe(p, id)), [[20, 25], [30, 35], [40, 45], [50, 55]]);
+  assert.deepEqual(['fulaDupla', 'sequenciaDupla', 'quadraDupla', 'generalDuplo'].map((id) => pontosDe(p, id)), [[40, 50], [60, 70], [80, 90], [100, 110]]);
+  assert.equal(pontosDe(p, 'n6').at(-1), 60);
+  assert.equal(P.marcar(p, 0, 'generalDuplo', 55), false);
+  assert.equal(P.marcar(p, 0, 'generalDuplo', 110), true);
+  assert.deepEqual(P.completar(JSON.parse(JSON.stringify(p))), p);
+  assert.deepEqual(P.revanche(p).pontos, p.pontos);
+  // Com dez dados a cartela é só essa, e ela não existe com cinco.
+  assert.deepEqual([['5', 'classica'], ['5', 'completa'], ['5', 'duplas'], ['10', 'classica'], ['10', 'completa']].map(([n, c]) => P.cartelaPara(Number(n), c)), ['classica', 'completa', 'classica', 'duplas', 'duplas']);
+  assert.equal(P.completar({ ...JSON.parse(JSON.stringify(p)), dados: 5 }).dados, 10);
+});
+
+test('na partida de dez dados de antes das duplas, tudo vale o dobro, e os números e as somas contam os dez', () => {
   const p = nova(['Ana', 'Beto'], { dados: 10 });
   assert.deepEqual(pontosDe(p, 'n6'), [6, 12, 18, 24, 30, 36, 42, 48, 54, 60]);
   assert.deepEqual(['fula', 'sequencia', 'quadra', 'general'].map((id) => pontosDe(p, id)), [[40, 50], [60, 70], [80, 90], [100, 110]]);
@@ -82,7 +102,9 @@ test('a partida lembra com quantos dados se joga, e a guardada antes disso é de
   P.marcar(p, 0, 'general', 110);
   const volta = (d) => P.completar(JSON.parse(JSON.stringify(d)));
   assert.deepEqual(volta(p), p);
-  assert.deepEqual([P.revanche(p).dados, P.revanche(p).boca, P.revanche(p).pontos.general], [10, 10, 100]);
+  // A próxima já é na cartela das duplas, com os pontos dela.
+  const { cartela: outra, dados: dez, boca, pontos } = P.revanche(p);
+  assert.deepEqual([outra, dez, boca, pontos.general, pontos.generalDuplo], ['duplas', 10, 5, 50, 100]);
   const { dados, ...velha } = nova();
   P.marcar(velha, 0, 'general', 55);
   assert.deepEqual([dados, volta(velha).dados, volta(velha).jogadores[0].marcas.general], [5, 5, 55]);
@@ -418,8 +440,8 @@ test('quem já marcou tudo não tem mais o que fazer', () => {
 });
 
 test('se o microfone pegar a própria voz, a resposta não vira outra pergunta', () => {
-  for (const cartela of ['classica', 'completa']) {
-    const p = nova(['Ana', 'Beto'], { cartela });
+  for (const mesa of [{ cartela: 'classica' }, { cartela: 'completa' }, DUPLAS]) {
+    const p = nova(['Ana', 'Beto'], mesa);
     const ids = P.casas(p).map((c) => c.id);
     const conferir = () => {
       for (const casas of [null, ...ids.map((id) => [id]), ...ids.flatMap((a) => ids.map((b) => [a, b])).filter(([a, b]) => a !== b)]) {
@@ -484,6 +506,44 @@ test('com dez dados, marca em voz alta até os 110 do general de mão', () => {
   marcou(p, ['oitenta na quadra', 'marca a quadra'], 0, 'quadra', 80);
   assert.equal(P.entender(p, '50 no general').marca.erro, 'impossivel');
   assert.deepEqual([60, 71, 99, 100, 110].map(P.porExtenso), ['sessenta', 'setenta e um', 'noventa e nove', 'cem', 'cento e dez']);
+});
+
+test('com dez dados, marca e pergunta pelas duplas em voz alta', () => {
+  const p = nova(['Ana', 'Beto'], DUPLAS);
+  const marca = (t) => P.entender(p, t)?.marca;
+  for (const [t, id, pontos] of [
+    ['marca a fula dupla', 'fulaDupla', 40], ['fula dupla de mão', 'fulaDupla', 50], ['fula de mão dupla', 'fulaDupla', 50], ['Marca a full dupla', 'fulaDupla', 40], ['deu duas fulas', 'fulaDupla', 40],
+    ['marca a pula dupla', 'fulaDupla', 40], ['quarenta na fula dupla', 'fulaDupla', 40], ['marca a sequência dupla', 'sequenciaDupla', 60], ['saiu 2 sequências', 'sequenciaDupla', 60], ['marca dupla de quadra', 'quadraDupla', 80],
+    ['marca o quadro duplo', 'quadraDupla', 80], ['duas quadras de mão', 'quadraDupla', 90], ['deu general duplo', 'generalDuplo', 100], ['marca dois generais', 'generalDuplo', 100], ['marca 2 general', 'generalDuplo', 100],
+    ['general duplo de mão', 'generalDuplo', 110], ['100 no general duplo', 'generalDuplo', 100], ['risca o general duplo', 'generalDuplo', 0], ['pau na quadra dupla', 'quadraDupla', 0], ['zero na sequência dupla', 'sequenciaDupla', 0],
+    // Os pontos dizem que é a dupla.
+    ['oitenta na quadra', 'quadraDupla', 80], ['110 no general', 'generalDuplo', 110], ['quarenta na fula', 'fulaDupla', 40], ['sessenta na sequência', 'sequenciaDupla', 60],
+    // Sem dizer "dupla", é a normal.
+    ['marca a fula', 'fula', 20], ['fula de mão', 'fula', 25], ['quarenta na quadra', 'quadra', 40], ['cinquenta no general', 'general', 50], ['general de mão', 'general', 55], ['risca o general', 'general', 0],
+    ['dezesseis no quatro', 'n4', 16], ['dois no um', 'n1', 2],
+  ]) assert.deepEqual(marca(t), { id, pontos }, t);
+  assert.equal(marca('sessenta na quadra').erro, 'impossivel');
+  assert.equal(P.entender(p, 'marca a fula dupla pro Beto').j, 1);
+  assert.equal(P.entender(p, 'marca a fula dupla').dito, 'fula dupla');
+  assert.equal(P.entender(p, 'oitenta na quadra').dito, '80 na quadra dupla');
+  assert.equal(P.entender(p, 'sequência dupla de mão').dito, 'sequência dupla de mão');
+  for (const [t, id] of [['fula dupla é boa', 'fulaDupla'], ['é bom a quadra dupla', 'quadraDupla'], ['general duplo ainda dá', 'generalDuplo'], ['posso marcar o general duplo', 'generalDuplo'], ['e a sequência dupla?', 'sequenciaDupla'], ['é boa a sequência dupla', 'sequenciaDupla'], ['a fula é boa', 'fula']]) {
+    assert.deepEqual(P.entender(p, t)?.casas, [id], t);
+  }
+  // Conversa da mesa, e o nome sozinho.
+  for (const t of ['general duplo', 'quase general duplo', 'falta uma fula pra dupla', 'eu queria duas quadras', 'essa dupla joga bem', 'vocês dois general', 'se sair dois generais eu ganho', 'já fiz duas fulas hoje']) assert.equal(P.entender(p, t, false), null, t);
+  assert.equal(P.faltouDizer(p, 'general duplo'), 'Ouvi só "General duplo". Diga "marca" ou "risca" antes.');
+  assert.equal(P.faltouDizer(p, 'duas sequências'), 'Ouvi só "Sequência dupla". Diga "marca" ou "risca" antes.');
+  // Apaga e responde pela casa certa.
+  P.marcar(p, 0, 'fulaDupla', 40);
+  assert.deepEqual(P.entender(p, 'apaga a fula dupla'), { j: 0, casas: null, marca: { id: 'fulaDupla', pontos: null }, dito: 'apaguei a fula dupla' });
+  assert.equal(P.responder(p, P.entender(p, 'a fula dupla é boa pra Ana')).texto, 'Ana, a fula dupla não é boa.');
+  assert.equal(P.responder(p, P.entender(p, 'a fula é boa pra Ana')).texto, 'Ana, a fula é boa.');
+  // Com cinco dados não há duplas, e "duas quadras" continua sendo conversa.
+  const cinco = nova();
+  assert.equal(P.dizerMarca(cinco, 0, P.entender(cinco, 'marca a sequência dupla').marca), 'Sequência dupla não existe nesta cartela.');
+  assert.equal(P.responder(cinco, P.entender(cinco, 'a fula dupla é boa')).texto, 'Fula dupla não existe nesta cartela.');
+  for (const t of ['deu duas quadras', 'saiu dois generais']) assert.equal(P.entender(cinco, t), null, t);
 });
 
 test('marca a jogada de mão, a normal e a riscada', () => {
@@ -783,7 +843,8 @@ test('o que a voz diz ao confirmar ou recusar não vira outra ordem', () => {
       const falas = [{ id, pontos: null, erro: 'vazia' }, { id, erro: 'pontos' }, { id, erro: 'qual' }, { id, erro: 'inexistente' }];
       for (let pontos = 0; pontos <= 12 * mesa.dados; pontos++) falas.push({ id, pontos, erro: validos.includes(pontos) ? 'cheia' : 'impossivel' });
       for (const marca of falas) {
-        if (marca.erro === 'inexistente' && !P.CARTELAS.completa.casas.some((x) => x.id === id)) continue;
+        // "40 na fula" nunca é recusado: vale na fula dupla.
+        if (marca.erro === 'impossivel' && P.casas(c).some((x) => x.dupla && !casa.dupla && x.id.startsWith(id) && P.podeMarcar(c, x, marca.pontos))) continue;
         semEco(c, P.dizerMarca(c, 0, marca, true), { j: 0, casas: null, marca });
       }
       // Cada jeito de mandar, com e sem o nome, e cada fim da confirmação.
@@ -1041,7 +1102,15 @@ test('o microfone sem apito entende as brincadeiras que espera ouvir', () => {
 test('tudo o que está na página de frases é entendido, nos dois microfones', () => {
   const p = nova();
   const palavras = new Set(P.vocabulario(p, CONHECIDAS).frases.flatMap((f) => f.split(' ')));
-  const [marcar, lista, casa, pessoa, vez, lider, chance] = P.EXEMPLOS.map((g) => g.frases);
+  const [marcar, duplas, lista, casa, pessoa, vez, lider, chance] = P.EXEMPLOS.map((g) => g.frases);
+  const dez = nova(['Ana', 'Beto'], DUPLAS);
+  const comDez = P.vocabulario(dez, CONHECIDAS);
+  for (const t of duplas) {
+    for (const ouvido of [t, P.arrumarOuvido(t, comDez)]) assert.match(P.entender(dez, ouvido)?.marca?.id ?? '', /Dupl[ao]$/, t);
+    for (const x of t.split(' ')) assert.ok(comDez.frases.some((f) => f.split(' ').includes(x)), `${x}, em "${t}"`);
+  }
+  // Quem joga com cinco não ganha palavra a mais, que só atrapalharia.
+  assert.ok(![...palavras].some((x) => /^dupl/.test(x)));
   const conferir = (frases, certo) => {
     for (const t of frases) {
       assert.ok(certo(P.entender(p, t)), t);
@@ -1268,6 +1337,10 @@ test('cinco e dez dados, e cada cartela, têm recordes separados', () => {
   assert.deepEqual(P.mesas(lista).map((m) => [m.id, m.nome, m.partidas.length]), [['5-classica', '5 dados', 1], ['10-classica', '10 dados', 2]]);
   assert.deepEqual(P.mesas([...lista, terminada({ Ana: 50, Beto: 0 }, { cartela: 'completa' })]).map((m) => m.nome), ['5 dados, Clássica', '10 dados, Clássica', '5 dados, Completa']);
   assert.deepEqual(P.mesas([]), []);
+  // Com as duplas os pontos são outros, então é outra mesa. O general duplo também é general.
+  const comDuplas = terminada({ Ana: 55, Beto: 0 }, { ...DUPLAS, marcas: { generalDuplo: 110 } });
+  assert.deepEqual(P.mesas([...lista, comDuplas]).map((m) => m.nome).sort(), ['10 dados, Clássica', '10 dados, Duplas', '5 dados, Clássica']);
+  assert.deepEqual(P.recordes([comDuplas]).turma.map((x) => [x.generais, x.duplos, x.deMao]), [[2, 1, 2], [1, 1, 1]]);
 });
 
 test('recorde novo só aparece com três partidas antes, na mesma mesa, e tem que passar', () => {

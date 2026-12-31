@@ -38,7 +38,7 @@
     if (contas?.chave === chave) return contas;
     const mesa = mesas[dados] ??= montar(dados);
     const pontos = casas.map((c) => Float64Array.from(mesa.vezes, (vezes) => P.pontosDe(partida, c, vezes)));
-    contas = { chave, casas, mesa, pontos, mao: casas.map((c) => (c.tipo === 'fixa' ? partida.boca : 0)), rende: new Float64Array(1 << casas.length).fill(NaN) };
+    contas = { chave, casas, mesa, pontos, mao: casas.map((c) => P.premio(partida, c)), rende: new Float64Array(1 << casas.length).fill(NaN) };
     contas.rende[0] = 0;
     return contas;
   };
@@ -59,7 +59,7 @@
   };
   const conjuntoDe = (c, casas) => casas.reduce((s, x) => s | (1 << c.casas.indexOf(x)), 0);
 
-  // A conta exata dobra a cada casa em aberto. Com dez dados, no começo da cartela Completa, ela travaria o celular por vários segundos.
+  // A conta exata dobra a cada casa em aberto. Com dez dados, no começo da cartela, ela travaria o celular por vários segundos.
   // Aí vale uma aproximação: a soma do que cada casa rende sozinha.
   const MAIOR_CONTA = 9e6;
   const cabe = (c, quantas) => 2 ** quantas * c.mesa.todos < MAIOR_CONTA;

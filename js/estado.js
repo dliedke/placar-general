@@ -51,7 +51,7 @@
   };
 
   const arrumarPontos = (cartela, pontos, dados) => Object.fromEntries(
-    P.CARTELAS[cartela].casas.filter((c) => c.tipo === 'fixa').map((c) => [c.id, inteiro(pontos?.[c.id], 1, P.MAX_PONTOS, c.pontos * P.emDobro(dados))]),
+    P.CARTELAS[cartela].casas.filter((c) => c.tipo === 'fixa').map((c) => [c.id, inteiro(pontos?.[c.id], 1, P.MAX_PONTOS, c.pontos * P.emDobro(cartela, dados))]),
   );
 
   // Ensina a voz a dizer um nome. Vazio ou igual ao nome volta ao normal.
@@ -85,7 +85,7 @@
       cartela,
       dados,
       pontos: arrumarPontos(cartela, pontos, dados),
-      boca: inteiro(boca, 0, P.MAX_PONTOS, P.CARTELAS[cartela].boca * P.emDobro(dados)),
+      boca: inteiro(boca, 0, P.MAX_PONTOS, P.CARTELAS[cartela].boca * P.emDobro(cartela, dados)),
       inicio: inicio % jogadores.length,
       vezDe: null,
       jogadores,
@@ -95,8 +95,11 @@
     };
   };
 
-  // Mesma turma e mesmas regras; começa o próximo da mesa.
-  P.revanche = (p) => P.novaPartida({ nomes: p.jogadores.map((j) => j.nome), cartela: p.cartela, dados: p.dados, pontos: p.pontos, boca: p.boca, inicio: p.inicio + 1 }, p);
+  // Mesma turma e mesmas regras; começa o próximo da mesa. A de dez dados de antes das duplas passa para a cartela delas.
+  P.revanche = (p) => {
+    const cartela = P.cartelaPara(p.dados, p.cartela);
+    return P.novaPartida({ nomes: p.jogadores.map((j) => j.nome), cartela, dados: p.dados, ...(cartela === p.cartela && { pontos: p.pontos, boca: p.boca }), inicio: p.inicio + 1 }, p);
+  };
 
   const gravar = (p, j, id, pontos) => {
     if (pontos === null) delete p.jogadores[j].marcas[id];
@@ -131,7 +134,7 @@
   // Refaz a partida guardada campo por campo, para um dado estragado não derrubar o placar.
   P.completar = (d) => {
     if (!d || typeof d !== 'object' || !Object.hasOwn(P.CARTELAS, d.cartela) || !Array.isArray(d.jogadores) || d.jogadores.length < P.MIN_JOGADORES) return null;
-    const p = P.novaPartida({ nomes: d.jogadores.map((j) => j?.nome), cartela: d.cartela, dados: Object.hasOwn(P.MODALIDADES, d.dados) ? Number(d.dados) : 5, pontos: d.pontos, boca: d.boca, inicio: inteiro(d.inicio, 0, P.MAX_JOGADORES, 0) });
+    const p = P.novaPartida({ nomes: d.jogadores.map((j) => j?.nome), cartela: d.cartela, dados: P.CARTELAS[d.cartela].dados ?? (Object.hasOwn(P.MODALIDADES, d.dados) ? Number(d.dados) : 5), pontos: d.pontos, boca: d.boca, inicio: inteiro(d.inicio, 0, P.MAX_JOGADORES, 0) });
     const vale = (casa, n) => Number.isInteger(n) && P.podeMarcar(p, casa, n);
     p.jogadores.forEach((j, i) => {
       const salvo = d.jogadores[i];
