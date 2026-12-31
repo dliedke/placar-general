@@ -3,82 +3,102 @@
 (() => {
   const P = globalThis.Placar ??= {};
 
-  // A foto grande é lida menor, que basta e é mais rápido.
+  // Lê a foto, ou só um pedaço dela, reduzida para caber em `maior`, que basta e é mais rápido. O que volta está nas medidas da foto inteira.
   const rascunho = document.createElement('canvas'); const caneta = rascunho.getContext('2d', { willReadFrequently: true });
-  const lerEm = (fonte, larg, alt, maior, quantos) => {
+  const lerEm = ({ fonte, larg, alt }, quantos, maior, pedaco) => {
     const de = performance.now();
-    const k = Math.min(1, maior / Math.max(larg, alt));
-    rascunho.width = Math.round(larg * k); rascunho.height = Math.round(alt * k);
-    caneta.drawImage(fonte, 0, 0, rascunho.width, rascunho.height);
-    const lida = P.lerDados(caneta.getImageData(0, 0, rascunho.width, rascunho.height), quantos);
-    return { ...lida, todos: lida.dados.length === quantos, k, maior: Math.max(rascunho.width, rascunho.height), foi: performance.now() - de, fonte, larg, alt };
+    const { x, y, l, a } = pedaco ?? { x: 0, y: 0, l: larg, a: alt };
+    const k = Math.min(1, maior / Math.max(l, a));
+    rascunho.width = Math.round(l * k); rascunho.height = Math.round(a * k);
+    caneta.imageSmoothingQuality = 'high'; // mudar o tamanho do canvas volta para a baixa, que serrilha as bolinhas
+    caneta.drawImage(fonte, x, y, l, a, 0, 0, rascunho.width, rascunho.height);
+    const lida = P.lerDados(caneta.getImageData(0, 0, rascunho.width, rascunho.height), quantos, { x: (larg / 2 - x) * k, y: (alt / 2 - y) * k, foco: P.FOCO * Math.max(larg, alt) * k });
+    const naFoto = (p) => ({ ...p, x: p.x / k + x, y: p.y / k + y });
+    const dadoNaFoto = (d) => ({ ...naFoto(d), lado: d.lado / k, cantos: d.cantos.map(([cx, cy]) => [cx / k + x, cy / k + y]) });
+    return {
+      fonte, larg, alt, peso: lida.peso, todos: lida.dados.length === quantos, maior: Math.max(rascunho.width, rascunho.height), foi: performance.now() - de,
+      dados: lida.dados.map(dadoNaFoto), reflexos: lida.reflexos.map(dadoNaFoto),
+      bolinhas: lida.bolinhas.map((p) => ({ ...naFoto(p), r: p.r / k })),
+    };
   };
-  // Uma foto só: se faltar dado, lê de novo com mais detalhe.
-  const lerCaprichado = (fonte, larg, alt, quantos) => {
+  // Onde estão os dados na foto, em pixels inteiros: meio pixel de diferença borra o pedaço todo.
+  const pedacoDe = (leitura) => {
+    const onde = P.ondeEstao(leitura, leitura.larg, leitura.alt);
+    if (!onde) return null;
+    const x = Math.floor(onde.x); const y = Math.floor(onde.y);
+    return { x, y, l: Math.min(leitura.larg - x, Math.ceil(onde.l)), a: Math.min(leitura.alt - y, Math.ceil(onde.a)) };
+  };
+  const certa = (r) => r.todos && r.dados.every(P.dadoCerto);
+  // Uma foto só: a inteira, para achar os dados, e depois o pedaço deles, com mais detalhe. Se ainda faltar, tenta a inteira maior.
+  const lerCaprichado = (foto, quantos) => {
     const de = performance.now();
-    let melhor = null;
-    for (const maior of [1100, 1700, 2400]) {
-      const r = lerEm(fonte, larg, alt, maior, quantos);
-      if (!melhor || r.peso > melhor.peso * 1.05) melhor = r;
-      if ((r.todos && r.dados.every(P.dadoCerto)) || Math.max(larg, alt) <= maior) break;
-    }
+    let melhor = lerEm(foto, quantos, 1100);
+    const tentar = (maior, pedaco) => { const r = lerEm(foto, quantos, maior, pedaco); if (r.peso > melhor.peso * 0.95 || (certa(r) && !certa(melhor))) melhor = r; };
+    const pedaco = pedacoDe(melhor);
+    if (pedaco) tentar(1700, pedaco);
+    if (!certa(melhor) && Math.max(foto.larg, foto.alt) > 1100) tentar(2000);
     return { ...melhor, foi: performance.now() - de };
   };
 
-  // Verde é certeza, amarelo é para conferir.
+  // Verde é certeza, amarelo é para conferir, e vermelho é o que o reflexo não deixou ler.
   P.dadoCerto = (d) => d.certeza > 0.6;
   // O pedaço da foto com os dados e uma folga em volta, deitado, para conferir de perto. Só com todos: o que faltou pode estar fora.
-  const pertoDos = (dados, lida, larg, alt) => {
-    const faixa = (eixo, fim) => { const v = dados.map((d) => [d[eixo] - d.lado, d[eixo] + d.lado]).flat(); return [Math.max(0, Math.min(...v) / lida), Math.min(fim, Math.max(...v) / lida)]; };
+  const pertoDos = (dados, larg, alt) => {
+    const faixa = (eixo, fim) => { const v = dados.map((d) => [d[eixo] - d.lado, d[eixo] + d.lado]).flat(); return [Math.max(0, Math.min(...v)), Math.min(fim, Math.max(...v))]; };
     const [x0, x1] = faixa('x', larg); const [y0, y1] = faixa('y', alt);
     const a = Math.max(y1 - y0, (x1 - x0) / 2); const l = Math.min(larg, Math.max(x1 - x0, 2 * a));
     const encaixar = (meio, tamanho, fim) => Math.max(0, Math.min(fim - tamanho, meio - tamanho / 2));
     return { x: encaixar((x0 + x1) / 2, l, larg), y: encaixar((y0 + y1) / 2, Math.min(a, alt), alt), l, a: Math.min(a, alt) };
   };
-  const COR_CERTA = '#35e08a'; const COR_DUVIDA = '#ffcb2e';
-  P.desenharLeitura = (visor, { fonte, larg, alt, k: lida, dados = [], bolinhas = [], todos }, comBolinhas = false, perto = false) => {
+  const COR_CERTA = '#35e08a'; const COR_DUVIDA = '#ffcb2e'; const COR_REFLEXO = '#ff6a5c';
+  P.desenharLeitura = (visor, { fonte, larg, alt, dados = [], reflexos = [], bolinhas = [], todos }, comBolinhas = false, perto = false) => {
     const tela = visor.getContext('2d');
-    const { x, y, l, a } = perto && todos ? pertoDos(dados, lida, larg, alt) : { x: 0, y: 0, l: larg, a: alt };
+    const { x, y, l, a } = perto && todos ? pertoDos(dados, larg, alt) : { x: 0, y: 0, l: larg, a: alt };
     const k = Math.min(1, 1400 / Math.max(l, a));
     visor.width = Math.round(l * k); visor.height = Math.round(a * k);
     tela.drawImage(fonte, x, y, l, a, 0, 0, visor.width, visor.height);
-    tela.translate(-x * k, -y * k);
-    const z = k / lida; const grosso = Math.max(3, visor.width / 220);
+    const ponto = (px, py) => [(px - x) * k, (py - y) * k];
+    const grosso = Math.max(3, visor.width / 220);
     if (comBolinhas) {
       tela.strokeStyle = '#ff4fd8'; tela.lineWidth = grosso / 2;
-      for (const p of bolinhas) { tela.beginPath(); tela.arc(p.x * z, p.y * z, p.r * z + grosso / 2, 0, 7); tela.stroke(); }
+      for (const p of bolinhas) { tela.beginPath(); tela.arc(...ponto(p.x, p.y), p.r * k + grosso / 2, 0, 7); tela.stroke(); }
     }
-    for (const d of dados) {
-      const cor = P.dadoCerto(d) ? COR_CERTA : COR_DUVIDA; const meio = (d.lado * z) / 2 + grosso;
-      tela.save(); tela.translate(d.x * z, d.y * z);
-      tela.save(); tela.rotate(d.angulo ?? 0); tela.strokeStyle = cor; tela.lineWidth = grosso; tela.beginPath(); tela.roundRect(-meio, -meio, 2 * meio, 2 * meio, meio / 3); tela.stroke(); tela.restore();
-      const r = Math.max(meio * 0.52, visor.width / 45);
-      tela.translate(meio, -meio); tela.fillStyle = '#14225f'; tela.beginPath(); tela.arc(0, 0, r, 0, 7); tela.fill();
-      tela.fillStyle = cor; tela.font = `800 ${r * 1.5}px Barlow, sans-serif`; tela.textAlign = 'center'; tela.textBaseline = 'middle'; tela.fillText(d.face, 0, r * 0.08);
-      tela.restore();
+    for (const d of [...dados, ...reflexos]) {
+      const cor = d.reflexo ? COR_REFLEXO : P.dadoCerto(d) ? COR_CERTA : COR_DUVIDA;
+      // A moldura segue a face de cima, que de lado não é um quadrado. O número fica do lado de fora do canto de cima, à direita, para não tapar as bolinhas.
+      const cantos = d.cantos.map((c) => ponto(...c));
+      tela.strokeStyle = cor; tela.lineWidth = grosso; tela.lineJoin = 'round';
+      tela.beginPath(); cantos.forEach((c) => tela.lineTo(...c)); tela.closePath(); tela.stroke();
+      const r = Math.max(d.lado * k * 0.2, visor.width / 40);
+      const canto = cantos.reduce((m, c) => (c[0] - c[1] > m[0] - m[1] ? c : m));
+      const meio = ponto(d.x, d.y); const vao = Math.hypot(canto[0] - meio[0], canto[1] - meio[1]);
+      const [cx, cy] = [0, 1].map((i) => canto[i] + ((canto[i] - meio[i]) / vao) * r * 0.5);
+      tela.fillStyle = '#14225f'; tela.beginPath(); tela.arc(cx, cy, r, 0, 7); tela.fill();
+      tela.fillStyle = cor; tela.font = `800 ${r * 1.5}px Barlow, sans-serif`; tela.textAlign = 'center'; tela.textBaseline = 'middle'; tela.fillText(d.reflexo ? '?' : d.face, cx, cy + r * 0.08);
     }
   };
 
   // Ao vivo, cada leitura é um voto. Uma sozinha pode errar, por tremida ou reflexo: para quando a mesma ganha VOTOS das últimas
   // JANELA, e fica com a foto em que ela saiu melhor.
-  const VOTOS = 4; const JANELA = 6;
+  const VOTOS = 3; const JANELA = 5;
+  const REFLEXO = 'Tem muito reflexo nos dados. Mude o ângulo ou a luz';
 
   // `quantos` diz com quantos dados se joga, `visor` é o canvas, `dizer` recebe o que escrever, `aoAbrir` avisa que a imagem apareceu e `aoLer` recebe a leitura final. Com `perto`, a foto lida aparece
   // aproximada nos dados.
   P.criarCamera = ({ quantos = () => 5, visor, dizer, aoAbrir, aoLer, comBolinhas = () => false, perto = false }) => {
     const porExtenso = () => P.MODALIDADES[quantos()].extenso;
-    let fluxo = null; let votos = [];
+    let fluxo = null; let votos = []; let pedaco = null;
     let vez = 0; // muda a cada abrir e fechar: o que ficou para trás percebe que não vale mais
     const video = Object.assign(document.createElement('video'), { muted: true, playsInline: true });
     const soltar = (f) => f?.getTracks().forEach((t) => t.stop());
-    const fechar = () => { vez++; soltar(fluxo); fluxo = null; votos = []; video.srcObject = null; };
+    const fechar = () => { vez++; soltar(fluxo); fluxo = null; votos = []; pedaco = null; video.srcObject = null; };
 
     const concluir = (leitura) => {
       P.desenharLeitura(visor, leitura, comBolinhas(), perto);
-      dizer(!leitura.todos ? 'Faltou dado. Tente mais de perto, bem de cima e com mais luz, ou complete embaixo.' : leitura.dados.every(P.dadoCerto) ? `Li os ${porExtenso()} dados.` : `Li os ${porExtenso()}, mas confira os de amarelo.`);
+      dizer(leitura.reflexos.length ? `${REFLEXO} e leia de novo, ou complete embaixo.` : !leitura.todos ? 'Faltou dado. Tente mais de perto, mais de cima ou com menos reflexo, ou complete embaixo.' : leitura.dados.every(P.dadoCerto) ? `Li os ${porExtenso()} dados.` : `Li os ${porExtenso()}, mas confira os de amarelo.`);
       aoLer(leitura);
     };
-    const tirar = () => { const c = document.createElement('canvas'); c.width = video.videoWidth; c.height = video.videoHeight; c.getContext('2d').drawImage(video, 0, 0); return c; };
+    const tirar = () => { const c = document.createElement('canvas'); c.width = video.videoWidth; c.height = video.videoHeight; c.getContext('2d').drawImage(video, 0, 0); return { fonte: c, larg: c.width, alt: c.height }; };
     // A leitura mais votada, pela sua melhor foto. Só entram as que viram todos os dados.
     const maisVotada = () => {
       const iguais = votos.filter((v) => v.faces).map((v) => votos.filter((x) => x.faces === v.faces)).sort((a, b) => b.length - a.length)[0] ?? [];
@@ -88,12 +108,16 @@
       if (vez !== minha) return;
       if (video.videoWidth) {
         const foto = tirar();
-        const leitura = lerEm(foto, foto.width, foto.height, 900, quantos());
+        // A inteira só para achar os dados. Enquanto o pedaço mostra todos, a próxima já é lida nele, que é bem mais rápido.
+        let leitura = pedaco ? null : lerEm(foto, quantos(), 900);
+        pedaco ??= pedacoDe(leitura);
+        if (pedaco) leitura = lerEm(foto, quantos(), 1200, pedaco);
+        pedaco = leitura.dados.length + leitura.reflexos.length === quantos() ? pedacoDe(leitura) : null;
         P.desenharLeitura(visor, leitura, comBolinhas());
         const n = leitura.dados.length;
         const certeza = Math.min(1, ...leitura.dados.map((d) => d.certeza));
         votos = [...votos, { faces: leitura.todos && certeza > 0.55 ? leitura.dados.map((d) => d.face).sort().join('') : '', certeza, leitura }].slice(-JANELA);
-        dizer(leitura.todos ? `Vi os ${porExtenso()}. Segure firme...` : n ? `Vi ${n} de ${quantos()}. Chegue mais perto, bem de cima.` : 'Aponte para os dados, bem de cima.');
+        dizer(leitura.reflexos.length ? `${REFLEXO}.` : leitura.todos ? `Vi os ${porExtenso()}. Segure firme...` : n ? `Vi ${n} de ${quantos()}. Chegue mais perto ou olhe mais de cima.` : 'Aponte para os dados.');
         const { iguais, melhor } = maisVotada();
         if (iguais >= VOTOS) { fechar(); concluir(melhor); return; }
       }
@@ -133,18 +157,19 @@
         const { iguais, melhor } = maisVotada();
         const foto = iguais >= 2 ? null : tirar();
         fechar();
-        concluir(foto ? lerCaprichado(foto, foto.width, foto.height, quantos()) : melhor);
+        concluir(foto ? lerCaprichado(foto, quantos()) : melhor);
       },
       lerFoto: async (arquivo) => {
         fechar();
         const minha = vez;
         dizer('Lendo a foto...');
         try {
-          const foto = await createImageBitmap(arquivo);
+          const fonte = await createImageBitmap(arquivo);
           if (vez !== minha) return;
+          const foto = { fonte, larg: fonte.width, alt: fonte.height };
           aoAbrir?.();
-          P.desenharLeitura(visor, { fonte: foto, larg: foto.width, alt: foto.height, k: 1 });
-          setTimeout(() => { if (vez === minha) concluir(lerCaprichado(foto, foto.width, foto.height, quantos())); }, 30); // deixa a foto aparecer antes da conta
+          P.desenharLeitura(visor, foto);
+          setTimeout(() => { if (vez === minha) concluir(lerCaprichado(foto, quantos())); }, 30); // deixa a foto aparecer antes da conta
         } catch { dizer('Não consegui abrir esta foto. Tente outra, em JPG.'); }
       },
     };

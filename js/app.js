@@ -558,7 +558,7 @@
     if (P.lideranca(partida).lideres.length) P.confete(P.recordeNovo(partidas, partida) ? 4 : 2.5);
   };
 
-  // Cinco dados iguais merecem, e o general duplo merece mais. Sem voz: ela só fala quando pedem. O último general do jogo já cai na
+  // Cinco dados iguais merecem, e o general duplo merece mais. Sem voz: a marca já é confirmada. O último general do jogo já cai na
   // festa do fim.
   let festa = null;
   const festaDoGeneral = (duplo) => {
@@ -591,19 +591,20 @@
       return;
     }
     const dono = corrige ? ultimaFalada.j : j;
+    const jaTinhaAcabado = P.acabou(partida);
     ultimaFalada = { j: dono, id: marca.id, pontos: marca.pontos, quando: agora };
     marcar(dono, P.casa(partida, marca.id), marca.pontos);
     const feita = { id: marca.id, pontos: marca.pontos };
     avisar(P.dizerMarca(partida, dono, feita));
-    if (P.acabou(partida)) return; // a voz já está dizendo quem ganhou
+    if (P.acabou(partida) && !jaTinhaAcabado) return; // a voz já está dizendo quem ganhou
     // Quem ouve um erro corrige em seguida: o tempo para isso conta a partir do fim da fala.
     const falada = ultimaFalada;
     const perguntou = vez ? ` ${P.responder(partida, { j, vez }).texto}` : ''; // "16 no 4, quem é agora?"
     falar(P.confirmar(pedido) + perguntou, 1, () => { falada.quando = Date.now(); });
   };
 
-  // Escolhida no toque, depois da câmera: confirma na tela e na voz, igual a quem marca falando.
-  const marcarDaCamera = (j, casa, pontos, mao) => {
+  // Marcada no toque, na cartela ou depois da câmera: confirma na tela e na voz, igual a quem marca falando.
+  const marcarNoToque = (j, casa, pontos, mao) => {
     const pedido = P.pedidoDoToque(partida, j, { id: casa.id, pontos }, mao);
     Object.values(ouvidos).forEach((o) => o.respondeu(pedido));
     marcarFalado(pedido, dizerInteiro);
@@ -642,9 +643,11 @@
 
   const folhaMarcar = (j, casa) => {
     const atual = partida.jogadores[j].marcas[casa.id];
+    // Aqui não há o que corrigir falando: quem disser outros pontos logo depois é a próxima pessoa.
+    const tocar = (pontos) => { marcarNoToque(j, casa, pontos, casa.tipo === 'fixa' && pontos > P.valor(partida, casa)); ultimaFalada = null; };
     const dados = (n) => el('span', { class: `quantos ${n === 4 ? 'quatro' : n > 5 ? 'muitos' : ''}`, 'aria-hidden': 'true' }, Array.from({ length: n }, () => dado(casa.face)));
     const botao = (pontos, rotulo, classe = '') => el('button', {
-      type: 'button', class: `ponto ${classe}`, 'aria-pressed': atual === undefined ? null : String(atual === pontos), onclick: () => marcar(j, casa, pontos),
+      type: 'button', class: `ponto ${classe}`, 'aria-pressed': atual === undefined ? null : String(atual === pontos), onclick: () => tocar(pontos),
     }, casa.tipo === 'numero' && pontos > 0 && dados(pontos / casa.face), el('b', {}, String(pontos)), rotulo && el('small', {}, rotulo));
 
     abrirFolhaDe(j, `${partida.jogadores[j].nome} · ${casa.nome}`, P.ajuda(partida, casa),
@@ -652,7 +655,7 @@
       el('div', { class: `pontos ${casa.tipo}` }, P.opcoes(partida, casa).map((o) => botao(o.pontos, o.rotulo))),
       el('div', { class: 'fim-folha' },
         botao(0, 'Riscar', 'riscar'),
-        atual !== undefined && el('button', { type: 'button', class: 'simples', onclick: () => marcar(j, casa, null) }, 'Apagar a marca')));
+        atual !== undefined && el('button', { type: 'button', class: 'simples', onclick: () => tocar(null) }, 'Apagar a marca')));
   };
 
   // ---------- Ler os dados com a câmera ----------
@@ -685,11 +688,11 @@
         mostrar();
         resultado.querySelectorAll('.lidos button')[i].focus();
       } }, f ? dado(f) : el('span', { class: 'falta' }, '?'))));
-      const jogada = ({ casa, pontos, mao }) => el('button', { type: 'button', class: 'ponto', onclick: () => marcarDaCamera(j, casa, pontos, mao) }, el('span', {}, casa.nome, mao && el('small', {}, 'de mão')), el('b', {}, String(pontos)));
+      const jogada = ({ casa, pontos, mao }) => el('button', { type: 'button', class: 'ponto', onclick: () => marcarNoToque(j, casa, pontos, mao) }, el('span', {}, casa.nome, mao && el('small', {}, 'de mão')), el('b', {}, String(pontos)));
       // Já vem realçada, mas quem marca é a pessoa. Se a que rende mais até o fim não é a de mais pontos agora, vêm as duas, lado a lado.
       const titulo = (i) => (duas ? ['Rende mais até o fim', 'Mais pontos agora'][i] : 'Melhor opção');
       const custo = (perde) => (perde === null ? 'No fim, deve render menos' : perde < 1.5 ? 'No fim, quase igual' : `No fim, uns ${Math.round(perde)} a menos`);
-      const realce = ({ casa, pontos, perde }, i) => el('button', { type: 'button', class: `ponto melhor ${duas ? 'dupla' : ''}`, onclick: () => marcarDaCamera(j, casa, pontos) },
+      const realce = ({ casa, pontos, perde }, i) => el('button', { type: 'button', class: `ponto melhor ${duas ? 'dupla' : ''}`, onclick: () => marcarNoToque(j, casa, pontos) },
         el('span', {}, da.length + riscar.length > 1 && el('small', {}, titulo(i)), pontos ? casa.nome : `Riscar ${P.comArtigo(casa)}`),
         el('b', {}, pontos ? String(pontos) : '✕'), perde !== undefined && el('small', {}, custo(perde)));
       const realcada = (casa) => melhores.some((x) => x.casa === casa);
@@ -699,7 +702,7 @@
         completo && !da.length && el('p', { class: 'estado' }, 'Nada para marcar com esses dados.'),
         completo && el('div', { class: 'jogadas' }, melhores.map(realce), da.filter((x) => !realcada(x.casa) || x.mao).map(jogada)),
         outras.length > 0 && el('p', { class: 'dica' }, `Ou risque ${melhores[0].pontos ? 'uma' : 'outra'} casa:`),
-        outras.length > 0 && el('div', { class: 'riscaveis' }, outras.map((casa) => el('button', { type: 'button', class: 'tentar', 'aria-label': `Riscar ${casa.nome}`, onclick: () => marcarDaCamera(j, casa, 0) }, casa.nome)))].filter(Boolean));
+        outras.length > 0 && el('div', { class: 'riscaveis' }, outras.map((casa) => el('button', { type: 'button', class: 'tentar', 'aria-label': `Riscar ${casa.nome}`, onclick: () => marcarNoToque(j, casa, 0) }, casa.nome)))].filter(Boolean));
     };
 
     const esta = P.criarCamera({
@@ -724,7 +727,7 @@
       foto.hidden = abriu;
       oferecer(abriu ? 'Ler agora' : 'Tentar de novo');
     };
-    abrirFolhaDe(j, `${partida.jogadores[j].nome} · Ler os dados`, `Celular bem em cima dos ${P.dadosPorExtenso(partida)} dados.`, moldura, el('div', { class: 'linha-estado' }, estado, botao), foto, resultado);
+    abrirFolhaDe(j, `${partida.jogadores[j].nome} · Ler os dados`, `Aponte para os ${P.dadosPorExtenso(partida)} dados. Pode ser um pouco de lado.`, moldura, el('div', { class: 'linha-estado' }, estado, botao), foto, resultado);
     camera = esta;
     // Trocar de aba ou apagar a tela desliga a câmera.
     esta.pausar = () => { if (esta.aberta()) { esta.fechar(); dizer('A câmera fechou.'); oferecer('Abrir de novo'); } };

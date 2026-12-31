@@ -1,4 +1,4 @@
-// A leitura dos dados pela câmera e a melhor opção com eles. As fotos são desenhadas aqui: dados vistos de cima, com borda e ruído.
+// A leitura dos dados pela câmera e a melhor opção com eles. As fotos são desenhadas aqui: dados vistos de cima ou de lado, com borda e ruído.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 require('../js/regras.js');
@@ -73,6 +73,87 @@ test('com cinco dados, a câmera nunca lê mais de cinco, e também aceita cores
 test('mesa vazia não tem dado', () => {
   assert.equal(lidos([]), '');
   assert.equal(lidos([], {}, 10), '');
+});
+
+// Os mesmos dados, em pé na mesa e com as laterais aparecendo, vistos por uma câmera inclinada `graus` graus. Cada dado é [face, x, y, giro,
+// cor], com x e y contados em dados, a partir do meio da foto. `y` cresce para longe de quem fotografa.
+const LATERAIS = { 1: [2, 3, 5, 4], 2: [1, 4, 6, 3], 3: [1, 2, 6, 5], 4: [1, 5, 6, 2], 5: [1, 3, 6, 4], 6: [2, 4, 5, 3] };
+const deLado = (dados, graus, { mesa = [70, 120, 74], corpo = [235, 232, 226], pino = [26, 26, 30], longe: D = 9, width = 900, height = 640, raio = 0.1, passo = 0.25 } = {}) => {
+  const data = new Uint8ClampedArray(width * height * 4); const foco = 0.75 * width;
+  const [s, c] = [Math.sin((graus * Math.PI) / 180), Math.cos((graus * Math.PI) / 180)];
+  const olho = [0, -D * s, D * c];
+  let n = 7; const ruido = () => { n = (n * 1103515245 + 12345) & 0x7fffffff; return (n / 0x7fffffff - 0.5) * 10; };
+  const cubos = dados.map(([face, x, y, giro = 0, tinta = {}]) => { const g = (giro * Math.PI) / 180; const [cg, sg] = [Math.cos(g), Math.sin(g)]; const [ox, oy] = [olho[0] - x, olho[1] - y]; return { face, cg, sg, tinta, o: [ox * cg + oy * sg, oy * cg - ox * sg, olho[2] - 0.5] }; });
+  const raioDe = (px, py) => {
+    const [u, v] = [(px - width / 2) / foco, (py - height / 2) / foco];
+    const [dx, dy, dz] = [u, s - v * c, -c - v * s]; // para a frente e para baixo
+    let perto = Infinity; let cor = mesa;
+    for (const { face, cg, sg, tinta, o } of cubos) {
+      const d = [dx * cg + dy * sg, dy * cg - dx * sg, dz];
+      let entra = -Infinity; let sai = Infinity; let eixo = 0;
+      for (let i = 0; i < 3; i++) { const [a, b] = [(-0.5 - o[i]) / d[i], (0.5 - o[i]) / d[i]]; if (Math.min(a, b) > entra) { entra = Math.min(a, b); eixo = i; } sai = Math.min(sai, Math.max(a, b)); }
+      if (entra > sai || entra >= perto || entra < 0) continue;
+      perto = entra;
+      const q = [0, 1, 2].map((i) => o[i] + d[i] * entra);
+      const [a, b] = [0, 1, 2].filter((i) => i !== eixo).map((i) => q[i]);
+      const vista = eixo === 2 ? face : LATERAIS[face][eixo * 2 + (q[eixo] > 0 ? 1 : 0)];
+      const luz = eixo === 2 ? 1 : eixo === 1 ? 0.72 : 0.6;
+      const tom = FACES[vista].some(([f, g]) => Math.hypot(a - f * passo, b - g * passo) < raio) ? tinta.pino ?? pino : tinta.corpo ?? corpo;
+      cor = tom.map((t) => t * luz * (Math.max(Math.abs(a), Math.abs(b)) > 0.47 ? 0.85 : 1));
+    }
+    return cor;
+  };
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const [p, q] = [raioDe(x + 0.25, y + 0.25), raioDe(x + 0.75, y + 0.75)]; const i = (y * width + x) * 4; const r = ruido();
+      for (let k = 0; k < 3; k++) data[i + k] = (p[k] + q[k]) / 2 + r;
+      data[i + 3] = 255;
+    }
+  }
+  return { data, width, height };
+};
+const NA_MESA = [[-2.6, 1.4, 12], [0.2, 1.9, 40], [2.7, 1.2, 77], [-1.5, -1.3, 63], [1.4, -1.5, 25]];
+const facesDe = (leitura) => leitura.dados.map((d) => d.face).sort().join('');
+
+test('de lado, a câmera lê a face de cima, e não as laterais', () => {
+  for (const graus of [20, 35, 50]) {
+    for (const faces of [[1, 2, 3, 4, 5], [6, 6, 5, 2, 1], [3, 3, 3, 4, 4]]) {
+      const foto = deLado(faces.map((f, i) => [f, ...NA_MESA[i]]), graus);
+      assert.equal(facesDe(P.lerDados(foto)), [...faces].sort().join(''), `${faces.join('')} a ${graus} graus`);
+    }
+  }
+});
+
+test('de lado e com dez dados de duas cores, a câmera também lê a face de cima', () => {
+  const dez = [6, 2, 5, 1, 4, 3, 3, 6, 2, 5].map((f, i) => [f, -3 + 1.5 * (i % 5), i < 5 ? 1.1 : -1.1, 17 * i, i % 2 ? PRETO : {}]);
+  const { dados } = P.lerDados(deLado(dez, 40, { longe: 10 }), 10);
+  assert.equal(dados.map((d) => d.face).sort().join(''), '1223345566');
+  // A moldura segue a face, e por isso vista de lado ela é mais larga do que alta.
+  for (const { cantos } of dados) assert.ok(Math.max(...cantos.map((c) => c[0])) - Math.min(...cantos.map((c) => c[0])) > 1.1 * (Math.max(...cantos.map((c) => c[1])) - Math.min(...cantos.map((c) => c[1]))));
+});
+
+test('dado preto com muito reflexo não é aceito, e os outros continuam valendo', () => {
+  const pretos = [[2, 130, 120, 0, PRETO], [3, 330, 110, 0, PRETO], [6, 520, 130, 0, PRETO], [5, 200, 330, 0, PRETO], [4, 420, 340, 0, PRETO]];
+  const limpa = P.lerDados(foto(pretos));
+  assert.equal(facesDe(limpa), '23456');
+  assert.equal(limpa.reflexos.length, 0);
+  // Uma faixa de luz no meio do quatro, sem tapar as bolinhas.
+  const comLuz = foto(pretos);
+  for (let y = 312; y < 368; y++) for (let x = 416; x < 424; x++) { const i = (y * comLuz.width + x) * 4; comLuz.data.fill(230, i, i + 3); }
+  const lida = P.lerDados(comLuz);
+  assert.deepEqual(lida.reflexos.map((d) => d.reflexo && Math.hypot(d.x - 420, d.y - 340) < 30), [true]);
+  assert.equal(facesDe(lida), '2356');
+});
+
+test('a câmera acha o pedaço da foto com os dados e lê só ele', () => {
+  const foto = deLado([2, 4, 6, 1, 5].map((f, i) => [f, ...NA_MESA[i]]), 40, { longe: 16, width: 1200, height: 900 });
+  const onde = P.ondeEstao(P.lerDados(foto), foto.width, foto.height);
+  const [x, y, l, a] = [Math.floor(onde.x), Math.floor(onde.y), Math.floor(onde.l), Math.floor(onde.a)];
+  assert.ok(l < 0.8 * foto.width && a < 0.8 * foto.height);
+  const pedaco = { width: l, height: a, data: new Uint8ClampedArray(l * a * 4) };
+  for (let j = 0; j < a; j++) pedaco.data.set(foto.data.subarray(((y + j) * foto.width + x) * 4, ((y + j) * foto.width + x + l) * 4), j * l * 4);
+  assert.equal(facesDe(P.lerDados(pedaco, 5, { x: foto.width / 2 - x, y: foto.height / 2 - y, foco: P.FOCO * foto.width })), '12456');
+  assert.equal(P.ondeEstao({ bolinhas: [] }, 100, 100), null);
 });
 
 test('os pontos de cinco dados em cada casa', () => {
