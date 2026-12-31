@@ -31,7 +31,7 @@ test('o balão de cada casa mostra dados que fazem mesmo a jogada', () => {
       const vale = { trinca: iguais[0] === 3, quadra: iguais[0] === 4, fula: iguais.join() === '3,2', sequencia: seguidos(5), maior: seguidos(5), menor: seguidos(4) && !seguidos(5), general: iguais[0] === 5, livre: true };
       if (c.dupla) { // quantos de cada número, só nos que contam
         const vezes = [1, 2, 3, 4, 5, 6].map((f) => todos.slice(0, contam).filter((d) => d === f).length).filter(Boolean).sort((a, b) => b - a).join();
-        vale[c.id] = c.id === 'sequenciaDupla' ? seguidos(5) && todos.slice(5).every((d, i) => d === todos[5] + i) : vezes === { fulaDupla: '3,3,2,2', quadraDupla: '4,4', generalDuplo: '5,5' }[c.id];
+        vale[c.id] = c.id === 'sequenciaDupla' ? [dados, todos.slice(5)].every((x) => ['12345', '23456', '34561'].includes(x.join(''))) : vezes === { fulaDupla: '3,3,2,2', quadraDupla: '4,4', generalDuplo: '5,5' }[c.id];
       }
       if (c.tipo === 'numero') assert.deepEqual([dados.filter((d) => d === c.face).length, contam], [3, 3], c.id); else assert.ok(vale[c.id], c.id);
       const pontos = c.tipo === 'numero' ? 3 * c.face : c.tipo === 'soma' ? todos.reduce((s, d) => s + d) : P.valor(p, c);

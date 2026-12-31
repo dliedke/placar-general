@@ -18,7 +18,7 @@
       casas: [
         ...numeros,
         fixa('fula', 'Fula', 20, 'Três dados iguais e mais dois iguais'),
-        fixa('sequencia', 'Sequência', 30, 'Cinco dados em sequência'),
+        fixa('sequencia', 'Sequência', 30, 'Cinco em sequência: 1 a 5, 2 a 6 ou 3 a 6 com o 1'),
         fixa('quadra', 'Quadra', 40, 'Quatro dados iguais'),
         fixa('general', 'General', 50, 'Cinco dados iguais'),
       ],
@@ -33,7 +33,7 @@
         soma('quadra', 'Quadra', 'Quatro iguais'),
         fixa('fula', 'Fula', 25, 'Três dados iguais e mais dois iguais'),
         fixa('menor', 'Seq. menor', 30, 'Quatro dados em sequência', 'sequência menor'),
-        fixa('maior', 'Seq. maior', 40, 'Cinco dados em sequência', 'sequência maior'),
+        fixa('maior', 'Seq. maior', 40, 'Cinco em sequência: 1 a 5, 2 a 6 ou 3 a 6 com o 1', 'sequência maior'),
         fixa('general', 'General', 50, 'Cinco dados iguais'),
         soma('livre', 'Livre', 'Qualquer jogada'),
       ],
@@ -46,7 +46,7 @@
       casas: [
         ...numeros,
         fixa('fula', 'Fula', 20, 'Três dados iguais e mais dois iguais'),
-        fixa('sequencia', 'Sequência', 30, 'Cinco dados em sequência'),
+        fixa('sequencia', 'Sequência', 30, 'Cinco em sequência: 1 a 5, 2 a 6 ou 3 a 6 com o 1'),
         fixa('quadra', 'Quadra', 40, 'Quatro dados iguais'),
         fixa('general', 'General', 50, 'Cinco dados iguais'),
         dupla('fulaDupla', 'Fula dupla', 40, 'Duas fulas, com quatro números diferentes'),
@@ -94,7 +94,7 @@
   const DE_EXEMPLO = {
     trinca: [[4, 4, 4, 2, 5], 5], quadra: [[6, 6, 6, 6, 2], 4], fula: [[3, 3, 3, 5, 5], 5], sequencia: [[2, 3, 4, 5, 6], 5],
     menor: [[1, 2, 3, 4, 6], 4], maior: [[2, 3, 4, 5, 6], 5], general: [[6, 6, 6, 6, 6], 5], livre: [[2, 6, 3, 5, 5], 5],
-    fulaDupla: [[3, 3, 3, 2, 2, 1, 1, 1, 6, 6], 10], sequenciaDupla: [[1, 2, 3, 4, 5, 2, 3, 4, 5, 6], 10],
+    fulaDupla: [[3, 3, 3, 2, 2, 1, 1, 1, 6, 6], 10], sequenciaDupla: [[1, 2, 3, 4, 5, 3, 4, 5, 6, 1], 10],
     quadraDupla: [[4, 4, 4, 4, 5, 5, 5, 5, 2, 6], 8], generalDuplo: [[6, 6, 6, 6, 6, 2, 2, 2, 2, 2], 10],
   };
   P.explicar = (partida, casa) => {

@@ -84,6 +84,9 @@ test('os pontos de cinco dados em cada casa', () => {
   assert.deepEqual(pontos('classica', [6, 2, 5, 3, 4]), { n2: 2, n3: 3, n4: 4, n5: 5, n6: 6, sequencia: 30 });
   assert.deepEqual(pontos('classica', [1, 2, 3, 4, 6]), { n1: 1, n2: 2, n3: 3, n4: 4, n6: 6 });
   assert.deepEqual(pontos('classica', [6, 6, 6, 6, 6]), { n6: 30, quadra: 40, general: 50 });
+  assert.deepEqual(pontos('classica', [3, 4, 5, 6, 1]), { n1: 1, n3: 3, n4: 4, n5: 5, n6: 6, sequencia: 30 });
+  assert.deepEqual(pontos('completa', [6, 1, 5, 3, 4]), { n1: 1, n3: 3, n4: 4, n5: 5, n6: 6, menor: 30, maior: 40, livre: 19 });
+  assert.deepEqual(pontos('completa', [4, 5, 6, 1, 2]), { n1: 1, n2: 2, n4: 4, n5: 5, n6: 6, livre: 18 }); // a volta para no um
   assert.deepEqual(pontos('completa', [1, 2, 3, 4, 4]), { n1: 1, n2: 2, n3: 3, n4: 8, menor: 30, livre: 14 });
   assert.deepEqual(pontos('completa', [2, 2, 2, 2, 5]), { n2: 8, n5: 5, trinca: 13, quadra: 13, livre: 13 });
 });
@@ -94,7 +97,7 @@ test('com dez dados, bastam cinco deles para a jogada, e os outros não atrapalh
     const partida = { cartela, dados: 10, pontos: {}, boca: 0 };
     return Object.fromEntries(P.casas(partida).map((c) => [c.id, P.pontosCom(partida, c, lista)]).filter(([, n]) => n));
   };
-  assert.deepEqual(pontos('classica', dados), { n1: 3, n3: 6, n4: 4, n5: 15, n6: 6, fula: 40 });
+  assert.deepEqual(pontos('classica', dados), { n1: 3, n3: 6, n4: 4, n5: 15, n6: 6, fula: 40, sequencia: 60 });
   assert.deepEqual(pontos('classica', [2, 2, 2, 2, 2, 2, 2, 3, 3, 3]), { n2: 14, n3: 9, fula: 40, quadra: 80, general: 100 });
   assert.deepEqual(pontos('classica', [6, 6, 6, 6, 6, 6, 6, 6, 6, 6]), { n6: 60, quadra: 80, general: 100 });
   assert.deepEqual(pontos('completa', [1, 1, 2, 3, 4, 5, 6, 6, 6, 6]), { n1: 2, n2: 2, n3: 3, n4: 4, n5: 5, n6: 24, trinca: 40, quadra: 40, fula: 50, menor: 60, maior: 80, livre: 40 });
@@ -103,7 +106,12 @@ test('com dez dados, bastam cinco deles para a jogada, e os outros não atrapalh
   const contam = (id, lista) => P.contamEm(casa(id), lista).map((x, i) => (x ? lista[i] : '')).join('');
   assert.equal(contam('n1', dados), '111');
   assert.equal(contam('fula', dados), '55335');
-  assert.equal(contam('sequencia', [1, 1, 2, 3, 4, 5, 6, 6, 6, 6]), '23456');
+  // Ler uma vez não pode estragar a leitura seguinte.
+  for (let vez = 0; vez < 2; vez++) {
+    assert.equal(contam('sequencia', [1, 1, 2, 3, 4, 5, 6, 6, 6, 6]), '23456');
+    assert.equal(contam('sequencia', dados), '16543');
+    assert.equal(contam('sequencia', [1, 1, 2, 2, 4, 4, 5, 5, 6, 6]), '');
+  }
   assert.equal(contam('general', [2, 2, 2, 2, 2, 2, 2, 3, 3, 3]), '22222');
 });
 
@@ -119,6 +127,11 @@ test('as duplas precisam de números diferentes, menos a sequência e o general'
   assert.equal(feitas('1234512345'), 'sequencia sequenciaDupla');
   assert.equal(feitas('2345623456'), 'sequencia sequenciaDupla');
   assert.equal(feitas('1234562346'), 'sequencia'); // só um cinco
+  // O um também vem depois do seis, no fim da sequência. A primeira é a do dono, que a câmera leu e o app não reconheceu.
+  assert.equal(feitas('5432116543'), 'sequencia sequenciaDupla');
+  assert.equal(feitas('3456123456'), 'sequencia sequenciaDupla');
+  assert.equal(feitas('3456134561'), 'sequencia sequenciaDupla');
+  assert.equal(feitas('4561245612'), ''); // sem o três não há sequência
   assert.equal(feitas('6666622222'), 'fula quadra general quadraDupla generalDuplo');
   assert.equal(feitas('6666666666'), 'quadra general generalDuplo');
   assert.equal(feitas('6666662222'), 'fula quadra general quadraDupla');
@@ -141,7 +154,7 @@ test('as duplas precisam de números diferentes, menos a sequência e o general'
 test('com dez dados e três lances, as duplas saem bem menos do que as normais', () => {
   const p = { cartela: 'duplas', dados: 10, pontos: {}, boca: 0 };
   const chance = (id) => P.quantoRende(p, [P.casa(p, id)]) / P.casa(p, id).pontos;
-  for (const [id, certa] of [['fulaDupla', 0.472], ['sequenciaDupla', 0.159], ['quadraDupla', 0.444], ['generalDuplo', 0.035]]) assert.ok(Math.abs(chance(id) - certa) < 1e-3, `${id} ${chance(id)}`);
+  for (const [id, certa] of [['fulaDupla', 0.472], ['sequenciaDupla', 0.242], ['quadraDupla', 0.444], ['generalDuplo', 0.035]]) assert.ok(Math.abs(chance(id) - certa) < 1e-3, `${id} ${chance(id)}`);
 });
 
 test('com os dados lidos, a folha oferece só o que dá para marcar, e o resto para riscar', () => {
@@ -168,7 +181,7 @@ test('quanto cada casa ainda rende bate com as chances conhecidas do jogo de tr�
   const perto = (a, b) => assert.ok(Math.abs(a - b) < 0.002, `${a} e não ${b}`);
   for (let f = 1; f <= 6; f++) perto(rende(`n${f}`, completa), 5 * f * (1 - (5 / 6) ** 3));
   perto(rende('general', completa) / 50, 0.04603);
-  perto(rende('maior', completa) / 40, 0.2611);
+  perto(rende('maior', completa) / 40, 0.3212); // seria 0,2611 sem a 3-4-5-6-1
   // O prêmio de mão só entra no primeiro lance: seis gerais em 7776.
   perto(rende('general', { cartela: 'classica', pontos: {}, boca: 5 }), 50 * 0.04603 + (5 * 6) / 7776);
 });

@@ -390,11 +390,14 @@
   const contar = (dados) => { const vezes = [0, 0, 0, 0, 0, 0]; for (const d of dados) vezes[d - 1]++; return vezes; };
   // As faces de `n` dados que fazem a jogada, ou null. Com dez dados na mesa, bastam cinco deles.
   const iguais = (vezes, n) => { const f = vezes.findLastIndex((v) => v >= n); return f < 0 ? null : Array(n).fill(f + 1); };
-  const seguidos = (vezes, n) => { for (let de = 6 - n; de >= 0; de--) if (vezes.slice(de, de + n).every(Boolean)) return Array.from({ length: n }, (_, i) => de + i + 1); return null; };
-  const seq = (de) => [0, 1, 2, 3, 4].map((i) => de + i);
+  const tem = (vezes, usar) => contar(usar).every((n, i) => vezes[i] >= n);
+  // As sequências de cinco. Na mesa do dono, o um também vem depois do seis, mas só no fim: 3-4-5-6-1.
+  const SEQUENCIAS = [[2, 3, 4, 5, 6], [1, 2, 3, 4, 5], [3, 4, 5, 6, 1]];
+  const DUAS_SEQUENCIAS = SEQUENCIAS.flatMap((a, i) => SEQUENCIAS.slice(i).map((b) => [...a, ...b]));
+  const sequencia = (vezes) => SEQUENCIAS.find((usar) => tem(vezes, usar)) ?? null;
   const JOGADAS = {
     fula: (vezes) => { const tres = iguais(vezes, 3); const dois = tres && iguais(vezes.map((v, i) => (i === tres[0] - 1 ? 0 : v)), 2); return dois && [...tres, ...dois]; },
-    sequencia: (vezes) => seguidos(vezes, 5), maior: (vezes) => seguidos(vezes, 5), menor: (vezes) => seguidos(vezes, 4),
+    sequencia, maior: sequencia, menor: (vezes) => [[3, 4, 5, 6], [2, 3, 4, 5], [1, 2, 3, 4]].find((usar) => tem(vezes, usar)) ?? null,
     trinca: (vezes) => iguais(vezes, 3), quadra: (vezes) => iguais(vezes, 4), general: (vezes) => iguais(vezes, 5), livre: () => [],
     // As duplas, de números diferentes: 3-3-3-2-2 com 1-1-1-6-6, e 4-4-4-4 com 5-5-5-5. As sequências podem ser iguais, e o general duplo
     // também vale com os dez dados iguais.
@@ -403,7 +406,7 @@
       const dois = [6, 5, 4, 3, 2, 1].filter((f) => vezes[f - 1] >= 2 && !tres.includes(f)).slice(0, 2);
       return tres.length + dois.length < 4 ? null : [...tres.flatMap((f) => [f, f, f]), ...dois.flatMap((f) => [f, f])];
     },
-    sequenciaDupla: (vezes) => [[2, 2], [1, 2], [1, 1]].map(([a, b]) => [...seq(a), ...seq(b)]).find((usar) => contar(usar).every((n, i) => vezes[i] >= n)) ?? null,
+    sequenciaDupla: (vezes) => DUAS_SEQUENCIAS.find((usar) => tem(vezes, usar)) ?? null,
     quadraDupla: (vezes) => { const quatro = [6, 5, 4, 3, 2, 1].filter((f) => vezes[f - 1] >= 4).slice(0, 2); return quatro.length < 2 ? null : quatro.flatMap((f) => [f, f, f, f]); },
     generalDuplo: (vezes) => { const usar = vezes.flatMap((v, i) => Array(5 * Math.floor(v / 5)).fill(i + 1)); return usar.length < 10 ? null : usar; },
   };
@@ -419,7 +422,7 @@
   // Quais destes dados contam para os pontos da casa, um a um. Na casa que soma, todos.
   P.contamEm = (casa, dados) => {
     if (casa.tipo !== 'fixa') return dados.map((d) => casa.tipo === 'soma' || d === casa.face);
-    const usar = JOGADAS[casa.id](contar(dados)) ?? [];
+    const usar = [...(JOGADAS[casa.id](contar(dados)) ?? [])]; // uma cópia, porque a lista das sequências é uma só e aqui ela é gasta
     return dados.map((d) => { const k = usar.indexOf(d); if (k >= 0) usar.splice(k, 1); return k >= 0; });
   };
 

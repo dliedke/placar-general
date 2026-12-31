@@ -136,6 +136,8 @@ As regras do General mudam de um lugar para outro. Por isso há duas cartelas pa
 
 De mão é a jogada pronta no primeiro lance.
 
+A sequência é 1-2-3-4-5, 2-3-4-5-6 ou 3-4-5-6-1, com cinco ou com dez dados.
+
 ### Com dez dados
 
 A escolha fica na tela inicial, em **Quantos dados?**, e vale para a partida inteira. Com dez dados, fula, sequência, quadra e general saem quase sempre. Por isso a cartela é outra: as jogadas normais, com os pontos de sempre, e mais as **duplas**, que valem o dobro e são bem mais difíceis.
@@ -148,11 +150,11 @@ A escolha fica na tela inicial, em **Quantos dados?**, e vale para a partida int
 | Quadra | 40 | 45 | com quatro quaisquer dos dez |
 | General | 50 | 55 | com cinco quaisquer dos dez |
 | Fula dupla | 40 | 50 | duas fulas, com quatro números diferentes: 3-3-3-2-2 e 1-1-1-6-6 |
-| Sequência dupla | 60 | 70 | duas sequências de cinco, iguais ou não: 1-2-3-4-5 e 2-3-4-5-6 |
+| Sequência dupla | 60 | 70 | duas sequências de cinco, iguais ou não: 1-2-3-4-5 e 3-4-5-6-1 |
 | Quadra dupla | 80 | 90 | duas quadras de números diferentes: 4-4-4-4 e 5-5-5-5 |
 | General duplo | 100 | 110 | dois generais: 6-6-6-6-6 e 2-2-2-2-2, ou os dez dados iguais |
 
-Quem fez a dupla escolhe onde marcar: nela ou na normal. Em uma rodada só, com três lances, quem tenta consegue a fula dupla em 47% das vezes, a quadra dupla em 44%, a sequência dupla em 16% e o general duplo em 3,5%.
+Quem fez a dupla escolhe onde marcar: nela ou na normal. Em uma rodada só, com três lances, quem tenta consegue a fula dupla em 47% das vezes, a quadra dupla em 44%, a sequência dupla em 24% e o general duplo em 3,5%.
 
 Partida de dez dados que começou antes das duplas termina com os pontos antigos, e a próxima já vem com a cartela nova. Na câmera, os dados que não entram nas melhores opções ficam apagados.
 
