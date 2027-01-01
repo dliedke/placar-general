@@ -12,7 +12,7 @@ Feito para o celular e o iPad, em pé ou deitado, direto no navegador. Para usar
 
 ## Como usar
 
-1. Escolha se são 2, 3 ou 4 jogadores e se o jogo é com 5 ou com [10 dados](#com-dez-dados), escreva os nomes na ordem da mesa e toque em **Começar**.
+1. Escolha se são 2, 3 ou 4 jogadores e se o jogo é com 5 ou com [10 dados](#com-dez-dados), escreva os nomes na ordem da mesa e toque em **Começar**. Para mudar a ordem, use a seta ao lado de cada nome. O primeiro começa jogando, e as vitórias vão junto com o nome.
 2. Depois de jogar os dados, toque na casa da cartela e no ponto que saiu. Só aparecem os valores possíveis.
 3. Não saiu nada? Toque em uma casa e em **Riscar**.
 
@@ -43,7 +43,7 @@ Ou toque na câmera, no rodapé, e deixe o celular ler os dados por você.
 - **Jogar de novo** mantém a turma, soma a vitória e passa o começo para o próximo da mesa.
 - **Limpar as vitórias de todos**: na tela inicial, que abre em **Nova**. Só aparece quando alguém tem vitória, pede confirmação e não mexe na partida em andamento.
 
-A partida fica guardada só no aparelho, a não ser que você entre com o Google. Quando sai versão nova, o app se atualiza sozinho e a partida continua.
+A partida fica guardada só no aparelho, a não ser que você entre com o Google. Quando sai versão nova, o app se atualiza sozinho e a partida continua. O número da versão fica no fim da tela inicial.
 
 ### O mesmo placar em todos os aparelhos
 

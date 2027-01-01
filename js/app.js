@@ -70,6 +70,8 @@
     mandar: 'M8 10.5H5V21h14V10.5h-3M12 15V3M7.8 7 12 2.8 16.2 7',
     nuvem: 'M7 18.5h10.4a4 4 0 0 0 .6-7.95A6.1 6.1 0 0 0 6.5 9.2 4.7 4.7 0 0 0 7 18.5z',
     lixo: 'M4.5 7h15M9 7V4h6v3M6.5 7l1 13.5h9l1-13.5',
+    sobe: 'M12 20V4.5M5.5 11 12 4.5l6.5 6.5',
+    desce: 'M12 4v15.5M5.5 13l6.5 6.5 6.5-6.5',
   };
   const icone = (nome) => {
     const no = svg('svg', { class: 'icone', viewBox: '0 0 24 24', 'aria-hidden': 'true' });
@@ -379,7 +381,19 @@
         },
       });
       campo.value = nome;
-      return el('label', { class: `j${i}` }, el('span', { 'aria-hidden': 'true' }, String(i + 1)), campo);
+      // O primeiro só pode descer, e os outros sobem: com uma seta em cada linha dá para chegar a qualquer ordem.
+      const outro = i ? i - 1 : 1;
+      return el('div', { class: `linha j${i}` }, el('label', {}, el('span', { 'aria-hidden': 'true' }, String(i + 1)), campo),
+        el('button', { type: 'button', class: 'mover', 'aria-label': `Passar o jogador ${i + 1} para ${i ? 'cima' : 'baixo'}`, onclick: () => {
+          [nomes[i], nomes[outro]] = [nomes[outro], nomes[i]];
+          guardarRascunho();
+          desenharNomes();
+          const linhas = [...campos.children];
+          const [de, para] = [linhas[i], linhas[outro]];
+          animar(de, outro < i ? 'desceu' : 'subiu');
+          animar(para, outro < i ? 'subiu' : 'desceu');
+          para.querySelector('.mover').focus({ preventScroll: true });
+        } }, icone(i ? 'sobe' : 'desce')));
     }));
 
     const opcao = (grupo, valor, ...conteudo) => el('label', { class: 'opcao' },
@@ -430,6 +444,7 @@
           emAndamento && el('p', { class: 'cuidado' }, 'Começar apaga a partida em andamento.'),
           base && el('button', { type: 'button', class: 'simples', onclick: telaCartela }, 'Voltar para a cartela'))),
       el('nav', { class: 'mais', 'aria-label': 'Mais' }, botaoPartidas(icone('trofeu')), botaoRecordes(icone('medalha')), botaoConta(), linkFrases('O que dizer em voz alta', icone('fala')), botaoInstalar(), limpar),
+      el('p', { class: 'versao' }, `Versão ${VERSAO}`),
     );
     scrollTo(0, 0);
   };
