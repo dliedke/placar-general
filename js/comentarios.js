@@ -38,6 +38,19 @@
     risco: t(
       ['Acontece nas melhores famílias.', 'Um minuto de silêncio por essa casa.', 'Essa doeu até em mim.', 'Coragem, {eu}. Dias melhores virão.', 'Ninguém viu nada. Eu vi, mas não conto.'],
       ['It happens in the best families.', 'A minute of silence for that box.', 'That one hurt even me.', 'Be brave, {eu}. Better days will come.', 'Nobody saw that. I did, but I won\'t tell.']),
+    // Para quem está muito atrás. Só brinca com a diferença quando ainda é possível ganhar; senão, é pela honra.
+    motiva: t(
+      ['Força, {vez}! São {pontos} de diferença, mas os dados não sabem disso.', 'Eu acredito em {vez}. Só falta convencer os dados.', '{vez}, toda grande virada começa assim. Vamos lá!', 'Cabeça erguida, {vez}. Sua cartela ainda guarda até {resta}.', '{vez}, a mesa já está cantando vitória. Hora de estragar a festa.', 'Não desista, {vez}. Já vi gente pior ganhar. Com todo o respeito.', '{vez}, respire, sacuda bem os dados e mostre quem manda.'],
+      ['Come on, {vez}! You\'re {pontos} behind, but the dice don\'t know that.', 'I believe in {vez}. Now we just need to convince the dice.', '{vez}, every great comeback starts like this. Let\'s go!', 'Chin up, {vez}. Your card still holds up to {resta}.', '{vez}, they\'re already celebrating. Time to ruin the party.', 'Don\'t give up, {vez}. I\'ve seen worse players win. With all due respect.', '{vez}, breathe, shake those dice well and show them who\'s boss.']),
+    honra: t(
+      ['{vez}, agora é pela honra. E honra vale muito.', '{vez}, sem pressão nenhuma: jogue bonito, que eu aplaudo.', 'Coragem, {vez}! Terminar de pé também é vitória.', '{vez}, na próxima partida todo mundo volta ao zero. Aguente firme!'],
+      ['{vez}, now it\'s for honor. And honor is worth a lot.', '{vez}, no pressure at all: play it pretty, and I\'ll applaud.', 'Courage, {vez}! Finishing with your head up is a victory too.', '{vez}, next game everybody goes back to zero. Hang in there!']),
+    reagiu: t(
+      ['Olha a reação de {eu}! A diferença encolheu.', '{eu} acordou! Agora o jogo ficou bom.', 'Isso, {eu}! {lider} já está olhando para trás.', 'Assim que se faz, {eu}! Continue, que está funcionando.'],
+      ['Look at {eu} bouncing back! The gap is shrinking.', '{eu} woke up! Now this is a game.', 'Yes, {eu}! {lider} is getting nervous.', 'That\'s the way, {eu}! Keep going, it\'s working.']),
+    levanta: t(
+      ['Cabeça erguida, {eu}. Tem jogo ainda.', 'Essa passou, {eu}. Sacode a poeira!', '{eu}, os dados estão devendo uma. Eu anotei.'],
+      ['Chin up, {eu}. There\'s still game left.', 'That one is behind you, {eu}. Shake it off!', '{eu}, the dice owe you one. I wrote it down.']),
     jogada: t(
       ['Coisa fina!', 'Essa entrou bonito.', 'Jogada de gente grande.', 'Anotado com gosto.', 'Os dados gostam de {eu}.'],
       ['Classy!', 'That went in nicely.', 'Now that\'s how grown-ups play.', 'Written down with pleasure.', 'The dice like {eu}.']),
@@ -84,8 +97,8 @@
       ['Foi por um fio! Vou precisar de um chá.', 'Que final! Até eu suei.'],
       ['By a hair! I need a cup of tea.', 'What a finish! Even I was sweating.']),
     surra: t(
-      ['Isso não foi jogo, foi passeio.', 'Peguem leve da próxima vez, que tem criança olhando.'],
-      ['That wasn\'t a game, it was a parade.', 'Go easy next time, there are children watching.']),
+      ['Isso não foi jogo, foi passeio.', 'Peguem leve da próxima vez, que tem criança olhando.', 'Quem ficou para trás, guarde essa raiva para a revanche.'],
+      ['That wasn\'t a game, it was a parade.', 'Go easy next time, there are children watching.', 'If you were left behind, save that anger for the rematch.']),
     empate: t(['Resolvam no par ou ímpar.', 'Ninguém perdeu. Ninguém ganhou. Que coisa mais civilizada.'], ['Settle it with a coin.', 'Nobody lost, nobody won. How civilized.']),
     final: t(
       ['Quem perdeu lava a louça.', 'Os dados agradecem a preferência.', 'Foi um prazer fazer as contas.', 'Revanche? Eu topo.'],
@@ -95,6 +108,13 @@
 
   // Os que estão na frente, e a rodada: o que se compara antes e depois de marcar.
   P.comoEsta = (partida) => ({ lideres: P.lideranca(partida).lideres.map((x) => x.i), rodada: P.rodada(partida) });
+
+  // Quem está muito atrás: 30 pontos, com cinco dados, e 60, com dez. Quem ainda não jogou não conta. `alcanca` diz se ainda é possível.
+  const atraso = (partida, j) => {
+    const { total, topo, resta } = P.chance(partida, j);
+    const falta = topo - total;
+    return { falta, longe: P.marcadas(partida.jogadores[j]) > 0 && falta >= 6 * P.quantosDados(partida), alcanca: resta > falta };
+  };
 
   // As dicas que valem agora para quem está na vez.
   P.dicasPara = (partida) => {
@@ -108,7 +128,7 @@
     const general = aberta('general');
     return {
       viraJogo: general && falta >= 2 * dados && falta < P.valor(partida, general),
-      atras: falta >= 6 * dados,
+      atras: falta >= 6 * dados && atraso(partida, vez).alcanca,
       barata: abertas.length > 2,
       seis: aberta('n6') && abertas.length > 1,
       trio: dados === 5 && abertas.some((c) => ['general', 'quadra', 'fula', 'trinca'].includes(c.id)),
@@ -137,6 +157,7 @@
         if (x === 'eu') return nome(eu, falada);
         if (x === 'vez') return nome(vez, falada);
         if (x === 'lider') return nome(lideres[0]?.i, falada);
+        if (x === 'resta') return P.emPontos(P.chance(partida, vez).resta);
         if (x === 'pontos') return P.emPontos(lideres[0].total - P.total(partida.jogadores[vez]) || vantagem);
         return P.comArtigo(x === 'barata' ? P.menosFalta(partida, P.abertas(partida, vez)) : casa);
       });
@@ -166,15 +187,20 @@
         const naFrente = P.marcadas(partida.jogadores[j]) > 1 && agora.lideres.includes(j) && !antes.lideres.includes(j);
         const dicas = P.dicasPara(partida);
         const dica = DICAS.filter((x) => dicas[x]);
+        const [dele, doProximo] = [atraso(partida, j), atraso(partida, vez)];
         const temas = [
           ['duplo', casa.id === 'generalDuplo' && pontos, 1],
           ['general', general && pontos, 1],
           ['ultimaRodada', agora.rodada > antes.rodada && agora.rodada === P.casas(partida).length, 1],
           ['passou', naFrente && agora.lideres.length === 1, 0.7],
           ['riscoGeneral', casa.id === 'general' && !pontos, 0.7],
+          ['reagiu', dele.falta > 0 && dele.falta < 6 * dados && dele.falta + pontos >= 6 * dados && pontos >= 3 * dados && agora.lideres.length === 1, 0.6],
           ['mao', casa.tipo === 'fixa' && pontos > P.valor(partida, casa), 0.7],
           ['ultimaCasa', P.abertas(partida, vez).length === 1, 0.5],
           ['empatou', naFrente && agora.lideres.length > 1, 0.5],
+          ['levanta', !pontos && dele.longe && dele.alcanca, 0.5],
+          ['motiva', doProximo.longe && doProximo.alcanca, 0.4],
+          ['honra', doProximo.longe && !doProximo.alcanca, 0.4],
           ['risco', !pontos, 0.4],
           ['jogada', casa.tipo === 'fixa' && pontos, 0.3],
           ['alto', numero >= 0.7 * dados, 0.4],

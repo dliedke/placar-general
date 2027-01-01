@@ -138,7 +138,7 @@ Elas vêm ligadas. Para desligar, toque no microfone e use a chave **Respostas e
 
 Para um placar que fala mais, ligue a chave **Placar falante**, na tela inicial ou na janela do microfone. Ela vem desligada.
 
-De vez em quando, no sorteio, ele comenta a jogada ("risquei a fula. Um minuto de silêncio por essa casa."), avisa quem passou na frente e a última rodada, dá uma dica a quem vai jogar ("Dica para Ana: não gaste o seis com um dado só.") e cutuca quem demora. Depois da câmera, pode dar um palpite sobre os dados. O comentário de uma marca também aparece escrito no topo, e um toque na tela cala a voz.
+De vez em quando, no sorteio, ele comenta a jogada ("risquei a fula. Um minuto de silêncio por essa casa."), avisa quem passou na frente e a última rodada, dá uma dica a quem vai jogar ("Dica para Ana: não gaste o seis com um dado só."), anima quem está muito atrás ("Eu acredito em Beto. Só falta convencer os dados.") e cutuca quem demora. Depois da câmera, pode dar um palpite sobre os dados. O comentário de uma marca também aparece escrito no topo, e um toque na tela cala a voz.
 
 ### Sobre o microfone
 

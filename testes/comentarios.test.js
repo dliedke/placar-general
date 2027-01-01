@@ -32,7 +32,7 @@ test('nenhum comentário, nem o fim dele, parece ordem ou pergunta', () => {
     const p = nova(mesa);
     for (const frases of Object.values(P.FALANTE)) for (const frase of frases) {
       for (const casa of /\{(?:barata|casa)\}/.test(frase) ? P.casas(p) : [P.casas(p)[0]]) for (const nome of ['Ana', 'Beto']) {
-        const texto = frase.replace(/\{(\w+)\}/g, (_, x) => (x === 'pontos' ? P.emPontos(12) : x === 'casa' || x === 'barata' ? P.comArtigo(casa) : nome));
+        const texto = frase.replace(/\{(\w+)\}/g, (_, x) => (x === 'pontos' || x === 'resta' ? P.emPontos(12) : x === 'casa' || x === 'barata' ? P.comArtigo(casa) : nome));
         const palavras = texto.split(' ');
         palavras.forEach((_, i) => { const fim = palavras.slice(i).join(' '); assert.equal(P.entender(p, fim), null, `${texto} → ${fim}`); });
         // Quando vem colado na confirmação também não.
@@ -49,9 +49,10 @@ test('comenta o que aconteceu, do mais importante para o menos', () => {
   doTema(marcar(fala(), p, 1, 'general', 0), 'riscoGeneral');
   doTema(marcar(fala(), p, 0, 'fula', 25), 'mao');
   doTema(marcar(fala(), p, 1, 'fula', 20), 'jogada');
-  doTema(marcar(fala(), p, 0, 'n5', 0), 'risco');
-  doTema(marcar(fala(), p, 1, 'n6', 24), 'alto');
-  doTema(marcar(fala(), p, 0, 'n6', 6), 'baixo');
+  const parelha = nova(); // ninguém muito atrás, senão o incentivo vem antes
+  doTema(marcar(fala(), parelha, 0, 'n5', 0), 'risco');
+  doTema(marcar(fala(), parelha, 1, 'n6', 24), 'alto');
+  doTema(marcar(fala(), parelha, 0, 'n6', 6), 'baixo');
   const duplas = nova({ cartela: 'duplas', dados: 10 });
   doTema(marcar(fala(), duplas, 0, 'generalDuplo', 100), 'duplo');
 });
@@ -72,6 +73,33 @@ test('avisa a troca na frente, a última rodada e a última jogada', () => {
   const outra = nova();
   const primeira = marcar(fala(), outra, 0, 'n4', 12);
   assert.ok(!primeira || !P.FALANTE.passou.some((f) => primeira.texto === f.replace('{eu}', 'Ana')));
+});
+
+test('anima quem está muito atrás, e só fala em virar quando é possível', () => {
+  const p = nova();
+  const fala = () => P.criarComentarista(SEMPRE);
+  // Quem ainda não jogou não está atrás, só não teve a vez.
+  const primeira = marcar(fala(), p, 0, 'quadra', 40);
+  doTema(primeira, 'jogada');
+  P.marcar(p, 1, 'n1', 1);
+  doTema(marcar(fala(), p, 0, 'n4', 12), 'motiva');
+  doTema(marcar(fala(), p, 1, 'n2', 0), 'levanta');
+  P.marcar(p, 0, 'n5', 15);
+  doTema(marcar(fala(), p, 1, 'quadra', 40), 'reagiu'); // ainda está atrás, mas encostou
+  // Sem como alcançar, é pela honra, e nenhuma dica diz que ainda é possível.
+  const perdida = nova();
+  for (const { id } of P.casas(perdida).slice(0, -3)) { P.marcar(perdida, 0, id, id === 'n6' ? 30 : 0); P.marcar(perdida, 1, id, 0); }
+  P.marcar(perdida, 0, 'sequencia', 30);
+  P.marcar(perdida, 1, 'sequencia', 0);
+  P.marcar(perdida, 0, 'quadra', 45);
+  P.marcar(perdida, 1, 'quadra', 0);
+  assert.ok(P.chance(perdida, 1).resta < 105);
+  P.passarVez(perdida, 1);
+  assert.ok(!P.dicasPara(perdida).atras);
+  const quase = nova({}, ['Ana', 'Beto', 'Caio']);
+  for (const { id } of P.casas(quase).slice(0, -3)) for (const j of [0, 1, 2]) P.marcar(quase, j, id, j ? 0 : P.opcoes(quase, P.casa(quase, id)).at(-1).pontos);
+  P.marcar(quase, 0, 'sequencia', 35);
+  doTema(marcar(fala(), quase, 1, 'sequencia', 0), 'honra');
 });
 
 test('é um sorteio: sem sorte só fala do que é raro, e depois de falar descansa', () => {
