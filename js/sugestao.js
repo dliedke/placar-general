@@ -68,6 +68,10 @@
 
   P.quantoRende = (partida, casas) => { const c = contasDe(partida); return rendeAte(c, conjuntoDe(c, casas), cabe(c, casas.length)); };
 
+  // A mesma conta, para o ajudante fazer fora da tela (js/ajudante.js) e a página guardar pronta. As casas vão pelo `id`.
+  P.fazerConta = (partida, ids) => { P.quantoRende(partida, ids.map((id) => P.casa(partida, id))); const { chave, rende } = contasDe(partida); return { chave, rende }; };
+  P.trazerConta = (partida, { chave, rende }) => { const c = contasDe(partida); if (c.chave === chave) rende.forEach((v, i) => { if (!Number.isNaN(v)) c.rende[i] = v; }); };
+
   // As duas para a pessoa escolher, cada uma com a casa e os `pontos`, que são zero na de riscar. Primeiro a que rende mais até o fim, e
   // depois a de mais pontos agora, com o que ela perde até o fim (`perde`, ou null quando a conta é aproximada, porque aí o número
   // engana). Se as duas são a mesma, vem uma só. A de mão não entra, porque só a pessoa sabe se foi no primeiro lance.

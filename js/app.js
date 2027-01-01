@@ -511,6 +511,7 @@
 
   const telaCartela = () => {
     naCartela = true;
+    setTimeout(P.ajudantes.preparar, 1000); // depois que a tela assentar, para a câmera não ter que esperar por eles
     fecharBalao();
     const { jogadores } = partida;
     partes = { frase: el('p', { class: 'frase', 'aria-live': 'polite' }), totais: [], colunas: [], casas: new Map() };
@@ -742,14 +743,14 @@
     const moldura = el('div', { class: 'visor', hidden: true }, visor);
     const estado = el('p', { class: 'estado', role: 'status' });
     const resultado = el('div', {});
-    const botao = el('button', { type: 'button', class: 'desfazer', hidden: true, onclick: () => (esta.aberta() ? esta.lerAgora() : ligar()) });
+    const botao = el('button', { type: 'button', class: 'desfazer', hidden: true, onclick: () => { if (!esta.aberta()) { ligar(); return; } botao.hidden = true; if (!esta.lerAgora()) botao.hidden = false; } }); // volta quando acabar de ler
     const foto = el('label', { class: 'desfazer foto', hidden: true }, el('span', {}, t('Tirar ou escolher uma foto', 'Take or choose a photo')),
       el('input', { type: 'file', accept: 'image/*', class: 'so-leitor', onchange: (e) => { const [arquivo] = e.target.files; e.target.value = ''; if (arquivo) esta.lerFoto(arquivo); } }));
     const dizer = (texto) => { if (estado.textContent !== texto) estado.textContent = texto; };
     const oferecer = (rotulo) => { botao.textContent = rotulo; botao.hidden = false; };
 
     const quantos = P.quantosDados(partida);
-    let faces = [];
+    let faces = []; let conta = null;
     const mostrar = () => {
       const completo = !faces.includes(0);
       const abertas = P.abertas(partida, j);
@@ -785,20 +786,24 @@
     const esta = P.criarCamera({
       quantos: () => quantos, visor, dizer, perto: true,
       aoAbrir: () => { moldura.hidden = false; moldura.classList.remove('lida'); },
-      aoLer: (leitura) => {
+      aoLer: async (leitura) => {
         moldura.classList.add('lida');
         oferecer(t('Ler de novo', 'Read again'));
         faces = Array.from({ length: quantos }, (_, i) => leitura.dados[i]?.face ?? 0);
         if (quantos > 5) faces.sort((a, b) => (a || 7) - (b || 7)); // com tantos, em ordem é mais fácil contar
+        const estas = faces;
+        await conta;
+        if (camera !== esta || faces !== estas) return; // fecharam a folha ou já estão lendo de novo
         mostrar();
         folha.scrollTop = 0;
       },
     });
     const ligar = async () => {
-      botao.hidden = true;
+      botao.hidden = true; faces = [];
       resultado.replaceChildren();
       const abrindo = esta.abrir();
-      setTimeout(() => P.quantoRende(partida, P.abertas(partida, j)), 0); // a conta das melhores opções fica pronta enquanto a câmera abre
+      // A conta das melhores opções fica pronta enquanto a câmera abre, fora da tela. Se falhar, ela é feita na hora de mostrar.
+      conta ??= P.ajudantes.pedir('render', partida, P.abertas(partida, j).map((casa) => casa.id)).then((feita) => P.trazerConta(partida, feita)).catch(() => {});
       const abriu = await abrindo;
       if (camera !== esta) return; // fecharam a folha enquanto a câmera abria
       foto.hidden = abriu;

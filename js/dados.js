@@ -5,7 +5,7 @@
   const P = (globalThis.Placar ??= {});
 
   const PASSO = 8; // de quantos em quantos tons de cinza a foto é cortada
-  const mediana = (l) => { const o = [...l].sort((a, b) => a - b); return o[o.length >> 1] ?? 0; };
+  const mediana = (l) => { const o = Float64Array.from(l).sort(); return o[o.length >> 1] ?? 0; };
 
   // Cinza, com um borrão leve para tirar o chuvisco.
   const emCinza = ({ data, width: L, height: A }) => {
@@ -22,50 +22,79 @@
 
   // As manchas redondas mais escuras (sinal 1) ou mais claras (-1) do que o que está em volta. Acrescenta os pontos da foto por tom,
   // juntando os vizinhos, e olha a forma de cada mancha a cada PASSO. A que fica redonda por vários tons seguidos é bolinha.
+  // A mancha que encosta na beira da foto ou passa de `maior` nunca mais pode ser bolinha: cai na conta do `fundo`, e não se mede mais nada
+  // nela. Como quase a foto toda vira fundo logo, e os pontos de cada tom entram linha por linha, a conta é bem mais rápida.
   const acharBolinhas = (cinza, L, A, sinal, maior) => {
     const n = L * A;
-    const tom = (i) => (sinal > 0 ? cinza[i] : 255 - cinza[i]);
-    const conta = new Uint32Array(257);
-    for (let i = 0; i < n; i++) conta[tom(i) + 1]++;
-    for (let t = 0; t < 256; t++) conta[t + 1] += conta[t];
+    const NIVEIS = 256 / PASSO;
+    const tom = sinal > 0 ? (i) => cinza[i] : (i) => 255 - cinza[i];
+    const conta = new Uint32Array(NIVEIS + 1);
+    for (let i = 0; i < n; i++) conta[((tom(i) / PASSO) | 0) + 1]++;
+    for (let t = 0; t < NIVEIS; t++) conta[t + 1] += conta[t];
     const ordem = new Uint32Array(n);
     const vaga = conta.slice();
-    for (let i = 0; i < n; i++) ordem[vaga[tom(i)]++] = i;
+    for (let i = 0; i < n; i++) ordem[vaga[(tom(i) / PASSO) | 0]++] = i;
 
-    const pai = new Int32Array(n).fill(-1);
+    const FUNDO = 0; const VAZIO = -1; const BEIRA = -2; // VAZIO e BEIRA ainda não entraram
+    const pai = new Int32Array(n).fill(VAZIO);
+    for (let x = 0; x < L; x++) pai[x] = pai[n - 1 - x] = BEIRA;
+    for (let y = 0; y < A; y++) pai[y * L] = pai[y * L + L - 1] = BEIRA;
+    pai[FUNDO] = FUNDO;
     const area = new Int32Array(n);
     const x0 = new Int16Array(n); const x1 = new Int16Array(n); const y0 = new Int16Array(n); const y1 = new Int16Array(n);
-    const visto = new Uint8Array(n);
-    const raiz = (i) => { while (pai[i] !== i) { pai[i] = pai[pai[i]]; i = pai[i]; } return i; };
+    const visto = new Uint8Array(n); const primeiro = new Int32Array(n);
+    const raiz = (i) => { let p = pai[i]; while (p !== i) { const avo = pai[p]; pai[i] = avo; i = avo; p = pai[i]; } return i; };
+    const afundar = (i) => { if (pai[i] > FUNDO) pai[raiz(i)] = FUNDO; };
+
+    const menorArea = 13;
+    const maiorArea = Math.PI * maior * maior;
+    // Junta duas manchas e devolve a que ficou.
     const juntar = (a, b) => {
-      a = raiz(a); b = raiz(b);
-      if (a === b) return;
-      if (area[a] < area[b]) [a, b] = [b, a];
+      if (a === b) return a;
+      if (a === FUNDO || b === FUNDO || area[a] + area[b] > maiorArea) { pai[a] = pai[b] = FUNDO; return FUNDO; }
+      if (area[a] < area[b]) { const c = a; a = b; b = c; }
       pai[b] = a; area[a] += area[b];
       if (x0[b] < x0[a]) x0[a] = x0[b];
       if (x1[b] > x1[a]) x1[a] = x1[b];
       if (y0[b] < y0[a]) y0[a] = y0[b];
       if (y1[b] > y1[a]) y1[a] = y1[b];
+      return a;
     };
-
-    const menorArea = 13;
-    const maiorArea = Math.PI * maior * maior;
     const fotos = [];
-    for (let nivel = 1, t = PASSO; t <= 256; t += PASSO, nivel++) {
-      const de = conta[t - PASSO]; const ate = conta[t];
+    for (let nivel = 1; nivel <= NIVEIS; nivel++) {
+      const de = conta[nivel - 1]; const ate = conta[nivel];
       for (let k = de; k < ate; k++) {
-        const i = ordem[k]; const x = i % L; const y = (i / L) | 0;
+        const i = ordem[k];
+        if (pai[i] === BEIRA || i === FUNDO) {
+          const x = i % L;
+          pai[i] = FUNDO;
+          if (x > 0) afundar(i - 1);
+          if (x < L - 1) afundar(i + 1);
+          if (i >= L) afundar(i - L);
+          if (i < n - L) afundar(i + L);
+          continue;
+        }
+        const e = pai[i - 1]; const d = pai[i + 1]; const c = pai[i - L]; const b = pai[i + L];
+        if (e === FUNDO || d === FUNDO || c === FUNDO || b === FUNDO) { pai[i] = FUNDO; afundar(i - 1); afundar(i + 1); afundar(i - L); afundar(i + L); continue; }
+        const y = (i / L) | 0; const x = i - y * L;
         pai[i] = i; area[i] = 1; x0[i] = x1[i] = x; y0[i] = y1[i] = y;
-        if (x > 0 && pai[i - 1] >= 0) juntar(i, i - 1);
-        if (x < L - 1 && pai[i + 1] >= 0) juntar(i, i + 1);
-        if (y > 0 && pai[i - L] >= 0) juntar(i, i - L);
-        if (y < A - 1 && pai[i + L] >= 0) juntar(i, i + L);
+        let a = i;
+        if (e > FUNDO) a = juntar(a, raiz(i - 1));
+        if (d > FUNDO) a = juntar(a, raiz(i + 1));
+        if (c > FUNDO) a = juntar(a, raiz(i - L));
+        if (b > FUNDO) juntar(a, raiz(i + L));
       }
+      // As manchas que cresceram neste tom, na ordem do ponto mais escuro de cada uma.
+      const mudaram = [];
       for (let k = de; k < ate; k++) {
-        const r = raiz(ordem[k]);
-        if (visto[r] === nivel) continue;
-        visto[r] = nivel;
-        if (area[r] < menorArea || area[r] > maiorArea || !x0[r] || !y0[r] || x1[r] === L - 1 || y1[r] === A - 1) continue;
+        const i = ordem[k];
+        if (pai[i] === FUNDO) continue;
+        const r = raiz(i);
+        if (r === FUNDO || area[r] < menorArea) continue;
+        const vem = tom(i) * n + i;
+        if (visto[r] !== nivel) { visto[r] = nivel; primeiro[r] = vem; mudaram.push(r); } else if (vem < primeiro[r]) primeiro[r] = vem;
+      }
+      for (const r of mudaram.sort((p, q) => primeiro[p] - primeiro[q])) {
         const w = x1[r] - x0[r] + 1; const h = y1[r] - y0[r] + 1;
         if (w > 3.6 * h || h > 3.6 * w || area[r] < 0.36 * w * h) continue;
         let sx = 0; let sy = 0; let sxx = 0; let syy = 0; let sxy = 0;
@@ -177,7 +206,8 @@
     const i = Math.round(x); const j = Math.round(y);
     if (i < 1 || j < 1 || i >= L - 1 || j >= A - 1) return null;
     const k = (j * L + i) * 4;
-    const [r, g, b] = [k, k + 1, k + 2].map((c) => (2 * data[c] + data[c - 4] + data[c + 4] + data[c - 4 * L] + data[c + 4 * L]) / 6);
+    const um = (c) => (2 * data[c] + data[c - 4] + data[c + 4] + data[c - 4 * L] + data[c + 4 * L]) / 6;
+    const r = um(k); const g = um(k + 1); const b = um(k + 2);
     return [r, g, b, 0.3 * r + 0.59 * g + 0.11 * b];
   };
   const corMedia = (cores) => [0, 1, 2, 3].map((c) => mediana(cores.map((x) => x[c])));
@@ -434,7 +464,15 @@
     const N = 28; const lado = Math.max(L, A) / N; const pontos = [];
     for (let y = lado / 2; y < A; y += lado) for (let x = lado / 2; x < L; x += lado) { const c = cor(x, y); if (c && !bolinhas.some((p) => Math.hypot(p.x - x, p.y - y) < 5 * p.r)) pontos.push({ x, y, c }); }
     return (x, y) => {
-      const perto = pontos.map((p) => ({ c: p.c, d: Math.hypot(p.x - x, p.y - y) })).sort((a, b) => a.d - b.d).slice(0, 24).map((p) => p.c);
+      // Os 24 mais próximos, em ordem, sem pôr os outros 700 em ordem também.
+      const perto = []; const longes = [];
+      for (const p of pontos) {
+        const d = Math.hypot(p.x - x, p.y - y);
+        if (perto.length === 24 && d >= longes[23]) continue;
+        let k = perto.length; while (k > 0 && longes[k - 1] > d) k--;
+        perto.splice(k, 0, p.c); longes.splice(k, 0, d);
+        if (perto.length > 24) { perto.pop(); longes.pop(); }
+      }
       return perto.length ? perto.map((c) => ({ c, n: perto.filter((o) => longe(c, o) < 40).length })).reduce((a, b) => (b.n > a.n ? b : a)).c : null;
     };
   };
