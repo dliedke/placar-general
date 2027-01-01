@@ -54,6 +54,7 @@
       const inicio = Date.now();
       let erro = '';
       let pedido = null;
+      let frase = ''; // a que deu no pedido
       let silencio = 0;
       let fechando = false;
       let eco = []; // o que já ouviu e era a própria voz
@@ -86,6 +87,10 @@
           return;
         }
         if (JSON.stringify(novo) === JSON.stringify(pedido)) return;
+        // O Chrome repete a frase trocando só as alternativas, e a que serviu pode sumir: "mark 16:04" veio com "16 on 4" e depois sem.
+        const agora = trechos.map((t) => t[0]).join(' ');
+        if (!novo && agora === frase) return;
+        frase = agora;
         pedido = novo;
         clearTimeout(silencio);
         const quanto = !continuo ? SEM_FECHAR : pedido?.marca?.duvida ? SILENCIO_DUVIDA : pedido?.marca || pedido?.desfaz ? SILENCIO_MARCA : SILENCIO;

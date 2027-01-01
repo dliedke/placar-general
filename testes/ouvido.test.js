@@ -76,6 +76,28 @@ const umaFrase = (frase = 'nove no três') => {
   s.abre(); s.ouve(frase); passar(1000); s.fecha('aborted'); passar(500);
 };
 
+test('do navegador: a ordem entendida não se perde quando a mesma frase volta sem a alternativa que serviu', () => {
+  const m = ligarNavegador();
+  const s = sessoes.at(-1);
+  const ouve = (...alternativas) => s.onresult({ results: [alternativas.map((transcript) => ({ transcript }))] });
+  s.abre();
+  ouve('marque dele', 'marque 16 no 4');
+  passar(300);
+  ouve('marque dele', 'marque dele aí');
+  passar(1000);
+  s.fecha('aborted');
+  assert.deepEqual(m.pedidos.map((p) => p.marca), [{ id: 'n4', pontos: 16 }]);
+  // Se a frase mudou, vale a nova: era conversa.
+  passar(500);
+  const t = sessoes.at(-1);
+  t.abre();
+  t.ouve('12 no 3');
+  passar(300);
+  t.ouve('12 no 3 quase');
+  passar(3000);
+  assert.equal(t.cortado, undefined);
+});
+
 test('do navegador: a sessão que fica pendurada sem avisar nada é trocada por outra', () => {
   const m = ligarNavegador();
   umaFrase();

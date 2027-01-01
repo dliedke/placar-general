@@ -74,6 +74,42 @@ test('marca, risca, apaga e desfaz', () => {
   conferir(['16 on the fours for Mark', 'Mark got 16 on the fours', 'mark 16 on the fours for Mark'], marcaDe(m), [1, 'n4', 16]);
 });
 
+test('o que o Chrome escreve quando quem fala tem sotaque', () => {
+  const p = nova();
+  // Estes vieram dos prints do dono.
+  conferir(['Mike full house first', 'Mike Full House first row'], marcaDe(p), [0, 'fula', 25]);
+  conferir(['mark 12:6', 'Mark 12:06', 'mark 1206', 'mark 126'], marcaDe(p), [0, 'n6', 12]);
+  conferir(['mark 16:04', '1604', '16 on 4', 'mark 1604', '16:04'], marcaDe(p), [0, 'n4', 16]);
+  conferir(['scratch the too', 'scratch the tooth', 'scratch the juice'], marcaDe(p), [0, 'n2', 0]);
+  conferir(['Mark 6 on truth', 'mark 6 on the shoes'], marcaDe(p), [0, 'n2', 6]);
+  for (const f of ['Mark 12', 'mark 12:', 'scratch the', 'Mark 6 on TR']) assert.equal(P.entender(p, f), null, f); // ainda no meio da frase
+  // E estes, de vozes sintéticas com sotaque.
+  conferir(['mark 1213', 'Mike 12 on that trees', '12 1 at 3s', '12 on that 3s', 'mark 12 threes'], marcaDe(p), [0, 'n3', 12]);
+  conferir(['Mark 5:1', 'mark 511', 'mark 5101s', 'mark 501s', 'Mikey 5 on the ones'], marcaDe(p), [0, 'n1', 5]);
+  conferir(['16 on that force', '16 on that voice', 'Mark is 16 on 4', 'mark 16 or 4', 'Marky 16 on the 4th', 'mark 4 16'], marcaDe(p), [0, 'n4', 16]);
+  conferir(['mark 15 on the face', 'Mike 15 on 5V', 'mark 15 on the files'], marcaDe(p), [0, 'n5', 15]);
+  conferir(['mark 2005', 'mark 205', 'mark 20 on the fights'], marcaDe(p), [0, 'n5', 20]);
+  conferir(['mark 24 on the seats', '24 on a 6 is', '24 on the 6th'], marcaDe(p), [0, 'n6', 24]);
+  conferir(['mark H on the tools', 'mark hit on the shoes', 'mark 802'], marcaDe(p), [0, 'n2', 8]);
+  conferir(['mark the foolhouse', 'Mikey the full hash', 'mark the fuhouse'], marcaDe(p), [0, 'fula', 20]);
+  conferir(['mark full house first hole', 'Mike the full house face hole', 'full house first of all'], marcaDe(p), [0, 'fula', 25]);
+  conferir(['mark the street on the first hall', 'straight first wall'], marcaDe(p), [0, 'sequencia', 35]);
+  conferir(['mark the stage', 'Mike the street'], marcaDe(p), [0, 'sequencia', 30]);
+  conferir(['mark the photo of a kind', 'Mike for a kind', 'mark the four other kind', 'mark the foot of a kine'], marcaDe(p), [0, 'quadra', 40]);
+  conferir(['scratch the four other kind', 'scratch the four on a kind'], marcaDe(p), [0, 'quadra', 0]);
+  conferir(['mark the generator', 'Mike that general', 'Mike Janero'], marcaDe(p), [0, 'general', 50]);
+  conferir(['scratch the force', 'you scratch that voice', 'sketch the floor'], marcaDe(p), [0, 'n4', 0]);
+  conferir(['scratch the trees', 'scratch that tree', 'stash the trees'], marcaDe(p), [0, 'n3', 0]);
+  conferir(['and do that', 'undone'], (f) => P.entender(p, f), { j: 0, casas: null, desfaz: true });
+  conferir(['is that full house good'], (f) => P.entender(p, f)?.casas, ['fula']);
+  // Quem está na mesa vale mais do que o som.
+  conferir(['Mike full house first row', 'Mike, full house first roll'], marcaDe(nova(['Ana', 'Mike'])), [1, 'fula', 25]);
+  // As mesmas palavras, na conversa da mesa.
+  const conversa = ['it\'s 10:05', 'at 8:04', '10:05 pm', '105', 'the juice is on the table', 'is the juice good', 'scratch the table', 'there\'s a scratch on the floor', 'put it on the tree', 'I left it on my phone', 'first of all I need a drink', 'Mike is here', 'Mike got the juice', 'make a full house', 'make a general', 'make one more',
+    'market street', 'mark it', 'mark one of these', 'then on the left', 'and do it', 'tell the truth', 'twelve six', 'twelve and six', 'one two three', '94 97 and 117', 'first row', 'the white house', 'on the street', 'catch the ball', 'crash the car', 'whose phone is it', 'she was first in the row', 'the score is 12 to 6'];
+  for (const mais of MESAS) conferir(conversa, (f) => P.entender(nova(['Ana', 'Beto'], mais), f), null);
+});
+
 test('as duplas, só na cartela que tem duplas', () => {
   const p = nova(['Ana', 'Beto'], DUPLAS);
   for (const [id, pontos, frases] of [

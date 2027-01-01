@@ -164,46 +164,7 @@ Quem fez a dupla escolhe onde marcar: nela ou na normal. Em uma rodada só, com 
 
 Partida de dez dados que começou antes das duplas termina com os pontos antigos, e a próxima já vem com a cartela nova. Na câmera, os dados que não entram nas melhores opções ficam apagados.
 
-## Para desenvolver
-
-HTML, CSS e JavaScript puros, sem instalar nada e sem etapa de build. Sirva a pasta e abra http://localhost:5090:
-
-```
-python3 -m http.server 5090
-```
-
-No Visual Studio 2026, abra `PlacarGeneral.slnx` e tecle F5 (precisa do .NET 11; ele só serve a pasta, o app não usa .NET).
-
-Testes: `node --test testes/*.test.js`
-
-Todo texto da tela e da voz passa por `P.t('em português', 'in English')`.
-
-| Arquivo | O que faz |
-| --- | --- |
-| `js/idioma.js` | português ou inglês |
-| `js/regras.js` | cartelas, pontos possíveis, soma, vez, frases e o que ainda é bom |
-| `js/estado.js` | criar a partida, marcar, desfazer e guardar, e a lista das que terminaram |
-| `js/recordes.js` | as contas dos recordes da mesa |
-| `js/nuvem.js` | juntar o placar de dois aparelhos |
-| `js/google.js` | login com o Google e a pasta escondida do Google Drive |
-| `js/cartaz.js` | a imagem do resultado |
-| `js/festa.js` | o confete |
-| `js/tema.js` | claro ou escuro |
-| `js/voz.js` | a voz do aparelho |
-| `js/perguntas.js` e `js/perguntas-en.js` | entender as perguntas em voz alta e montar as respostas |
-| `js/gracas.js` e `js/gracas-en.js` | as perguntas de brincadeira e as respostas engraçadas |
-| `js/ouvido.js` | o microfone do navegador |
-| `js/ouvido-local.js` | o microfone sem apito, que entende a fala no aparelho |
-| `js/vocabulario.js` e `js/vocabulario-en.js` | as palavras e os nomes que o sem apito espera ouvir |
-| `js/dados.js` | achar os dados e ler as faces em uma imagem |
-| `js/sugestao.js` | a melhor opção com os dados que saíram |
-| `js/camera.js` | abrir a câmera, decidir quando a leitura vale e desenhar por cima |
-| `js/app.js` | as telas |
-| `dados.html` e `js/dados-teste.js` | a página para testar a câmera e guardar a foto que ela errou, só em português |
-| `frases.html` e `js/frases.js` | a página com todas as frases |
-| `sw.js` | uso sem internet e troca de versão |
-
-O GitHub Pages publica o `main`. Ao mudar um arquivo do app, aumente `VERSAO` no `sw.js` e o `?v=` dos arquivos no `index.html`, no `frases.html` e no `dados.html`, senão o celular pode seguir com a versão antiga. Os testes conferem se todos batem.
+## Licenças
 
 O microfone sem apito usa o [Vosk](https://alphacephei.com/vosk/), pelo [vosk-browser](https://github.com/ccoreilly/vosk-browser), e o modelo pequeno de cada língua, todos com licença Apache 2.0. Eles não ficam no repositório: o celular baixa de fora quando alguém escolhe essa opção.
 

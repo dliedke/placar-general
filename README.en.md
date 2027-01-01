@@ -164,46 +164,7 @@ Whoever gets a double chooses where to score it: there or in the regular box. In
 
 A ten-dice game that started before the doubles existed ends with the old points, and the next one already has the new card. With the camera, the dice that are not part of the best options look faded.
 
-## For developers
-
-Plain HTML, CSS and JavaScript, with nothing to install and no build step. Serve the folder and open http://localhost:5090:
-
-```
-python3 -m http.server 5090
-```
-
-In Visual Studio 2026, open `PlacarGeneral.slnx` and press F5 (it needs .NET 11; it only serves the folder, the app does not use .NET).
-
-Tests: `node --test testes/*.test.js`
-
-The code, the comments and the commit messages are in Portuguese. Every text on the screen and in the voice goes through `P.t('em português', 'in English')`.
-
-| File | What it does |
-| --- | --- |
-| `js/idioma.js` | Portuguese or English |
-| `js/regras.js` | cards, possible points, sums, turns, phrases and what is still good |
-| `js/estado.js` | create the game, score, undo and save, and the list of finished games |
-| `js/recordes.js` | the math behind the table records |
-| `js/nuvem.js` | merge the scorecards of two devices |
-| `js/google.js` | Google sign-in and the hidden Google Drive folder |
-| `js/cartaz.js` | the image of the result |
-| `js/festa.js` | the confetti |
-| `js/tema.js` | light or dark |
-| `js/voz.js` | the device's voice |
-| `js/perguntas.js` and `js/perguntas-en.js` | understand the spoken questions and build the answers |
-| `js/gracas.js` and `js/gracas-en.js` | the playful questions and the funny answers |
-| `js/ouvido.js` | the browser's microphone |
-| `js/ouvido-local.js` | the no-beep microphone, which understands speech on the device |
-| `js/vocabulario.js` and `js/vocabulario-en.js` | the words and names the no-beep microphone expects to hear |
-| `js/dados.js` | find the dice and read the faces in an image |
-| `js/sugestao.js` | the best option for the dice rolled |
-| `js/camera.js` | open the camera, decide when the reading is good and draw over it |
-| `js/app.js` | the screens |
-| `dados.html` and `js/dados-teste.js` | the page to test the camera and save the photo it got wrong, only in Portuguese |
-| `frases.html` and `js/frases.js` | the page with all the phrases |
-| `sw.js` | offline use and version changes |
-
-GitHub Pages publishes `main`. When you change a file of the app, raise `VERSAO` in `sw.js` and the `?v=` of the files in `index.html`, `frases.html` and `dados.html`, otherwise phones may stay on the old version. The tests check that they all match.
+## Licenses
 
 The no-beep microphone uses [Vosk](https://alphacephei.com/vosk/), through [vosk-browser](https://github.com/ccoreilly/vosk-browser), and the small model of each language, all under the Apache 2.0 license. They are not in the repository: the phone downloads them when someone chooses that option.
 
