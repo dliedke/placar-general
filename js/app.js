@@ -70,8 +70,6 @@
     mandar: 'M8 10.5H5V21h14V10.5h-3M12 15V3M7.8 7 12 2.8 16.2 7',
     nuvem: 'M7 18.5h10.4a4 4 0 0 0 .6-7.95A6.1 6.1 0 0 0 6.5 9.2 4.7 4.7 0 0 0 7 18.5z',
     lixo: 'M4.5 7h15M9 7V4h6v3M6.5 7l1 13.5h9l1-13.5',
-    sobe: 'M12 20V4.5M5.5 11 12 4.5l6.5 6.5',
-    desce: 'M12 4v15.5M5.5 13l6.5 6.5 6.5-6.5',
     alca: 'M8.5 6v0M8.5 12v0M8.5 18v0M15.5 6v0M15.5 12v0M15.5 18v0',
   };
   const icone = (nome) => {
@@ -371,13 +369,6 @@
     // Com dez dados a cartela é uma só, a das duplas, e não há o que escolher.
     const comDez = el('p', { class: 'dica' }, 'Com dez dados, a cartela ganha as jogadas duplas, que valem o dobro.');
     const mostrarCartelas = () => { cartelas.hidden = escolha.dados !== 5; comDez.hidden = !cartelas.hidden; };
-    // Passa o nome para outro lugar, e os do meio andam um. `nomes` é sempre a mesma lista, porque os campos mexem nela.
-    const passar = (de, para) => {
-      nomes.splice(para, 0, ...nomes.splice(de, 1));
-      guardarRascunho();
-      desenharNomes();
-      return [...campos.children];
-    };
     // Arrastar pelo número: o nome segue o dedo, os outros abrem lugar, e número e cor já são os do lugar novo. Sem andar, é só
     // um toque no campo.
     const arrastar = (e, de) => {
@@ -385,7 +376,6 @@
       const alca = e.currentTarget;
       const linhas = [...campos.children];
       const passo = linhas[1].offsetTop - linhas[0].offsetTop;
-      const nomeDe = (k) => linhas[k].querySelector('label');
       let para = de;
       let y = 0;
       let andou = false;
@@ -395,11 +385,10 @@
         if (!andou && Math.abs(y) < FOLGA) return;
         andou = true;
         campos.classList.add('arrastando');
-        nomeDe(de).classList.add('na-mao');
+        linhas[de].classList.add('na-mao');
         para = de + Math.round(y / passo);
-        linhas.forEach((_, k) => {
+        linhas.forEach((no, k) => {
           const lugar = k === de ? para : k + (k > de && k <= para ? -1 : k < de && k >= para ? 1 : 0);
-          const no = nomeDe(k);
           no.style.translate = `0 ${k === de ? y : (lugar - k) * passo}px`;
           no.classList.remove('j0', 'j1', 'j2', 'j3');
           no.classList.add(`j${lugar}`);
@@ -414,9 +403,10 @@
         campos.classList.remove('arrastando');
         // O celular tomou o dedo para outra coisa: volta tudo para o lugar.
         if (x.type === 'pointercancel') para = de;
-        if (para === de) desenharNomes();
-        else passar(de, para);
-        const no = campos.children[para].querySelector('label');
+        // `nomes` é sempre a mesma lista, porque os campos mexem nela.
+        if (para !== de) { nomes.splice(para, 0, ...nomes.splice(de, 1)); guardarRascunho(); }
+        desenharNomes();
+        const no = campos.children[para];
         no.style.setProperty('--de', `${y - (para - de) * passo}px`);
         animar(no, 'solta');
       };
@@ -437,16 +427,7 @@
         },
       });
       campo.value = nome;
-      // O primeiro só pode descer, e os outros sobem: com uma seta em cada linha dá para chegar a qualquer ordem.
-      const outro = i ? i - 1 : 1;
-      return el('div', { class: `linha j${i}` }, el('label', {}, el('span', { 'aria-hidden': 'true', onpointerdown: (e) => arrastar(e, i) }, icone('alca'), el('b', {}, String(i + 1))), campo),
-        el('button', { type: 'button', class: 'mover', 'aria-label': `Passar o jogador ${i + 1} para ${i ? 'cima' : 'baixo'}`, onclick: () => {
-          const linhas = passar(i, outro);
-          const [de, para] = [linhas[i], linhas[outro]];
-          animar(de, outro < i ? 'desceu' : 'subiu');
-          animar(para, outro < i ? 'subiu' : 'desceu');
-          para.querySelector('.mover').focus({ preventScroll: true });
-        } }, icone(i ? 'sobe' : 'desce')));
+      return el('label', { class: `j${i}` }, el('span', { 'aria-hidden': 'true', onpointerdown: (e) => arrastar(e, i) }, icone('alca'), el('b', {}, String(i + 1))), campo);
     }));
 
     const opcao = (grupo, valor, ...conteudo) => el('label', { class: 'opcao' },

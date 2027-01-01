@@ -12,7 +12,7 @@ Feito para o celular e o iPad, em pé ou deitado, direto no navegador. Para usar
 
 ## Como usar
 
-1. Escolha se são 2, 3 ou 4 jogadores e se o jogo é com 5 ou com [10 dados](#com-dez-dados), escreva os nomes na ordem da mesa e toque em **Começar**. Para mudar a ordem, arraste pelo número ou use a seta ao lado de cada nome. O primeiro começa jogando, e as vitórias vão junto com o nome.
+1. Escolha se são 2, 3 ou 4 jogadores e se o jogo é com 5 ou com [10 dados](#com-dez-dados), escreva os nomes na ordem da mesa e toque em **Começar**. Para mudar a ordem, arraste pelo número. O primeiro começa jogando, e as vitórias vão junto com o nome.
 2. Depois de jogar os dados, toque na casa da cartela e no ponto que saiu. Só aparecem os valores possíveis.
 3. Não saiu nada? Toque em uma casa e em **Riscar**.
 

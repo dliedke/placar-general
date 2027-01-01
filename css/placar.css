@@ -150,9 +150,7 @@ legend { font-weight: 700; padding: 0; margin-bottom: 10px; }
 .opcao input:checked + span small { color: inherit; }
 .opcao input:focus-visible + span { outline: 3px solid var(--caneta); outline-offset: 2px; }
 .nomes { display: grid; gap: 8px; }
-.linha { display: flex; gap: 8px; }
-.mover { flex: none; display: grid; place-items: center; width: 50px; padding: 0; border: 0; border-radius: var(--raio); background: var(--tecla); }
-.nomes label { flex: 1; min-width: 0; display: flex; border: 2px solid var(--cor); border-radius: var(--raio); background: var(--cor); overflow: hidden; }
+.nomes label { min-width: 0; display: flex; border: 2px solid var(--cor); border-radius: var(--raio); background: var(--cor); overflow: hidden; }
 .nomes label:focus-within { outline: 3px solid var(--cor); outline-offset: 2px; }
 .nomes span { flex: none; display: flex; align-items: center; justify-content: center; width: 52px; color: #fff; font-size: 1.3rem; font-weight: 800; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .nomes span .icone { width: 20px; margin-left: -4px; stroke: currentColor; stroke-width: 3; }
@@ -452,8 +450,6 @@ progress { display: block; width: 100%; height: 12px; margin-bottom: 10px; accen
   .degrau { animation: crescer .5s cubic-bezier(.2, .9, .3, 1) backwards; }
   .podio .coroa { animation: carimbo .4s cubic-bezier(.2, 1.5, .4, 1) .45s backwards; }
   .folha[open] { animation: subir .22s cubic-bezier(.2, .8, .3, 1); }
-  .subiu input, .desceu input { animation: deslizar .22s ease-out; }
-  .desceu input { --de: -100%; }
   .arrastando label:not(.na-mao) { transition: translate .16s ease-out; }
   .solta { position: relative; z-index: 1; animation: deslizar .16s ease-out; }
   .nova-marca { animation: carimbo .3s cubic-bezier(.2, 1.5, .4, 1); }
