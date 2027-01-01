@@ -203,17 +203,18 @@
   P.feminina = (casa) => FEMININAS.has(casa.id);
   P.comArtigo = (casa) => (casa.tipo === 'numero' ? casa.fala : `${P.feminina(casa) ? 'a' : 'o'} ${(casa.fala ?? casa.nome).toLowerCase()}`);
 
-  // O que a voz diz quando pedem a lista: o nome da pessoa, que é quem está na vez se ninguém disser outra, e o que ainda é bom para ela.
-  // Com poucas casas preenchidas é mais curto dizer o que já foi: "tudo menos o dois".
+  // O que a voz diz quando pedem a lista: direto as casas, "Um, três, quatro e fula", sem o nome da pessoa nem "ainda é bom". Vale
+  // quem está na vez, se ninguém disser outra. Com poucas casas preenchidas é mais curto dizer o que já foi: "tudo menos o dois".
   const MAX_MENOS = 3;
   P.oQueEBom = (partida, j = P.vez(partida)) => {
     if (j < 0) return '';
-    const nome = P.falado(partida, partida.jogadores[j].nome);
     const abertas = P.abertas(partida, j);
     const feitas = P.casas(partida).filter((c) => !abertas.includes(c));
-    if (!abertas.length) return `${nome} já marcou tudo.`;
-    if (!feitas.length) return `${nome}, faltam todos.`;
-    if (feitas.length <= MAX_MENOS) return `${nome}, tudo menos ${P.juntarNomes(feitas.map(P.comArtigo))}.`;
-    return `${nome}, ${abertas.length === 1 ? 'só falta' : 'ainda é bom'}: ${P.juntarNomes(abertas.map((c) => c.fala ?? c.nome))}.`;
+    if (!abertas.length) return 'Já marcou tudo.';
+    if (!feitas.length) return 'Faltam todos.';
+    if (feitas.length <= MAX_MENOS) return `Tudo menos ${P.juntarNomes(feitas.map(P.comArtigo))}.`;
+    if (abertas.length === 1) return `Só ${P.comArtigo(abertas[0])}.`;
+    const lista = P.juntarNomes(abertas.map((c) => P.comArtigo(c).slice(2)));
+    return `${lista[0].toUpperCase()}${lista.slice(1)}.`;
   };
 })();

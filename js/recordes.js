@@ -7,17 +7,20 @@
   const chave = (nome) => nome.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
   const emOrdem = (partidas) => [...partidas].sort((a, b) => a.quando - b.quando);
 
-  // Com dez dados a cartela é outra, e a completa tem mais casas. Por isso cada jeito de jogar tem os seus recordes.
-  P.mesaDe = (p) => `${P.quantosDados(p)}-${p.cartela}`;
+  // Com cinco dados, cada cartela tem os seus recordes, porque a completa tem mais casas. Com dez a cartela é uma só, e as poucas
+  // partidas de antes das duplas entram junto.
+  P.mesaDe = (p) => (P.quantosDados(p) === 5 ? `5-${p.cartela}` : `${P.quantosDados(p)}`);
   P.mesas = (partidas) => {
-    const cartelas = new Set(partidas.map((p) => p.cartela));
-    const ordem = Object.keys(P.CARTELAS).flatMap((cartela) => Object.keys(P.MODALIDADES).map((dados) => ({ cartela, dados: Number(dados) })));
+    const cartelas = new Set(partidas.filter((p) => P.quantosDados(p) === 5).map((p) => p.cartela));
+    const ordem = [...Object.keys(P.CARTELAS).filter((id) => !P.CARTELAS[id].dados).map((cartela) => ({ cartela, dados: 5 })), { cartela: P.cartelaPara(10), dados: 10 }];
     return ordem.map((m) => ({
       id: P.mesaDe(m),
-      nome: `${m.dados} dados${cartelas.size > 1 ? `, ${P.CARTELAS[m.cartela].nome}` : ''}`,
+      nome: P.nomeDoJogo(m, cartelas.size > 1),
       partidas: partidas.filter((p) => P.mesaDe(p) === P.mesaDe(m)),
     })).filter((m) => m.partidas.length);
   };
+  // "5 dados, Clássica" ou, com dez, só "10 dados".
+  P.nomeDoJogo = (p, comCartela = true) => `${P.quantosDados(p)} dados${comCartela && P.quantosDados(p) === 5 ? `, ${P.CARTELAS[p.cartela].nome}` : ''}`;
 
   // Recebe as partidas de uma mesa só. Quem empata em primeiro ganha uma vitória cada, como na cartela. Recorde igualado
   // continua com quem fez primeiro. Partida que terminou toda no zero não tem ganhador.

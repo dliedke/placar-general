@@ -21,7 +21,7 @@ Ou toque na câmera, no rodapé, e deixe o celular ler os dados por você.
 - **Placar ao vivo**: o topo mostra o total de cada um, quem está ganhando e por quanto. Quem está na frente leva a coroa.
 - **Uma cor para cada um**: azul, vermelha, verde e roxa, pela ordem da mesa. A coluna pintada é a de quem está na vez.
 - **O que é fula mesmo?** Toque no nome da casa, à esquerda, para ver a regra, quanto vale e um exemplo com os dados.
-- **O que é bom?** O botão chama pelo nome quem está na vez e fala devagar o que ainda está em aberto. Sem nada preenchido, diz "faltam todos". Com até três casas preenchidas, diz "tudo menos o dois". Depois disso, fala a lista, do um ao seis e depois as jogadas.
+- **O que é bom?** O botão fala devagar o que ainda está em aberto para quem está na vez, direto: "um, três, quatro, fula e general". Sem nada preenchido, diz "faltam todos". Com até três casas preenchidas, diz "tudo menos o dois".
 - **Ler os dados com a câmera**: toque na câmera, no rodapé, e aponte para os dados, em uma mesa ou toalha lisa. Pode ser de cima ou um pouco de lado, porque ela só conta a face de cima, e eles podem ser de cores diferentes. Se tiver muito reflexo em um dado, ela não aceita a leitura e pede para mudar o ângulo ou a luz. Ela lê sozinha e mostra o que dá para marcar para quem está na vez, com as melhores opções já em destaque. Um toque marca, e a voz confirma: "9 no três". Leu errado? Toque no dado até ficar certo, ou em **Ler de novo**. A imagem não sai do celular.
 - **Melhores opções**: a que **rende mais até o fim** conta os pontos de agora e o que as outras casas ainda podem dar. Por isso às vezes é riscar o um, em vez de gastar o seis com um dado só. Quando ela não é a de **mais pontos agora**, aparecem as duas, lado a lado, e a segunda diz quanto costuma perder até o fim. Se as duas são a mesma, aparece uma só. A conta não olha o placar dos outros, e quem escolhe é você.
 - **Marcar em voz alta**: ligue o microfone no topo da cartela e diga "16 no 4" ou "fula de mão". Veja [como marcar falando](#como-marcar-falando).
@@ -85,7 +85,7 @@ A lista completa está na [página de frases](https://dliedke.github.io/placar-g
 
 | Pergunta | Outros jeitos | Resposta |
 | --- | --- | --- |
-| O que é bom? | o que falta, quais são bons, o que sobrou, falta o quê, o que dá pra fazer, o que ainda vale | "Ana, faltam todos.", "Ana, tudo menos o dois." ou "Ana, ainda é bom: o um, o três…" |
+| O que é bom? | o que falta, quais são bons, o que sobrou, falta o quê, o que dá pra fazer, o que ainda vale | "Faltam todos.", "Tudo menos o dois." ou "Um, três, quatro…" |
 | O três é bom? | general ainda dá, é bom a quadra, posso marcar o quatro, tem general, a fula já foi | "Ana, o três é bom." ou "Ana, o general não é bom." |
 | Quem tá ganhando? | quem está na frente, como tá o jogo, qual é o placar | "Ana está ganhando por 3 pontos." |
 | De quem é a vez? | quem é agora, quem joga, quem tá na vez, é a vez de quem | "Ana, é a sua vez." |

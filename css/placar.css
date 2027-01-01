@@ -396,7 +396,8 @@ progress { display: block; width: 100%; height: 12px; margin-bottom: 10px; accen
 /* ---------- Recordes da mesa ---------- */
 .folha h3 { margin: 18px 0 8px; font-size: 1.2rem; font-weight: 800; }
 .pessoa { padding: 1px 10px 2px; border-radius: 99px; background: var(--cor); color: #fff; font-weight: 700; }
-.mesas { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 8px; }
+.mesas { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }
+.mesas > * { flex: 1 1 130px; }
 .mesas [aria-pressed=true] { --borda: var(--forte-borda); background: var(--forte); color: var(--sobre-forte); }
 .turma { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px 8px; margin: 24px 0 18px; list-style: none; }
 .turma.de-2 { grid-template-columns: 1fr 1fr; }

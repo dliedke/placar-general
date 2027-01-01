@@ -293,7 +293,7 @@ test('no fim a voz diz quem venceu e o total de cada um, do primeiro ao último'
 test('a voz fala o nome do jeito ensinado, e a tela continua com o nome escrito', () => {
   const p = nova(['Elisangélica', 'Beto']);
   P.ensinarFala(p, 'Elisangélica', '  Elisan  gélica ');
-  assert.equal(P.oQueEBom(p), 'Elisan gélica, faltam todos.');
+  assert.equal(P.responder(p, P.entender(p, 'o três é bom')).texto, 'Elisan gélica, o três é bom.');
   encher(p, 0, 50); encher(p, 1, 0);
   assert.equal(P.frase(p), 'Elisangélica venceu por 50 pontos!');
   assert.equal(P.falaFinal(p), 'Fim de jogo! Elisan gélica venceu por 50 pontos! Placar final: Elisan gélica, 50 pontos; Beto, 0 pontos.');
@@ -311,41 +311,41 @@ test('a sugestão de fala separa antes da sílaba com acento', () => {
   assert.deepEqual(['Elisangélica', 'Angélica', 'Patrícia', 'Érica', 'Daniel'].map(P.sugerirFala), ['Elisan gélica', 'An gélica', 'Pa trícia', null, null]);
 });
 
-test('o que é bom chama pelo nome: tudo em aberto, tudo menos até três, e depois a lista começando do um', () => {
+test('o que é bom vai direto às casas, sem nome: tudo em aberto, tudo menos até três, e depois a lista começando do um', () => {
   const p = nova();
   const marcar = (...ids) => ids.forEach((id) => P.marcar(p, 0, id, 0));
-  assert.equal(P.oQueEBom(p, 0), 'Ana, faltam todos.');
+  assert.equal(P.oQueEBom(p, 0), 'Faltam todos.');
   marcar('n2');
-  assert.equal(P.oQueEBom(p, 0), 'Ana, tudo menos o dois.');
+  assert.equal(P.oQueEBom(p, 0), 'Tudo menos o dois.');
   marcar('general');
-  assert.equal(P.oQueEBom(p, 0), 'Ana, tudo menos o dois e o general.');
+  assert.equal(P.oQueEBom(p, 0), 'Tudo menos o dois e o general.');
   marcar('quadra');
-  assert.equal(P.oQueEBom(p, 0), 'Ana, tudo menos o dois, a quadra e o general.');
+  assert.equal(P.oQueEBom(p, 0), 'Tudo menos o dois, a quadra e o general.');
   marcar('n5');
-  assert.equal(P.oQueEBom(p, 0), 'Ana, ainda é bom: o um, o três, o quatro, o seis, Fula e Sequência.');
+  assert.equal(P.oQueEBom(p, 0), 'Um, três, quatro, seis, fula e sequência.');
   marcar('n1', 'n3', 'n4', 'n6', 'sequencia');
-  assert.equal(P.oQueEBom(p, 0), 'Ana, só falta: Fula.');
+  assert.equal(P.oQueEBom(p, 0), 'Só a fula.');
   marcar('fula');
-  assert.equal(P.oQueEBom(p, 0), 'Ana já marcou tudo.');
+  assert.equal(P.oQueEBom(p, 0), 'Já marcou tudo.');
   const c = nova(['Ana', 'Beto'], { cartela: 'completa' });
   ['menor', 'trinca', 'livre'].forEach((id) => P.marcar(c, 0, id, 0));
-  assert.equal(P.oQueEBom(c, 0), 'Ana, tudo menos a trinca, a sequência menor e o livre.');
+  assert.equal(P.oQueEBom(c, 0), 'Tudo menos a trinca, a sequência menor e o livre.');
   P.marcar(c, 0, 'n1', 0);
-  assert.equal(P.oQueEBom(c, 0), 'Ana, ainda é bom: o dois, o três, o quatro, o cinco, o seis, Quadra, Fula, sequência maior e General.');
+  assert.equal(P.oQueEBom(c, 0), 'Dois, três, quatro, cinco, seis, quadra, fula, sequência maior e general.');
 });
 
 test('o que é bom segue quem está na vez, e fim de jogo não tem resposta', () => {
   const p = nova();
   P.marcar(p, 0, 'general', 50);
-  assert.equal(P.oQueEBom(p), 'Beto, faltam todos.');
+  assert.equal(P.oQueEBom(p), 'Faltam todos.');
   P.marcar(p, 1, 'n1', 2);
-  assert.equal(P.oQueEBom(p), 'Ana, tudo menos o general.');
+  assert.equal(P.oQueEBom(p), 'Tudo menos o general.');
   encher(p, 0, 50); encher(p, 1, 0);
   assert.equal(P.oQueEBom(p), '');
 });
 
 const TODAS = null;
-const entendeu = (p, frases, j, casas) => { for (const t of frases) assert.deepEqual(P.entender(p, t), { j, casas }, t); };
+const entendeu = (p, frases, j, casas) => { for (const t of frases) { const { tambem, ...pedido } = P.entender(p, t) ?? {}; assert.deepEqual(pedido, { j, casas }, t); } };
 
 test('o ouvido entende os vários jeitos de pedir a lista', () => {
   entendeu(nova(), [
@@ -423,8 +423,8 @@ test('a resposta diz se a casa é boa ou não, com o nome da pessoa', () => {
   assert.equal(diz('a quadra e a fula são boas?'), 'Ana, a fula é boa, mas a quadra não.');
   assert.equal(diz('general e quadra são bons?'), 'Ana, o general e a quadra não são bons.');
   assert.equal(diz('trinca é boa?'), 'Trinca não existe nesta cartela.');
-  assert.equal(diz('o que falta?'), 'Ana, tudo menos a quadra e o general.');
-  assert.equal(diz('o que falta pro Beto?'), 'Beto, tudo menos o um e o três.');
+  assert.equal(diz('o que falta?'), 'Tudo menos a quadra e o general.');
+  assert.equal(diz('o que falta pro Beto?'), 'Tudo menos o um e o três.');
   P.ensinarFala(p, 'Ana', 'Âna');
   assert.equal(diz('general é bom?'), 'Âna, o general não é bom.');
   const r = P.responder(p, P.entender(p, 'o três ou general é bom'));
@@ -434,7 +434,7 @@ test('a resposta diz se a casa é boa ou não, com o nome da pessoa', () => {
 test('quem já marcou tudo não tem mais o que fazer', () => {
   const p = nova();
   encher(p, 0, 50);
-  assert.equal(P.responder(p, P.entender(p, 'o que falta pra Ana')).texto, 'Ana já marcou tudo.');
+  assert.equal(P.responder(p, P.entender(p, 'o que falta pra Ana')).texto, 'Já marcou tudo.');
   encher(p, 1, 0);
   assert.equal(P.entender(p, 'o que falta'), null);
 });
@@ -447,8 +447,11 @@ test('se o microfone pegar a própria voz, a resposta não vira outra pergunta',
       for (const casas of [null, ...ids.map((id) => [id]), ...ids.flatMap((a) => ids.map((b) => [a, b])).filter(([a, b]) => a !== b)]) {
         for (const j of [0, 1]) {
           const { texto } = P.responder(p, { j, casas });
-          const ouvido = P.entender(p, texto);
-          assert.ok(!ouvido || P.ehEco(ouvido, { j, casas }), texto);
+          const palavras = texto.split(' ');
+          for (const fim of casas ? [texto] : palavras.map((_, i) => palavras.slice(i).join(' '))) { // a lista não tem o nome na frente para proteger
+            const ouvido = P.entender(p, fim);
+            assert.ok(!ouvido || P.ehEco(ouvido, { j, casas }), `${texto} -> ${fim}`);
+          }
         }
       }
     };
@@ -466,6 +469,10 @@ test('pergunta por outra casa logo depois da resposta não é eco', () => {
   assert.ok(!P.ehEco(P.entender(p, 'três ou general é bom'), tres));
   assert.ok(!P.ehEco(P.entender(p, 'o que falta'), tres));
   assert.ok(!P.ehEco(tres, P.entender(p, 'o que falta')));
+  // "Tudo menos o um e o dois": o fim da lista é eco, mas não depois de outra pergunta nem sobre outra pessoa.
+  assert.ok(P.ehEco(P.entender(p, 'e o dois'), P.entender(p, 'o que falta')));
+  assert.ok(!P.ehEco(P.entender(p, 'e o dois pro Beto?'), P.entender(p, 'o que falta')));
+  assert.ok(!P.ehEco(P.entender(p, 'e o dois?'), P.entender(p, 'quem tá ganhando')));
   assert.ok(!P.ehEco(tres, null));
 });
 
@@ -1336,14 +1343,15 @@ test('o azar da mesa é de quem mais risca por partida, e a casa mais riscada pr
   assert.equal(P.recordes([terminada({ Ana: 50, Beto: 50 }, { marcas: cheia(0) })]).azar, null); // riscaram igual
 });
 
-test('cinco e dez dados, e cada cartela, têm recordes separados', () => {
+test('cinco dados, em cada cartela, e dez dados têm recordes separados', () => {
   const lista = [terminada({ Ana: 50, Beto: 0 }), terminada({ Ana: 100, Beto: 0 }, { dados: 10 }), terminada({ Ana: 100, Beto: 0 }, { dados: 10 })];
-  assert.deepEqual(P.mesas(lista).map((m) => [m.id, m.nome, m.partidas.length]), [['5-classica', '5 dados', 1], ['10-classica', '10 dados', 2]]);
-  assert.deepEqual(P.mesas([...lista, terminada({ Ana: 50, Beto: 0 }, { cartela: 'completa' })]).map((m) => m.nome), ['5 dados, Clássica', '10 dados, Clássica', '5 dados, Completa']);
+  assert.deepEqual(P.mesas(lista).map((m) => [m.id, m.nome, m.partidas.length]), [['5-classica', '5 dados', 1], ['10', '10 dados', 2]]);
+  assert.deepEqual(P.mesas([...lista, terminada({ Ana: 50, Beto: 0 }, { cartela: 'completa' })]).map((m) => m.nome), ['5 dados, Clássica', '5 dados, Completa', '10 dados']);
   assert.deepEqual(P.mesas([]), []);
-  // Com as duplas os pontos são outros, então é outra mesa. O general duplo também é general.
+  // Com dez a cartela é uma só, e a partida de antes das duplas entra junto. O general duplo também é general.
   const comDuplas = terminada({ Ana: 55, Beto: 0 }, { ...DUPLAS, marcas: { generalDuplo: 110 } });
-  assert.deepEqual(P.mesas([...lista, comDuplas]).map((m) => m.nome).sort(), ['10 dados, Clássica', '10 dados, Duplas', '5 dados, Clássica']);
+  assert.deepEqual(P.mesas([...lista, comDuplas]).map((m) => [m.nome, m.partidas.length]), [['5 dados', 1], ['10 dados', 3]]);
+  assert.deepEqual([P.nomeDoJogo(lista[0]), P.nomeDoJogo(comDuplas)], ['5 dados, Clássica', '10 dados']);
   assert.deepEqual(P.recordes([comDuplas]).turma.map((x) => [x.generais, x.duplos, x.deMao]), [[2, 1, 2], [1, 1, 1]]);
 });
 

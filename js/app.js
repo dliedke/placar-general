@@ -635,7 +635,11 @@
     if (pedido.vez) animar(partes.vez.querySelector('b'), 'nova-marca');
     dizer(texto, pedido.casas || pedido.graca || pedido.lider || pedido.vez || pedido.chance ? 1 : DEVAGAR);
   };
-  const dizerOQueEBom = () => responder({ j: P.vez(partida), casas: null });
+  const dizerOQueEBom = () => {
+    const pedido = { j: P.vez(partida), casas: null };
+    Object.values(ouvidos).forEach((o) => o.respondeu(pedido)); // o fim dessa fala também é eco
+    responder(pedido);
+  };
 
   const desfazer = () => {
     const lance = P.desfazer(partida);
@@ -802,7 +806,7 @@
   const conta = (n, um, varios) => `${n === 1 ? 'Uma' : n} ${n === 1 ? um : varios}`;
   const folhaPartidas = () => abrirFolha('Partidas anteriores', `${conta(partidas.length, 'partida guardada', 'partidas guardadas')} ${nuvem.conta() ? 'na sua conta do Google' : 'neste aparelho'}.`,
     el('ul', { class: 'partidas' }, [...partidas].reverse().map((p) => el('li', {},
-      el('time', { datetime: new Date(p.quando).toISOString() }, `${quando(p.quando)} · ${P.CARTELAS[p.cartela].nome}${p.dados === 5 ? '' : `, ${p.dados} dados`}`),
+      el('time', { datetime: new Date(p.quando).toISOString() }, `${quando(p.quando)} · ${P.nomeDoJogo(p)}`),
       el('b', {}, P.frase(p)),
       el('ol', {}, P.classificacao(p).map((x) => el('li', { class: `j${x.i}` }, `${x.nome} `, el('strong', {}, String(x.total)))))))),
     el('div', { class: 'acoes' }, el('button', { type: 'button', class: 'simples', onclick: folhaLimparPartidas }, 'Limpar as partidas anteriores')));
@@ -822,7 +826,7 @@
   const botaoPartidas = (desenho = null) => partidas.length > 0 && el('button', { type: 'button', class: `ver-partidas ${desenho ? '' : 'simples'}`, 'aria-haspopup': 'dialog', onclick: folhaPartidas }, desenho, 'Partidas anteriores');
 
   // ---------- Recordes da mesa ----------
-  // `mesa` é o jeito de jogar: cinco ou dez dados, e a cartela. Sem escolha, o da última partida.
+  // `mesa` é o jeito de jogar: cinco dados, com a cartela, ou dez. Sem escolha, o da última partida.
   const folhaRecordes = (mesa) => {
     const mesas = P.mesas(partidas);
     const esta = mesas.find((m) => m.id === mesa) ?? mesas.find((m) => m.id === P.mesaDe(partidas.at(-1)));

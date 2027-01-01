@@ -443,7 +443,7 @@
   // Entende uma frase. Devolve de quem se pergunta (`j`) e as casas, ou `casas` null quando é a lista toda. Quem está ganhando
   // vem com `lider`, e se ainda dá para ganhar, com `chance`. Quem manda desfazer, com `desfaz`. De quem é a vez, com `vez`: 'agora', 'depois' ou 'depoisDele', que é depois da pessoa citada. A ordem de
   // marcar vem com `marca`, com `dito`, que é o que a voz repete, e com `comNome` se disseram de quem é. Pergunta de brincadeira
-  // vem com o tema em `graca`, e `comGracas` false deixa todas passarem. `comMarcas` false faz o mesmo com as ordens. Sem pergunta, null.
+  // vem com o tema em `graca`, e "e o três?", sem dizer de quem, com `tambem`. `comGracas` false deixa todas passarem. `comMarcas` false faz o mesmo com as ordens. Sem pergunta, null.
   P.entender = (partida, texto, comGracas = true, comMarcas = true) => {
     const { j, resto, citado } = acharPessoa(partida, juntarDuplas(partida, limpar(texto).slice(-200)));
     if (j < 0) return null;
@@ -469,13 +469,14 @@
     if (graca && graca !== P.QUALQUER) return { j, casas: null, graca };
     const fala = semEnganos(resto);
     // O acento separa "e o três?" de "é o três", que é só alguém respondendo.
-    const citadas = CASA.map((r) => fala.match(r)?.[1]).find(Boolean) ?? (/^\s*e\s/i.test(texto) ? fala.match(E_TAMBEM)?.[1] : null);
+    const inteiras = CASA.map((r) => fala.match(r)?.[1]).find(Boolean);
+    const citadas = inteiras ?? (/^\s*e\s/i.test(texto) ? fala.match(E_TAMBEM)?.[1] : null);
     if (!citadas) return graca && { j, casas: null, graca };
     return { j, casas: [...new Set([...citadas.matchAll(UMA_CASA)].flatMap((m) => {
       const ids = idsDe(m[1]);
       const daCartela = ids.filter((id) => P.casa(partida, id));
       return daCartela.length ? daCartela : ids.slice(0, 1);
-    }))] };
+    }))], ...(!inteiras && !citado && { tambem: true }) };
   };
 
   // Entende o que o microfone já ouviu: uma lista de trechos, cada um com as alternativas, da mais provável à menos.
@@ -538,6 +539,9 @@
       if (novo.duvida && novo.id === antigo.id) return true;
       return novo.id === antigo.id && (novo.pontos === antigo.pontos || (novo.pontos > 0 && antigo.pontos > 0 && P.porExtenso(antigo.pontos).endsWith(P.porExtenso(novo.pontos))));
     }
+    // A lista não diz quais casas citou, mas acaba em "e o dois" quando diz o que já foi.
+    const eLista = respondido && !respondido.casas && !['marca', 'graca', 'lider', 'vez', 'chance', 'desfaz'].some((x) => respondido[x]);
+    if (pedido.tambem && eLista) return true;
     return Boolean(pedido.casas && respondido?.casas) && pedido.casas.every((id) => respondido.casas.includes(id));
   };
 
@@ -569,7 +573,7 @@
     return falta < resta ? `${nome}, dá sim: ${faltam}, e ainda pode fazer ${resta}.` : `${nome}, não dá mais: ${faltam}, e só pode fazer ${resta}.`;
   };
 
-  // O texto da resposta, com o nome primeiro, e as casas para piscar na cartela.
+  // O texto da resposta, com o nome primeiro, menos na lista, e as casas para piscar na cartela.
   P.responder = (partida, { j, casas, graca, lider, vez, chance }) => {
     if (chance) return { texto: P.dizerChance(partida, j, true), abertas: [], usadas: [] };
     if (vez) return { texto: dizerVez(partida, j, vez), abertas: [], usadas: [] };
