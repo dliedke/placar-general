@@ -17,34 +17,59 @@ It opens in Portuguese on a device set to Portuguese, and in English on any othe
 ## How to use it
 
 1. Choose 2, 3 or 4 players and 5 or [10 dice](#with-ten-dice), write the names in table order and tap **Start**. To change the order, drag by the number. The first one starts, and wins stay with the name.
+
 2. After rolling the dice, tap the box on the card and then the points you got. Only possible values show up.
+
 3. Got nothing? Tap a box and then **Scratch**.
 
 Or tap the camera, at the bottom, and let the phone read the dice for you.
 
 - **Live score**: the top shows each total, who is winning and by how much. Whoever is ahead wears the crown.
+
 - **A color for each player**: blue, red, green and purple, in table order. The painted column belongs to whoever's turn it is.
+
 - **What is a full house again?** Tap the name of the box, on the left, to see the rule, what it is worth and an example with dice.
+
 - **What's good?** The button slowly says what is still open for whoever's turn it is: "Ones, threes, fours, full house and general." With nothing filled in, it says "All of them." With up to three boxes filled, it says "Everything but twos."
+
 - **Read the dice with the camera**: tap the camera, at the bottom, and point at the dice, on a plain table or cloth. It can be from above or a bit from the side, because only the top face counts, and the dice can have different colors. If a die has too much glare, the reading is not accepted, and the app asks you to change the angle or the light. It reads by itself and shows what whoever's turn it is can score, with the best options highlighted. One tap scores, and the voice confirms: "9 on threes". Wrong reading? Tap the die until it is right, or tap **Read again**. The image never leaves the phone.
+
 - **Best options**: the **best in the long run** counts the points you get now and what the other boxes can still give. That is why it is sometimes better to scratch the ones than to spend the sixes on a single die. When it is not the one with the **most points now**, both show up side by side, and the second one says how much it usually costs by the end. If they are the same, only one shows up. It does not look at the other players' score, and the choice is yours.
+
 - **Score out loud**: turn on the microphone at the top of the card and say "16 on the 4s" or "full house on the first roll". See [how to score by voice](#how-to-score-by-voice).
+
 - **Ask out loud**: with the microphone on, just ask and the scorecard answers, without anyone touching the phone. See [what you can ask](#what-you-can-ask).
+
 - **End of the game**: the voice says who won, by how many points, and each total. Other than that, it only speaks when you ask something, and to confirm what was scored, by voice, touch or camera.
+
 - **Change the turn**: tap **Your turn**, at the bottom, and choose who plays now. You can also tap the player's name, at the top, and then **Pass the turn**. At the start of a round, the table order goes on from that player. In the middle, they go first, and whoever was skipped plays next.
+
 - **Change a name**: tap the name, at the top of the card. Points and wins stay with the player.
+
 - **Does the voice say a name wrong?** In the same window, listen and write it the way it sounds. This does not change the name on the screen.
+
 - **Silence the voice**: tap anywhere on the screen.
+
 - **Screen on**: with the card open, the screen does not turn off by itself. In battery saver, the phone may not allow it.
+
 - **Light or dark**: the app follows the device theme until you use the switch at the top. After that, your choice stays.
+
 - **Made a mistake?** Use **Undo**, or tap the box to fix or erase it.
+
 - **Party**: a general gets a party on the screen, an even bigger one for a double general, and the end of the game does too, with confetti for the winner. When the device asks for less motion, the confetti falls slower and without spinning.
+
 - **Previous games**: on the home screen, which opens with **New**, and at the end of the game. Shows the day, who played, who won and everyone's points. Only finished games are listed. The last 300 are kept, and you can clear the list.
+
 - **Table records**: in the same places. Shows how many games each player won, who is on a streak, the highest score, the biggest blowout, the closest win, the generals and who scratches the most. They come from the previous games, with 5 and 10 dice kept apart. Clearing the list clears the records.
+
 - **New record**: whoever beats the highest score of the table sees it at the end of the game. It only counts after three games.
+
 - **Share the result**: at the end of the game, makes an image with the podium and opens the phone's list of apps, WhatsApp included. Where the browser does not allow it, the image is saved on the device.
+
 - **The same scorecard on every device**: on the home screen, tap **Sign in with Google** and use the same account on each one. See [how it works](#the-same-scorecard-on-every-device).
+
 - **Play again** keeps the players, adds the win and lets the next one at the table start.
+
 - **Clear everyone's wins**: on the home screen, which opens with **New**. It only shows up when someone has a win, asks for confirmation and does not touch the game in progress.
 
 The game is kept only on the device, unless you sign in with Google. When a new version comes out, the app updates itself and the game goes on. The version number is at the bottom of the home screen.
@@ -54,9 +79,13 @@ The game is kept only on the device, unless you sign in with Google. When a new 
 With the same Google Account, these go from one device to the other: previous games, records, names, how to say each one, wins and the game in progress. Language, theme and microphone belong to each device.
 
 - The app syncs when it opens, when you come back to it and shortly after each score. It is not live: score on one device at a time.
+
 - If two devices are in the middle of different games, each one stays in its own.
+
 - Clearing the previous games clears them everywhere.
+
 - It is kept in a hidden folder in your Google Drive. The scorecard can't see your other files, and there is no server.
+
 - Without signing in, or without internet, everything works the same, only on that device.
 
 ### How to score by voice
