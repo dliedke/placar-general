@@ -134,6 +134,12 @@ O placar também responde a perguntas como "como eu ganho esse jogo?", "por que 
 
 Elas vêm ligadas. Para desligar, toque no microfone e use a chave **Respostas engraçadas**. O app lembra a escolha.
 
+### Placar falante
+
+Para um placar que fala mais, ligue a chave **Placar falante**, na tela inicial ou na janela do microfone. Ela vem desligada.
+
+De vez em quando, no sorteio, ele comenta a jogada ("risquei a fula. Um minuto de silêncio por essa casa."), avisa quem passou na frente e a última rodada, dá uma dica a quem vai jogar ("Dica para Ana: não gaste o seis com um dado só.") e cutuca quem demora. Depois da câmera, pode dar um palpite sobre os dados. O comentário de uma marca também aparece escrito no topo, e um toque na tela cala a voz.
+
 ### Sobre o microfone
 
 O botão do microfone fica cheio enquanto está ouvindo. Só com a borda, ele está ligado, mas fechado por um instante: a voz está falando ou o navegador está religando. Espere encher para falar.

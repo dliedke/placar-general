@@ -157,7 +157,7 @@
   // ---------- Voz e ouvido ----------
   // Qualquer toque na tela cala a voz. `calou` avisa o botão "O que é bom?" que este toque era só para calar.
   let calou = false;
-  document.addEventListener('pointerdown', () => { calou = calar(); despedida = false; ajustarOuvido(); }, true);
+  document.addEventListener('pointerdown', () => { calou = calar(); despedida = false; mexeram = Date.now(); ajustarOuvido(); }, true);
 
   // Fala com o microfone fora do caminho. No iPhone ele tem que fechar antes de a voz começar.
   const dizer = (texto, ritmo = 1, aoTerminar = null) => {
@@ -182,22 +182,37 @@
   let despedida = false;
   const despedir = () => {
     despedida = true;
-    dizer(P.falaFinal(partida), 1, () => { despedida = false; });
+    dizer(`${P.falaFinal(partida)}${ligado.falante ? ` ${comentarista.fim(partida).fala}` : ''}`, 1, () => { despedida = false; });
   };
+
+  // O placar falante, para quem liga: de vez em quando comenta a jogada, dá uma dica ou brinca (js/comentarios.js).
+  const comentarista = P.criarComentarista();
+  const comentar = ({ texto, fala }, falar = dizer) => { avisar(texto); falar(fala); };
+  // Quem demora pode ouvir uma cutucada: uma só até a próxima marca, e nem sempre. Conta a partir do último toque ou da última fala.
+  let mexeram = Date.now();
+  let paciencia = Infinity;
+  const novaPaciencia = () => { mexeram = Date.now(); paciencia = Math.random() < 0.5 ? 60000 + Math.random() * 60000 : Infinity; };
+  setInterval(() => {
+    if (!ligado.falante || !jogando() || document.visibilityState !== 'visible' || !parado() || Date.now() - mexeram < paciencia) return;
+    paciencia = Infinity;
+    comentar(comentarista.espera(partida), dizerInteiro);
+  }, 3000);
 
   // Dois jeitos de ouvir, e a pessoa escolhe: o do navegador, que apita em alguns celulares, e o que entende no aparelho.
   const CHAVE_OUVIDO = 'placar-general:ouvido';
-  // Marcar por voz e as respostas engraçadas vêm ligados, e quem não quer desliga na folha do microfone.
-  const ligado = { marcas: true, gracas: true };
-  for (const id of Object.keys(ligado)) try { ligado[id] = localStorage.getItem(`placar-general:${id}`) !== 'nao'; } catch { /* navegação privada */ }
+  // Marcar por voz e as respostas engraçadas vêm ligados, e quem não quer desliga na folha do microfone. O placar falante vem desligado.
+  const ligado = { marcas: true, gracas: true, falante: false };
+  for (const id of Object.keys(ligado)) try { ligado[id] = (localStorage.getItem(`placar-general:${id}`) ?? (ligado[id] ? 'sim' : 'nao')) !== 'nao'; } catch { /* navegação privada */ }
   const chave = (id, titulo, detalhe, aoMudar) => el('button', { type: 'button', class: 'chave', role: 'switch', 'aria-checked': String(ligado[id]), onclick: (e) => {
     ligado[id] = !ligado[id];
     e.currentTarget.setAttribute('aria-checked', String(ligado[id]));
     try { localStorage.setItem(`placar-general:${id}`, ligado[id] ? 'sim' : 'nao'); } catch { /* vale só até fechar */ }
     aoMudar?.();
   } }, el('span', {}, el('b', {}, titulo), el('small', {}, detalhe)), el('i', { 'aria-hidden': 'true' }));
+  const chaveFalante = () => chave('falante', t('Placar falante', 'Chatty scorecard'), t('De vez em quando comenta, dá dicas e brinca', 'Now and then it comments, gives tips and jokes'), () => { if (ligado.falante) comentar(comentarista.ligou()); });
   let dica = 0;
   const entender = (trechos) => {
+    mexeram = Date.now();
     const pedido = P.escutar(partida, trechos, ligado.gracas, ligado.marcas);
     clearTimeout(dica);
     // "General" sozinho não marca. Espera um instante, porque ainda pode virar "general é bom".
@@ -339,6 +354,7 @@
           el('span', {}, el('b', {}, OUVIDOS[id][0]), el('small', {}, OUVIDOS[id][1]))))))
         : el('p', { class: 'recado' }, OUVIDOS[ouvido][1]),
       chave('gracas', t('Respostas engraçadas', 'Funny answers'), t('Para quem pergunta "por que eu sou tão ruim?"', 'For those who ask "why am I so bad?"')),
+      chaveFalante(),
       el('div', { class: 'acoes fixa' }, el('button', { type: 'button', class: 'principal', onclick: () => { folha.close(); ligarMicrofone(); } }, t('Ligar o microfone', 'Turn on the microphone'))));
   };
 
@@ -461,6 +477,7 @@
       e.preventDefault();
       partida = P.novaPartida({ nomes: nomes.slice(0, escolha.quantos), cartela: P.cartelaPara(escolha.dados, escolha.cartela), dados: escolha.dados }, base);
       guardar();
+      if (ligado.falante) comentar(comentarista.inicio(partida)); // antes da cartela, que abriria o microfone
       telaCartela();
     };
 
@@ -500,7 +517,7 @@
           el('button', { type: 'submit', class: 'principal' }, t('Começar', 'Start')),
           emAndamento && el('p', { class: 'cuidado' }, t('Começar apaga a partida em andamento.', 'Starting erases the game in progress.')),
           base && el('button', { type: 'button', class: 'simples', onclick: telaCartela }, t('Voltar para a cartela', 'Back to the scorecard')))),
-      el('nav', { class: 'mais', 'aria-label': t('Mais', 'More') }, botaoPartidas(icone('trofeu')), botaoRecordes(icone('medalha')), botaoConta(), linkFrases(t('O que dizer em voz alta', 'What to say out loud'), icone('fala')), botaoInstalar(), limpar),
+      el('nav', { class: 'mais', 'aria-label': t('Mais', 'More') }, chaveFalante(), botaoPartidas(icone('trofeu')), botaoRecordes(icone('medalha')), botaoConta(), linkFrases(t('O que dizer em voz alta', 'What to say out loud'), icone('fala')), botaoInstalar(), limpar),
       el('p', { class: 'versao' }, `${t('Versão', 'Version')} ${VERSAO}`),
     );
     scrollTo(0, 0);
@@ -608,6 +625,7 @@
     partes.desfazer.disabled = !partida.historico.length;
     partes.resultado.hidden = !fim;
     partes.microfone.hidden = fim || !ouvido;
+    novaPaciencia();
     ajustarOuvido();
   };
 
@@ -645,8 +663,8 @@
 
   // O que o placar entendeu, ou por que não marcou, aparece escrito por um instante.
   let apagar = 0;
-  const avisar = (texto) => {
-    aviso.textContent = texto;
+  const avisar = (texto, comentario = null) => {
+    aviso.replaceChildren(texto, ...(comentario ? [el('small', {}, comentario)] : []));
     aviso.className = 'dito';
     clearTimeout(apagar);
     apagar = setTimeout(() => { aviso.className = 'so-leitor'; }, 5000);
@@ -665,15 +683,19 @@
     }
     const dono = corrige ? ultimaFalada.j : j;
     const jaTinhaAcabado = P.acabou(partida);
+    const nova = marca.pontos !== null && partida.jogadores[dono].marcas[marca.id] === undefined;
+    const antes = P.comoEsta(partida);
     ultimaFalada = { j: dono, id: marca.id, pontos: marca.pontos, quando: agora };
     marcar(dono, P.casa(partida, marca.id), marca.pontos);
     const feita = { id: marca.id, pontos: marca.pontos };
-    avisar(P.dizerMarca(partida, dono, feita));
+    // Só comenta marca nova: nem correção nem a que já veio com uma pergunta.
+    const comentario = ligado.falante && nova && !corrige && !vez ? comentarista.marca(partida, { j: dono, casa: P.casa(partida, marca.id), pontos: marca.pontos, antes }) : null;
+    avisar(P.dizerMarca(partida, dono, feita), comentario?.texto);
     if (P.acabou(partida) && !jaTinhaAcabado) return; // a voz já está dizendo quem ganhou
     // Quem ouve um erro corrige em seguida: o tempo para isso conta a partir do fim da fala.
     const falada = ultimaFalada;
     const perguntou = vez ? ` ${P.responder(partida, { j, vez }).texto}` : ''; // "16 no 4, quem é agora?"
-    falar(P.confirmar(pedido) + perguntou, 1, () => { falada.quando = Date.now(); });
+    falar(P.confirmar(pedido) + perguntou + (comentario ? ` ${comentario.fala}` : ''), 1, () => { falada.quando = Date.now(); });
   };
 
   // Marcada no toque, na cartela ou depois da câmera: confirma na tela e na voz, igual a quem marca falando.
@@ -783,6 +805,14 @@
         outras.length > 0 && el('div', { class: 'riscaveis' }, outras.map((casa) => el('button', { type: 'button', class: 'tentar', 'aria-label': `${t('Riscar', 'Scratch')} ${casa.nome}`, onclick: () => marcarNoToque(j, casa, 0) }, casa.nome)))].filter(Boolean));
     };
 
+    // O palpite do placar falante, sobre a primeira das melhores opções. Só na voz, porque na tela ela já está em destaque.
+    const palpitar = () => {
+      const palpite = ligado.falante && !faces.includes(0) && comentarista.camera(partida, P.melhoresOpcoes(partida, P.abertas(partida, j), faces)[0]);
+      if (!palpite) return;
+      Object.values(ouvidos).forEach((o) => o.respondeu({ j, casas: [palpite.casa.id] })); // o nome da casa, se voltar pelo microfone, é eco
+      dizerInteiro(palpite.fala);
+    };
+
     const esta = P.criarCamera({
       quantos: () => quantos, visor, dizer, perto: true,
       aoAbrir: () => { moldura.hidden = false; moldura.classList.remove('lida'); },
@@ -796,6 +826,7 @@
         if (camera !== esta || faces !== estas) return; // fecharam a folha ou já estão lendo de novo
         mostrar();
         folha.scrollTop = 0;
+        palpitar();
       },
     });
     const ligar = async () => {
@@ -1000,6 +1031,7 @@
           folha.close();
           partida = P.revanche(partida);
           guardar();
+          if (ligado.falante) comentar(comentarista.inicio(partida));
           telaCartela();
         } }, t('Jogar de novo', 'Play again')),
         mandar,
@@ -1028,6 +1060,7 @@
   // Voltar para o app aberto também procura versão nova: no celular ele quase nunca é fechado de verdade.
   let registro = null;
   document.addEventListener('visibilitychange', () => {
+    mexeram = Date.now();
     if (document.visibilityState === 'hidden') { calar(); camera?.pausar(); }
     else registro?.update().catch(() => {});
     ajustarOuvido();

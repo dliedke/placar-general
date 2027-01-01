@@ -72,6 +72,16 @@
   P.fazerConta = (partida, ids) => { P.quantoRende(partida, ids.map((id) => P.casa(partida, id))); const { chave, rende } = contasDe(partida); return { chave, rende }; };
   P.trazerConta = (partida, { chave, rende }) => { const c = contasDe(partida); if (c.chave === chave) rende.forEach((v, i) => { if (!Number.isNaN(v)) c.rende[i] = v; }); };
 
+  // A casa que menos faz falta, para riscar quando tudo dá errado. Com muitas casas e dez dados, a conta exata demora, e vale a que rende
+  // menos sozinha.
+  P.menosFalta = (partida, casas) => {
+    const c = contasDe(partida);
+    const todas = conjuntoDe(c, casas);
+    const exata = 2 ** casas.length * c.mesa.todos < MAIOR_CONTA / 15;
+    const sobra = (casa) => { const uma = conjuntoDe(c, [casa]); return exata ? quantoRende(c, todas & ~uma) : -quantoRende(c, uma); };
+    return casas.map((casa) => ({ casa, rende: sobra(casa) })).reduce((a, b) => (b.rende > a.rende + IGUAL ? b : a)).casa;
+  };
+
   // As duas para a pessoa escolher, cada uma com a casa e os `pontos`, que são zero na de riscar. Primeiro a que rende mais até o fim, e
   // depois a de mais pontos agora, com o que ela perde até o fim (`perde`, ou null quando a conta é aproximada, porque aí o número
   // engana). Se as duas são a mesma, vem uma só. A de mão não entra, porque só a pessoa sabe se foi no primeiro lance.

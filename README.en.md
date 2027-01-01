@@ -134,6 +134,12 @@ The scorecard also answers things like "how do I win this game?", "why do I alwa
 
 They come turned on. To turn them off, tap the microphone and use the **Funny answers** switch. The app remembers your choice.
 
+### Chatty scorecard
+
+For a scorecard that talks more, turn on the **Chatty scorecard** switch, on the home screen or in the microphone window. It comes turned off.
+
+Now and then, by chance, it comments on the play ("scratched full house. A minute of silence for that box."), says who took the lead and when the last round starts, gives a tip to whoever plays next ("A tip for Ana: don't waste the sixes on a single die.") and nudges whoever takes too long. After the camera, it may share a hunch about the dice. The comment on a score also shows at the top, and a tap on the screen silences the voice.
+
 ### About the microphone
 
 The microphone button is filled while it is listening. With only the outline, it is on but closed for a moment: the voice is speaking or the browser is turning it back on. Wait until it fills to speak.

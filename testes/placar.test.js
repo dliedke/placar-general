@@ -1038,7 +1038,7 @@ test('todo arquivo das páginas leva o ?v= da versão do sw.js, para o celular n
   const ler = (f) => require('node:fs').readFileSync(require('node:path').join(__dirname, '..', f), 'utf8');
   const versao = ler('sw.js').match(/const VERSAO = (\d+);/)[1];
   const daPagina = (f) => [...ler(f).matchAll(/(?:src|href)="([^"]+\.(?:js|css|webmanifest)[^"]*)"/g)].map((m) => m[1]);
-  assert.equal(daPagina('index.html').length, 25);
+  assert.equal(daPagina('index.html').length, 26);
   assert.equal(daPagina('frases.html').length, 9);
   assert.ok(ler('sw.js').includes("'frases.html'"));
   const arquivos = [...daPagina('index.html'), ...daPagina('frases.html')];
