@@ -50,7 +50,7 @@ globalThis.Vosk = { Model: class {
   terminate() { this.desligado = true; }
 } };
 
-for (const a of ['regras', 'gracas', 'perguntas', 'estado', 'voz', 'ouvido', 'vocabulario', 'ouvido-local']) require(`../js/${a}.js`);
+for (const a of ['idioma', 'regras', 'gracas', 'perguntas', 'estado', 'voz', 'ouvido', 'vocabulario', 'ouvido-local']) require(`../js/${a}.js`);
 const P = globalThis.Placar;
 const partida = P.novaPartida({ nomes: ['Ana', 'Beto'] });
 const entender = (trechos) => P.escutar(partida, trechos);

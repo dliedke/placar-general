@@ -1,10 +1,14 @@
 # Placar do General
 
+**Português** · [English](README.en.md)
+
 Marca os pontos do General, o jogo de dados, no celular. Você joga com dados de verdade, e o app cuida da cartela, da soma e da vez de cada um.
 
 ## [▶ Abrir o placar](https://dliedke.github.io/placar-general/)
 
 Feito para o celular e o iPad, em pé ou deitado, direto no navegador. Para usar como app, toque em **Adicionar à tela inicial**, embaixo de **Começar**. Depois da primeira visita, ele abre até sem internet.
+
+Abre em português no aparelho que está em português, e em inglês nos outros. Para trocar, toque em **EN** ou **PT**, no topo da tela inicial.
 
 | A cartela | Marcar um ponto | Fim do jogo |
 | --- | --- | --- |
@@ -47,7 +51,7 @@ A partida fica guardada só no aparelho, a não ser que você entre com o Google
 
 ### O mesmo placar em todos os aparelhos
 
-Com a mesma conta do Google, vão de um aparelho para o outro as partidas anteriores, os recordes, os nomes, o jeito de falar cada um, as vitórias e a partida em andamento. Tema e microfone são de cada aparelho.
+Com a mesma conta do Google, vão de um aparelho para o outro as partidas anteriores, os recordes, os nomes, o jeito de falar cada um, as vitórias e a partida em andamento. Idioma, tema e microfone são de cada aparelho.
 
 - O app junta tudo ao abrir, ao voltar para ele e pouco depois de cada marca. Não é ao vivo: marque em um aparelho por vez.
 - Se dois aparelhos estão no meio de partidas diferentes, cada um continua na sua.
@@ -115,7 +119,7 @@ O app lembra se você deixou o microfone ligado. Ao abrir de novo, toque uma vez
 | Apito | o microfone abre uma vez e fica aberto | alguns celulares apitam cada vez que ele reabre |
 | Nomes diferentes | se dois na mesa têm nomes que ele não conhece, pode não responder sobre eles | depende do navegador |
 
-Na primeira vez, o sem apito demora para ficar pronto. Dá para fechar a janela e continuar jogando: ele liga sozinho. Só aparece o que o aparelho aceita.
+Na primeira vez, o sem apito demora para ficar pronto. Dá para fechar a janela e continuar jogando: ele liga sozinho. Só aparece o que o aparelho aceita. O microfone ouve na língua do app. Trocou de língua, o sem apito baixa a outra na primeira vez.
 
 Se o celular derruba o microfone no meio do jogo, o app percebe e abre outro sozinho, em menos de meio minuto. Se a internet cai, o do navegador tenta de novo por mais de um minuto antes de desligar.
 
@@ -172,8 +176,11 @@ No Visual Studio 2026, abra `PlacarGeneral.slnx` e tecle F5 (precisa do .NET 11;
 
 Testes: `node --test testes/*.test.js`
 
+Todo texto da tela e da voz passa por `P.t('em português', 'in English')`.
+
 | Arquivo | O que faz |
 | --- | --- |
+| `js/idioma.js` | português ou inglês |
 | `js/regras.js` | cartelas, pontos possíveis, soma, vez, frases e o que ainda é bom |
 | `js/estado.js` | criar a partida, marcar, desfazer e guardar, e a lista das que terminaram |
 | `js/recordes.js` | as contas dos recordes da mesa |
@@ -183,21 +190,21 @@ Testes: `node --test testes/*.test.js`
 | `js/festa.js` | o confete |
 | `js/tema.js` | claro ou escuro |
 | `js/voz.js` | a voz do aparelho |
-| `js/perguntas.js` | entender as perguntas em voz alta e montar as respostas |
-| `js/gracas.js` | as perguntas de brincadeira e as respostas engraçadas |
+| `js/perguntas.js` e `js/perguntas-en.js` | entender as perguntas em voz alta e montar as respostas |
+| `js/gracas.js` e `js/gracas-en.js` | as perguntas de brincadeira e as respostas engraçadas |
 | `js/ouvido.js` | o microfone do navegador |
 | `js/ouvido-local.js` | o microfone sem apito, que entende a fala no aparelho |
-| `js/vocabulario.js` | as palavras e os nomes que o sem apito espera ouvir |
+| `js/vocabulario.js` e `js/vocabulario-en.js` | as palavras e os nomes que o sem apito espera ouvir |
 | `js/dados.js` | achar os dados e ler as faces em uma imagem |
 | `js/sugestao.js` | a melhor opção com os dados que saíram |
 | `js/camera.js` | abrir a câmera, decidir quando a leitura vale e desenhar por cima |
 | `js/app.js` | as telas |
-| `dados.html` e `js/dados-teste.js` | a página para testar a câmera e guardar a foto que ela errou |
+| `dados.html` e `js/dados-teste.js` | a página para testar a câmera e guardar a foto que ela errou, só em português |
 | `frases.html` e `js/frases.js` | a página com todas as frases |
 | `sw.js` | uso sem internet e troca de versão |
 
 O GitHub Pages publica o `main`. Ao mudar um arquivo do app, aumente `VERSAO` no `sw.js` e o `?v=` dos arquivos no `index.html`, no `frases.html` e no `dados.html`, senão o celular pode seguir com a versão antiga. Os testes conferem se todos batem.
 
-O microfone sem apito usa o [Vosk](https://alphacephei.com/vosk/), pelo [vosk-browser](https://github.com/ccoreilly/vosk-browser), e o modelo pequeno de português, os dois com licença Apache 2.0. Eles não ficam no repositório: o celular baixa de fora quando alguém escolhe essa opção.
+O microfone sem apito usa o [Vosk](https://alphacephei.com/vosk/), pelo [vosk-browser](https://github.com/ccoreilly/vosk-browser), e o modelo pequeno de cada língua, todos com licença Apache 2.0. Eles não ficam no repositório: o celular baixa de fora quando alguém escolhe essa opção.
 
 As fontes são a Barlow Semi Condensed e, nos títulos, a Shrikhand, com licença em `fontes/OFL.txt`.

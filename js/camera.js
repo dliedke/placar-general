@@ -81,7 +81,7 @@
   // Ao vivo, cada leitura é um voto. Uma sozinha pode errar, por tremida ou reflexo: para quando a mesma ganha VOTOS das últimas
   // JANELA, e fica com a foto em que ela saiu melhor.
   const VOTOS = 3; const JANELA = 5;
-  const REFLEXO = 'Tem muito reflexo nos dados. Mude o ângulo ou a luz';
+  const REFLEXO = P.t('Tem muito reflexo nos dados. Mude o ângulo ou a luz', 'Too much glare on the dice. Change the angle or the light');
 
   // `quantos` diz com quantos dados se joga, `visor` é o canvas, `dizer` recebe o que escrever, `aoAbrir` avisa que a imagem apareceu e `aoLer` recebe a leitura final. Com `perto`, a foto lida aparece
   // aproximada nos dados.
@@ -95,7 +95,9 @@
 
     const concluir = (leitura) => {
       P.desenharLeitura(visor, leitura, comBolinhas(), perto);
-      dizer(leitura.reflexos.length ? `${REFLEXO} e leia de novo, ou complete embaixo.` : !leitura.todos ? 'Faltou dado. Tente mais de perto, mais de cima ou com menos reflexo, ou complete embaixo.' : leitura.dados.every(P.dadoCerto) ? `Li os ${porExtenso()} dados.` : `Li os ${porExtenso()}, mas confira os de amarelo.`);
+      dizer(leitura.reflexos.length ? `${REFLEXO}${P.t(' e leia de novo, ou complete embaixo.', ' and read again, or fill in below.')}`
+        : !leitura.todos ? P.t('Faltou dado. Tente mais de perto, mais de cima ou com menos reflexo, ou complete embaixo.', 'Some dice are missing. Try closer, from higher up or with less glare, or fill in below.')
+        : leitura.dados.every(P.dadoCerto) ? P.t(`Li os ${porExtenso()} dados.`, `Read all ${porExtenso()} dice.`) : P.t(`Li os ${porExtenso()}, mas confira os de amarelo.`, `Read all ${porExtenso()}, but check the yellow ones.`));
       aoLer(leitura);
     };
     const tirar = () => { const c = document.createElement('canvas'); c.width = video.videoWidth; c.height = video.videoHeight; c.getContext('2d').drawImage(video, 0, 0); return { fonte: c, larg: c.width, alt: c.height }; };
@@ -117,7 +119,8 @@
         const n = leitura.dados.length;
         const certeza = Math.min(1, ...leitura.dados.map((d) => d.certeza));
         votos = [...votos, { faces: leitura.todos && certeza > 0.55 ? leitura.dados.map((d) => d.face).sort().join('') : '', certeza, leitura }].slice(-JANELA);
-        dizer(leitura.reflexos.length ? `${REFLEXO}.` : leitura.todos ? `Vi os ${porExtenso()}. Segure firme...` : n ? `Vi ${n} de ${quantos()}. Chegue mais perto ou olhe mais de cima.` : 'Aponte para os dados.');
+        dizer(leitura.reflexos.length ? `${REFLEXO}.` : leitura.todos ? P.t(`Vi os ${porExtenso()}. Segure firme...`, `I see all ${porExtenso()}. Hold still...`)
+          : n ? P.t(`Vi ${n} de ${quantos()}. Chegue mais perto ou olhe mais de cima.`, `I see ${n} of ${quantos()}. Get closer or look from higher up.`) : P.t('Aponte para os dados.', 'Point at the dice.'));
         const { iguais, melhor } = maisVotada();
         if (iguais >= VOTOS) { fechar(); concluir(melhor); return; }
       }
@@ -131,7 +134,7 @@
       abrir: async () => {
         fechar();
         const minha = vez;
-        dizer('Abrindo a câmera...');
+        dizer(P.t('Abrindo a câmera...', 'Opening the camera...'));
         let novo = null;
         try {
           novo = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
@@ -147,7 +150,7 @@
           soltar(novo);
           if (vez !== minha) return false;
           fechar();
-          dizer(e.name === 'NotAllowedError' ? 'O celular não deixou abrir a câmera. Libere nas permissões do site, ou use uma foto.' : 'Não consegui abrir a câmera. Use uma foto.');
+          dizer(e.name === 'NotAllowedError' ? P.t('O celular não deixou abrir a câmera. Libere nas permissões do site, ou use uma foto.', 'The phone blocked the camera. Allow it in the site permissions, or use a photo.') : P.t('Não consegui abrir a câmera. Use uma foto.', 'Could not open the camera. Use a photo.'));
           return false;
         }
       },
@@ -162,7 +165,7 @@
       lerFoto: async (arquivo) => {
         fechar();
         const minha = vez;
-        dizer('Lendo a foto...');
+        dizer(P.t('Lendo a foto...', 'Reading the photo...'));
         try {
           const fonte = await createImageBitmap(arquivo);
           if (vez !== minha) return;
@@ -170,7 +173,7 @@
           aoAbrir?.();
           P.desenharLeitura(visor, foto);
           setTimeout(() => { if (vez === minha) concluir(lerCaprichado(foto, quantos())); }, 30); // deixa a foto aparecer antes da conta
-        } catch { dizer('Não consegui abrir esta foto. Tente outra, em JPG.'); }
+        } catch { dizer(P.t('Não consegui abrir esta foto. Tente outra, em JPG.', 'Could not open this photo. Try another one, in JPG.')); }
       },
     };
   };

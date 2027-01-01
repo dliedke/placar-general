@@ -38,15 +38,25 @@
     return cortou;
   };
 
+  // A voz da língua do placar, de preferência com o sotaque certo. Em inglês, os aparelhos da Apple listam também vozes de brincadeira,
+  // e a preferida da pessoa vem marcada como `default`.
+  const DE_BRINCADEIRA = /^(?:albert|bad news|bahh|bells|boing|bubbles|cellos|fred|good news|jester|junior|kathy|organ|ralph|superstar|trinoids|whisper|wobble|zarvox)\b/i;
+  const acharVoz = (todas) => {
+    const familia = P.lingua.slice(0, 2);
+    const serias = todas.filter((v) => v.lang.toLowerCase().startsWith(familia) && !(P.ingles && DE_BRINCADEIRA.test(v.name ?? '')));
+    const certas = serias.filter((v) => v.lang.replace('_', '-').toLowerCase().startsWith(P.lingua.toLowerCase()));
+    return (P.ingles && (certas.find((v) => v.default) ?? serias.find((v) => v.default))) || certas[0] || serias[0];
+  };
+
   // A primeira fala tem que sair de um toque: o celular não deixa a página falar sozinha. Ritmo 1 é o normal do aparelho.
   // `aoTerminar` roda quando a fala acaba, é cortada ou falha.
   P.falar = (texto, ritmo = 1, aoTerminar = null) => {
     if (!tem) return;
     try {
       const vozes = speechSynthesis.getVoices();
-      const voz = vozes.find((v) => /^pt[-_]BR/i.test(v.lang)) || vozes.find((v) => /^pt/i.test(v.lang));
+      const voz = acharVoz(vozes);
       const fala = new SpeechSynthesisUtterance(texto);
-      fala.lang = 'pt-BR';
+      fala.lang = P.lingua;
       fala.rate = ritmo;
       // Alguns navegadores do Android nunca listam as vozes. Aí vai só o idioma e o aparelho escolhe.
       if (voz) Object.assign(fala, { voice: voz, lang: voz.lang });
@@ -83,7 +93,7 @@
     const seguir = () => { if (!foi) { foi = true; pronto(); } };
     try {
       const baixinha = new SpeechSynthesisUtterance('a');
-      Object.assign(baixinha, { lang: 'pt-BR', volume: 0.01, rate: 2, onend: seguir, onerror: seguir });
+      Object.assign(baixinha, { lang: P.lingua, volume: 0.01, rate: 2, onend: seguir, onerror: seguir });
       speechSynthesis.speak(baixinha);
       setTimeout(seguir, SEM_FIM);
     } catch { seguir(); }

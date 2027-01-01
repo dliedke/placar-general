@@ -20,7 +20,7 @@
     })).filter((m) => m.partidas.length);
   };
   // "5 dados, Clássica" ou, com dez, só "10 dados".
-  P.nomeDoJogo = (p, comCartela = true) => `${P.quantosDados(p)} dados${comCartela && P.quantosDados(p) === 5 ? `, ${P.CARTELAS[p.cartela].nome}` : ''}`;
+  P.nomeDoJogo = (p, comCartela = true) => `${P.quantosDados(p)} ${P.t('dados', 'dice')}${comCartela && P.quantosDados(p) === 5 ? `, ${P.CARTELAS[p.cartela].nome}` : ''}`;
 
   // Recebe as partidas de uma mesa só. Quem empata em primeiro ganha uma vitória cada, como na cartela. Recorde igualado
   // continua com quem fez primeiro. Partida que terminou toda no zero não tem ganhador.

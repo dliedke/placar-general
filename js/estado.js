@@ -19,12 +19,14 @@
     return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : padrao;
   };
 
+  P.semNome = (i) => `${P.t('Jogador', 'Player')} ${i + 1}`;
+
   // De 2 a 4 jogadores. Nome vazio vira "Jogador 1", e nome repetido ganha um número.
   P.arrumarNomes = (nomes) => {
     const prontos = [];
     const quantos = Math.min(P.MAX_JOGADORES, Math.max(P.MIN_JOGADORES, nomes.length));
     Array.from({ length: quantos }, (_, i) => nomes[i]).forEach((bruto, i) => {
-      const nome = String(bruto ?? '').trim().replace(/\s+/g, ' ').slice(0, P.MAX_NOME) || `Jogador ${i + 1}`;
+      const nome = String(bruto ?? '').trim().replace(/\s+/g, ' ').slice(0, P.MAX_NOME) || P.semNome(i);
       let livre = nome;
       for (let n = 2; prontos.includes(livre); n++) livre = `${nome} ${n}`;
       prontos.push(livre);

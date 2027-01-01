@@ -1,6 +1,7 @@
 // A leitura dos dados pela câmera e a melhor opção com eles. As fotos são desenhadas aqui: dados vistos de cima ou de lado, com borda e ruído.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+require('../js/idioma.js');
 require('../js/regras.js');
 require('../js/dados.js');
 require('../js/sugestao.js');

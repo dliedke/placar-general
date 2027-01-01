@@ -40,7 +40,7 @@
     c.fillStyle = cor.raios;
     for (let i = 0; i < 24; i++) { c.beginPath(); c.moveTo(meio, 210); c.arc(meio, 210, 1500, (i * Math.PI) / 12, ((i + .5) * Math.PI) / 12); c.fill(); }
 
-    escrever('Placar do', meio, 96, 900, 58, cor['sobre-fundo']);
+    escrever(P.t('Placar do', 'Dice scorecard'), meio, 96, 900, 58, cor['sobre-fundo']);
     c.font = '400 210px Shrikhand, Barlow, sans-serif';
     c.lineJoin = 'round';
     c.lineWidth = 16;
@@ -67,7 +67,7 @@
       const topo = chao - DEGRAUS[x.lugar];
       caixa(esquerda, topo, largura, DEGRAUS[x.lugar], [32, 32, 0, 0], cores(`j${x.i}`).cor);
       escrever(String(x.total), centro, topo + 100, largura - 24, 100, '#ffffff');
-      escrever(`${x.lugar}º`, centro, chao - 30, largura, 48, '#ffffff', 700);
+      escrever(P.lugar(x.lugar), centro, chao - 30, largura, 48, '#ffffff', 700);
       escrever(x.nome, centro, topo - 24, largura - 8, 50, cor.texto);
       if (x.lugar !== 1 || !x.total) return;
       c.save();
@@ -81,7 +81,7 @@
     escrever(rodape, meio, ALTURA - 46, papel.l, 40, cor['sobre-fundo'], 700);
 
     const imagem = await new Promise((r) => tela.toBlob(r, 'image/png'));
-    return new File([imagem], 'placar-do-general.png', { type: 'image/png' });
+    return new File([imagem], P.t('placar-do-general.png', 'general-scorecard.png'), { type: 'image/png' });
   };
 
   // Abre a lista de apps do celular, com o WhatsApp entre eles. Onde o navegador não manda arquivo, guarda a imagem no aparelho.

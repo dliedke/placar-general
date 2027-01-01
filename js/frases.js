@@ -3,7 +3,8 @@
   const P = globalThis.Placar;
   const no = (tag, texto = '') => Object.assign(document.createElement(tag), { textContent: texto });
   // Ordem, pedido e reclamação não levam interrogação.
-  const escrever = (frase, ordem) => `${frase[0].toUpperCase()}${frase.slice(1)}${/^(?:esses? |me |conta )/.test(frase) || ordem ? '' : '?'}`;
+  const SEM_PERGUNTA = P.ingles ? /^(?:these|the|this|that|that's|you|i|give|help|tell|say|make|thank) /i : /^(?:esses? |me |conta )/;
+  const escrever = (frase, ordem) => `${frase[0].toUpperCase()}${frase.slice(1)}${SEM_PERGUNTA.test(frase) || ordem ? '' : '?'}`;
 
   const mostrar = (id, grupos) => {
     for (const { titulo, ajuda, frases, ordem } of grupos) {
@@ -14,7 +15,7 @@
     }
   };
   const desligado = (id) => { try { return localStorage.getItem(`placar-general:${id}`) === 'nao'; } catch { return false; /* navegação privada */ } };
-  mostrar('serias', P.EXEMPLOS.map((g) => (g.ordem && desligado('marcas') ? { ...g, ajuda: 'Marcar por voz está desligado. Para ligar, toque no microfone da cartela.' } : g)));
+  mostrar('serias', P.EXEMPLOS.map((g) => (g.ordem && desligado('marcas') ? { ...g, ajuda: P.t('Marcar por voz está desligado. Para ligar, toque no microfone da cartela.', 'Scoring by voice is off. To turn it on, tap the microphone on the card.') } : g)));
   // As frases do "qualquer" são só começos, para o microfone sem apito.
   mostrar('gracas', Object.entries(P.GRACAS).map(([id, g]) => ({ ...g, frases: [...(id === P.QUALQUER ? [] : g.frases), ...(g.exemplos ?? [])] })));
 

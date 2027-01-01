@@ -65,7 +65,7 @@
         clearTimeout(renovar);
         if (!acabou && !fechando) renovar = setTimeout(() => { P.espiar?.({ reabriu: porque }); cortar(P.iphone ? 'stop' : 'abort'); }, quanto);
       };
-      Object.assign(r, { lang: 'pt-BR', continuous: continuo, interimResults: true, maxAlternatives: 5 });
+      Object.assign(r, { lang: P.lingua, continuous: continuo, interimResults: true, maxAlternatives: 5 });
       // Espera um instante sem mudança antes de responder, porque a frase chega aos pedaços: "general é bom" ainda pode
       // virar "general é bom pro Beto". Não dá para confiar no `isFinal`: no Android ele vem ligado em cada pedaço.
       r.onresult = (e) => {

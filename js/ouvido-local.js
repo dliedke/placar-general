@@ -4,7 +4,8 @@
   const P = (globalThis.Placar ??= {});
   const VOSK = 'https://cdn.jsdelivr.net/npm/vosk-browser@0.0.8/dist/vosk.js'; // o sw.js guarda este endereço: mude nos dois
   const CONFERE = 'sha384-nqyY8clHf93uBYFkgkACShMTuvE3U57yXSJaf0Ws+XgzcoUe6OB/1BiOfHqKOWeg';
-  const MODELO = 'https://ccoreilly.github.io/vosk-browser/models/vosk-model-small-pt-0.3.tar.gz';
+  const MODELO = `https://ccoreilly.github.io/vosk-browser/models/${P.t('vosk-model-small-pt-0.3', 'vosk-model-small-en-us-0.15')}.tar.gz`;
+  const PASTA = MODELO.replace(/\W/g, '_'); // onde o Vosk guarda este modelo: quem troca de idioma fica com os dois
   const TAXA = 16000;
   const FOLGA = 400; // depois que a voz termina, ainda sobra um resto de som na sala
   const ECO = 2000;
@@ -78,7 +79,7 @@
         const chaves = arquivos.getAllKeys();
         chaves.onerror = () => terminar(null);
         chaves.onsuccess = () => {
-          const chave = chaves.result.find((k) => String(k).endsWith('/Gr.fst'));
+          const chave = chaves.result.find((k) => String(k).includes(PASTA) && String(k).endsWith('/Gr.fst'));
           if (!chave) { terminar(null); return; }
           const arquivo = arquivos.get(chave);
           arquivo.onerror = () => terminar(null);

@@ -46,7 +46,7 @@
     // `tela` e o que já foi digitado voltam junto, porque a página recarrega.
     const irAoGoogle = (quieto, tela) => {
       const senha = [...crypto.getRandomValues(new Uint8Array(16))].map((x) => x.toString(16).padStart(2, '0')).join('');
-      try { sessionStorage.setItem(PEDIDO, JSON.stringify({ senha, quieto, tela, rascunho: history.state })); } catch { avisar('O navegador está bloqueando os dados do site'); return; }
+      try { sessionStorage.setItem(PEDIDO, JSON.stringify({ senha, quieto, tela, rascunho: history.state })); } catch { avisar(P.t('O navegador está bloqueando os dados do site', 'The browser is blocking site data')); return; }
       const p = new URLSearchParams({ client_id: CLIENTE, redirect_uri: VOLTA, response_type: 'token', scope: `openid email profile ${ESCOPO}`, state: senha });
       if (conta?.email) p.set('login_hint', conta.email);
       if (quieto) p.set('prompt', 'none'); else if (!conta) p.set('prompt', 'select_account');
@@ -81,7 +81,7 @@
     const receberLogin = async (volta) => {
       if (volta.erro) {
         if (volta.quieto) naoTentarPor(6 * 60 * MINUTO);
-        else avisar(volta.erro === 'escopo' ? 'Faltou uma permissão. Entre de novo e marque a do Google Drive.' : 'Login cancelado. O placar continua neste aparelho.');
+        else avisar(volta.erro === 'escopo' ? P.t('Faltou uma permissão. Entre de novo e marque a do Google Drive.', 'A permission is missing. Sign in again and check the Google Drive one.') : P.t('Login cancelado. O placar continua neste aparelho.', 'Sign-in cancelled. The scorecard stays on this device.'));
         return;
       }
       const antes = conta;
@@ -95,7 +95,7 @@
       } catch { c.junto = false; } // sem saber de quem é a conta, nada deste aparelho pode sumir
       if (conta !== c) return;
       guardarConta();
-      if (!antes) avisar('Conectado! O placar vale em todos os seus aparelhos.');
+      if (!antes) avisar(P.t('Conectado! O placar vale em todos os seus aparelhos.', 'Signed in! The scorecard now works on all your devices.'));
     };
 
     // ---------- Google Drive ----------
@@ -173,7 +173,7 @@
     };
 
     const nuvem = {
-      conta: () => conta && { nome: conta.nome || conta.email || 'Conta do Google', email: conta.nome ? conta.email : '' },
+      conta: () => conta && { nome: conta.nome || conta.email || P.t('Conta do Google', 'Google Account'), email: conta.nome ? conta.email : '' },
       estado: () => estado,
       entrar: (tela) => irAoGoogle(false, tela),
       sincronizar,

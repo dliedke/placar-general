@@ -1,6 +1,8 @@
 // O que a mesa diz em voz alta: entender o que o microfone ouviu, montar a resposta e achar a casa e os pontos de quem manda marcar. Não toca no DOM, porque os testes carregam no Node.
+// O que depende da língua fica em `P.gramatica`, mais embaixo. O `perguntas-en.js` troca essas funções quando o app está em inglês.
 (() => {
   const P = (globalThis.Placar ??= {});
+  const t = P.t;
   const POR_EXTENSO = ['', 'um', 'dois', 'tres', 'quatro', 'cinco', 'seis'];
 
   // Tudo em uma forma só: sem acento, sem pontuação e com o número por extenso. Sem acento, "é" e "e" ficam iguais.
@@ -197,12 +199,12 @@
   const MUDA_O_SENTIDO = /^(?:se|queria|quis|quase|tinham?|tive|teve|falt.*|precis.*|quem|que|quando|quant.*|qua(?:l|is)|como|posso|podia|sera|talvez|ach(?:o|ei|a|ava)|ia|seria|tem|tenho|temos|ter|ja|val(?:e|ia|eu|em)|bo(?:m|a|ns|as)|melhor|pior|porque|nem|nunca|ainda|imagin.*|passad.*|ontem|ultim.*|era|tent.*|rest.*)$/;
 
   // Separa a frase em peças. `em` diz que ela veio depois de "no", "na" ou "pro": é a casa, não os pontos.
-  const separar = (fala) => {
+  P.separarPecas = (fala, tipos) => {
     const pecas = [];
     let em = false;
     let de = false;
     for (let i = 0; i < fala.length; i++) { // o espaço entre as palavras
-      for (const [tipo, r] of PECAS) {
+      for (const [tipo, r] of tipos) {
         r.lastIndex = i;
         const achou = r.exec(fala)?.[0];
         if (!achou) continue;
@@ -216,6 +218,7 @@
     }
     return pecas;
   };
+  const separar = (fala) => P.separarPecas(fala, PECAS);
 
   const jeitoDeRiscar = (texto) => (/^pa/.test(texto) ? 'pau' : /^x/.test(texto) ? 'xis' : 'risca');
 
@@ -298,9 +301,13 @@
     const noUm = ordemNoUm(texto);
     if (noUm) return noUm;
     if (/\bda (?:pra|para|pro|marcar|fazer|botar|colocar|riscar|usar)\b/.test(texto)) return null; // "dá pra marcar o general" é pergunta, e "dá pro Beto marcar", já sem o nome
-    const pecas = separar(texto);
+    return P.ordemNasPecas(separar(texto), lerOrdem, MUDA_O_SENTIDO);
+  };
+
+  // A ordem no meio da conversa, ou null. `ler` lê uma ordem sem nada em volta.
+  P.ordemNasPecas = (pecas, ler, mudaOSentido) => {
     const conversa = pecas.filter((p) => p.tipo === 'fora');
-    if (conversa.some((p) => MUDA_O_SENTIDO.test(p.texto))) return null;
+    if (conversa.some((p) => mudaOSentido.test(p.texto))) return null;
     // Vale a última ordem da frase: "dezesseis no quatro, não, doze no quatro".
     const grupos = [[]];
     for (const p of pecas) {
@@ -309,7 +316,7 @@
     }
     for (const grupo of grupos.reverse()) {
       if (!grupo.length || (grupo.negado && /manda|fez|risca|apaga/.test(grupo[0].tipo))) continue; // "não marca a fula" é o contrário
-      const ordem = lerOrdem(grupo);
+      const ordem = ler(grupo);
       if (ordem && (!conversa.length || ordem.clara)) return { ...ordem, inteira: !conversa.length };
     }
     return null;
@@ -382,43 +389,47 @@
   // A marca escolhida no toque, depois da câmera, vira um pedido igual ao de quem falou: "9 no três", "fula de mão", "risquei o um".
   P.pedidoDoToque = (partida, j, marca, mao = false) => {
     const jeito = !marca.pontos ? 'risca' : mao ? 'mao' : 'jogada';
-    return { j, casas: null, marca, comNome: true, dito: repetir(partida, j, marca, jeito) };
+    return { j, casas: null, marca, comNome: true, dito: P.gramatica.repetir(partida, j, marca, jeito) };
   };
 
   // O que o placar marcou ou apagou (`pontos` null), escrito na tela, ou por que não. `falada` é para a voz dizer por que não.
   P.dizerMarca = (partida, j, { id, pontos, erro }, falada = false) => {
-    if (erro === 'inexistente') return `${P.nomeDaCasa(id)} não existe nesta cartela.`;
+    if (erro === 'inexistente') return naoExiste([id]);
     const nome = falada ? P.falado(partida, partida.jogadores[j].nome) : partida.jogadores[j].nome;
     const casa = P.comArtigo(P.casa(partida, id));
-    const ordem = pontos ? `marcar ${pontos} n${casa}` : `riscar ${casa}`;
-    if (erro === 'vazia') return `${nome}, ${casa} já está vazi${P.feminina(P.casa(partida, id)) ? 'a' : 'o'}.`;
-    if (erro === 'pontos') return `${nome}, n${casa} diga também os pontos.`;
-    if (erro === 'qual') return `${nome}, diga qual: a sequência menor ou a sequência maior.`;
-    if (erro === 'impossivel') return `${nome}, não posso ${ordem}.`;
-    if (erro === 'cheia') return `${nome}, não posso ${ordem}. Essa já foi.`;
-    if (pontos === null) return `${nome}: apagou ${casa}`;
-    return pontos ? `${nome}: ${pontos} n${casa}` : `${nome}: riscou ${casa}`;
+    const ordem = pontos ? t(`marcar ${pontos} n${casa}`, `mark ${pontos} on ${casa}`) : t(`riscar ${casa}`, `scratch ${casa}`);
+    if (erro === 'vazia') return `${nome}, ${casa} ${t(`já está vazi${P.feminina(P.casa(partida, id)) ? 'a' : 'o'}`, `${is([P.casa(partida, id)])} already empty`)}.`;
+    if (erro === 'pontos') return `${nome}, ${t(`n${casa} diga também os pontos`, `say the points for ${casa} too`)}.`;
+    if (erro === 'qual') return `${nome}, ${t('diga qual: a sequência menor ou a sequência maior', 'say which one: small straight or large straight')}.`;
+    if (erro === 'impossivel') return `${nome}, ${t('não posso', 'I can\'t')} ${ordem}.`;
+    if (erro === 'cheia') return `${nome}, ${t('não posso', 'I can\'t')} ${ordem}. ${t('Essa já foi.', 'That one is filled.')}`;
+    if (pontos === null) return `${nome}: ${t('apagou', 'erased')} ${casa}`;
+    return pontos ? `${nome}: ${pontos} ${t('n', 'on ')}${casa}` : `${nome}: ${t('riscou', 'scratched')} ${casa}`;
   };
+  // "Threes are", "the general is": em inglês, as casas de número estão no plural.
+  const is = (casas) => (casas.length > 1 || casas[0].tipo === 'numero' ? 'are' : 'is');
+  const naoExiste = (ids) => `${P.juntarNomes(ids.map(P.nomeDaCasa))} ${t('não existe nesta cartela', `${ids.length > 1 ? 'are' : 'is'} not on this card`)}.`;
 
   // O que dizer na tela para quem falou só metade: o nome da jogada, sem mandar marcar, ou "risca", sem a casa. Pode ser
   // conversa, ou o microfone que perdeu o resto.
   P.faltouDizer = (partida, fala) => {
-    const pecas = separar(TROCAS.reduce((t, [r, certo]) => t.replace(r, certo), juntarDuplas(partida, limpar(fala ?? ''))));
+    const G = P.gramatica;
+    const pecas = G.pecasDe(G.juntarDuplas(partida, G.limpar(fala ?? '')));
     if (pecas.length !== 1) return null;
     const [{ tipo, texto }] = pecas;
-    if (tipo === 'apaga') return `Ouvi só "${texto}". Diga também a casa, como "apaga o quatro".`;
-    if (tipo === 'risca' && texto.startsWith('risc')) return `Ouvi só "${texto}". Diga também a casa, como "zero no um".`;
-    const casa = tipo === 'jogada' && idsDe(texto).map((id) => P.casa(partida, id)).find(Boolean);
-    return casa ? `Ouvi só "${P.nomeDaCasa(casa.id)}". Diga "marca" ou "risca" antes.` : null;
+    if (tipo === 'apaga') return t(`Ouvi só "${texto}". Diga também a casa, como "apaga o quatro".`, `I only heard "${texto}". Say the box too, like "erase the fours".`);
+    if (tipo === 'risca' && /^(?:risc|scr|stri|cross)/.test(texto)) return t(`Ouvi só "${texto}". Diga também a casa, como "zero no um".`, `I only heard "${texto}". Say the box too, like "zero on the ones".`);
+    const casa = tipo === 'jogada' && G.idsDe(texto).map((id) => P.casa(partida, id)).find(Boolean);
+    return casa ? t(`Ouvi só "${P.nomeDaCasa(casa.id)}". Diga "marca" ou "risca" antes.`, `I only heard "${P.nomeDaCasa(casa.id)}". Say "mark" or "scratch" first.`) : null;
   };
 
   // O que o Desfazer desfez, ou nada. Falada, diz só a casa: com os pontos, o microfone podia ouvir a própria voz e marcar de novo.
   P.dizerDesfeito = (partida, lance, falada = false) => {
-    if (!lance) return 'Ninguém marcou nada ainda.';
+    if (!lance) return t('Ninguém marcou nada ainda.', 'Nobody has marked anything yet.');
     const { j, id, antes } = lance;
     const casa = P.comArtigo(P.casa(partida, id));
-    if (falada) return `Desfiz ${casa}.`;
-    return `${partida.jogadores[j].nome}: desfez ${casa}${antes === null ? '' : `, voltou para ${antes || 'riscado'}`}`;
+    if (falada) return `${t('Desfiz', 'Undid')} ${casa}.`;
+    return `${partida.jogadores[j].nome}: ${t('desfez', 'undid')} ${casa}${antes === null ? '' : `, ${t('voltou para', 'back to')} ${antes || t('riscado', 'scratched')}`}`;
   };
 
   // Quem foi mal ouvido corrige logo em seguida, e a vez já é do próximo. Por isso, a mesma casa com outros pontos ainda é da mesma
@@ -440,43 +451,66 @@
     return { j: P.vez(partida), resto: fala };
   };
 
+  // Tudo o que depende da língua. As funções recebem a frase já limpa.
+  P.gramatica = {
+    limpar,
+    juntarDuplas,
+    acharPessoa,
+    nomeSolto,
+    acharVez,
+    acharOrdem,
+    pecasDe: (fala) => separar(TROCAS.reduce((t, [r, certo]) => t.replace(r, certo), fala)),
+    idsDe,
+    repetir,
+    ehDesfaz: (fala) => DESFAZ.test(fala),
+    ehLista: (fala) => LISTA.some((r) => r.test(fala)),
+    ehLider: (fala) => LIDER.some((r) => r.test(fala)),
+    // `solta` é a frase sem o nome de quem foi chamado, e `citado`, a palavra que veio antes do nome.
+    ehChance: (fala, solta, citado) => CHANCE.some((r) => r.test(solta)) || (/^(?:pr|para)/.test(citado) && SO_GANHAR.test(fala)),
+    // As casas de quem pergunta por elas, ou null. `tambem` é o "e o três?", sem dizer de quem. O acento separa essa de "é o três", que é
+    // só alguém respondendo, e por isso vai também o texto de antes de limpar.
+    casasCitadas: (fala, texto) => {
+      const frase = semEnganos(fala);
+      const inteiras = CASA.map((r) => frase.match(r)?.[1]).find(Boolean);
+      const citadas = inteiras ?? (/^\s*e\s/i.test(texto) ? frase.match(E_TAMBEM)?.[1] : null);
+      return citadas ? { casas: [...citadas.matchAll(UMA_CASA)].map((m) => idsDe(m[1])), tambem: !inteiras } : null;
+    },
+  };
+
   // Entende uma frase. Devolve de quem se pergunta (`j`) e as casas, ou `casas` null quando é a lista toda. Quem está ganhando
   // vem com `lider`, e se ainda dá para ganhar, com `chance`. Quem manda desfazer, com `desfaz`. De quem é a vez, com `vez`: 'agora', 'depois' ou 'depoisDele', que é depois da pessoa citada. A ordem de
   // marcar vem com `marca`, com `dito`, que é o que a voz repete, e com `comNome` se disseram de quem é. Pergunta de brincadeira
   // vem com o tema em `graca`, e "e o três?", sem dizer de quem, com `tambem`. `comGracas` false deixa todas passarem. `comMarcas` false faz o mesmo com as ordens. Sem pergunta, null.
   P.entender = (partida, texto, comGracas = true, comMarcas = true) => {
-    const { j, resto, citado } = acharPessoa(partida, juntarDuplas(partida, limpar(texto).slice(-200)));
+    const G = P.gramatica;
+    const { j, resto, citado } = G.acharPessoa(partida, G.juntarDuplas(partida, G.limpar(texto).slice(-200)));
     if (j < 0) return null;
-    const { vez, sobra } = acharVez(resto, citado);
+    const { vez, sobra } = G.acharVez(resto, citado);
     const podeMarcar = comMarcas && vez !== 'depoisDele'; // aí o nome é o da pergunta, não o de quem marca
-    const solto = podeMarcar ? nomeSolto(partida, sobra) : null;
-    if (podeMarcar && !citado && DESFAZ.test(solto?.resto ?? sobra)) return { j, casas: null, desfaz: true };
-    const ordem = podeMarcar ? acharOrdem(solto?.resto ?? sobra) : null;
+    const solto = podeMarcar ? G.nomeSolto(partida, sobra) : null;
+    if (podeMarcar && !citado && G.ehDesfaz(solto?.resto ?? sobra)) return { j, casas: null, desfaz: true };
+    const ordem = podeMarcar ? G.acharOrdem(solto?.resto ?? sobra, partida) : null;
     if (ordem) {
       const comNome = Boolean(solto ?? citado);
       const { j: quem, marca } = ordem.apaga ? lerApaga(partida, solto?.j ?? j, ordem, comNome) : { j: solto?.j ?? j, marca: lerMarca(partida, solto?.j ?? j, ordem) };
       if (ordem.duvida) marca.duvida = true;
       // Casa cheia também tem o que repetir: pode ser a pessoa corrigindo o que acabou de marcar.
-      const dito = (!marca.erro || marca.erro === 'cheia') && repetir(partida, quem, marca, ordem.jeito, comNome, !solto && citado);
+      const dito = (!marca.erro || marca.erro === 'cheia') && G.repetir(partida, quem, marca, ordem.jeito, comNome, !solto && citado);
       if (ordem.inteira || !marca.erro) return { j: quem, casas: null, marca, ...(dito && { dito }), ...(comNome && { comNome }), ...(vez && { vez }) };
     }
-    if (LISTA.some((r) => r.test(resto))) return { j, casas: null };
-    if (LIDER.some((r) => r.test(resto))) return { j, casas: null, lider: true };
+    const chamado = G.nomeSolto(partida, resto); // no "ainda dá", "Beto ainda pode ganhar?" é sobre o Beto
+    if (G.ehLista(resto, chamado?.resto ?? resto)) return { j, casas: null };
+    if (G.ehLider(resto)) return { j, casas: null, lider: true };
     if (vez) return { j, casas: null, vez };
-    const chamado = nomeSolto(partida, resto); // aqui "Beto ainda pode ganhar?" é sobre o Beto
-    if (CHANCE.some((r) => r.test(chamado?.resto ?? resto)) || (/^(?:pr|para)/.test(citado) && SO_GANHAR.test(resto))) return { j: chamado?.j ?? j, casas: null, chance: true };
+    if (G.ehChance(resto, chamado?.resto ?? resto, citado)) return { j: chamado?.j ?? j, casas: null, chance: true };
     const graca = comGracas ? P.acharGraca(resto) : null;
     if (graca && graca !== P.QUALQUER) return { j, casas: null, graca };
-    const fala = semEnganos(resto);
-    // O acento separa "e o três?" de "é o três", que é só alguém respondendo.
-    const inteiras = CASA.map((r) => fala.match(r)?.[1]).find(Boolean);
-    const citadas = inteiras ?? (/^\s*e\s/i.test(texto) ? fala.match(E_TAMBEM)?.[1] : null);
+    const citadas = G.casasCitadas(resto, texto);
     if (!citadas) return graca && { j, casas: null, graca };
-    return { j, casas: [...new Set([...citadas.matchAll(UMA_CASA)].flatMap((m) => {
-      const ids = idsDe(m[1]);
+    return { j, casas: [...new Set(citadas.casas.flatMap((ids) => {
       const daCartela = ids.filter((id) => P.casa(partida, id));
       return daCartela.length ? daCartela : ids.slice(0, 1);
-    }))], ...(!inteiras && !citado && { tambem: true }) };
+    }))], ...(citadas.tambem && !citado && { tambem: true }) };
   };
 
   // Entende o que o microfone já ouviu: uma lista de trechos, cada um com as alternativas, da mais provável à menos.
@@ -548,11 +582,15 @@
   const dizerVez = (partida, j, vez) => {
     const falar = (i) => P.falado(partida, partida.jogadores[i].nome);
     const atual = P.vez(partida);
-    if (vez === 'agora') return `${falar(atual)}, é a sua vez.`;
+    const agora = `${falar(atual)} ${t('agora', 'now')}`;
+    if (vez === 'agora') return `${falar(atual)}, ${t('é a sua vez', 'it\'s your turn')}.`;
     const depois = P.depoisDe(partida, vez === 'depoisDele' ? j : atual);
-    if (vez === 'depoisDele') return depois < 0 ? `Depois de ${falar(j)}, ninguém: o jogo acaba.` : `${falar(depois)} joga depois de ${falar(j)}.`;
-    if (depois < 0) return `${falar(atual)} agora, e é a última jogada.`;
-    return depois === atual ? `${falar(atual)} agora, e depois de novo.` : `${falar(atual)} agora, depois ${falar(depois)}.`;
+    if (vez === 'depoisDele') {
+      return depois < 0 ? t(`Depois de ${falar(j)}, ninguém: o jogo acaba.`, `After ${falar(j)}, nobody: the game ends.`)
+        : `${falar(depois)} ${t('joga depois de', 'plays after')} ${falar(j)}.`;
+    }
+    if (depois < 0) return `${agora}, ${t('e é a última jogada', 'and it\'s the last turn')}.`;
+    return depois === atual ? `${agora}, ${t('e depois de novo', 'and then again')}.` : `${agora}, ${t('depois', 'then')} ${falar(depois)}.`;
   };
 
   // Se a pessoa ainda consegue ganhar, e o que falta para isso.
@@ -561,8 +599,9 @@
     const falar = (i) => (falada ? P.falado(partida, partida.jogadores[i].nome) : partida.jogadores[i].nome);
     const nome = falar(j);
     const outros = P.juntarNomes(donos.map(falar));
-    const pontos = (n) => `${n} ${n === 1 ? 'ponto' : 'pontos'}`;
+    const pontos = P.emPontos;
     const falta = topo - total;
+    if (P.ingles) return `${nome}, ${chanceEmIngles({ total, topo, resta, garantido, falta }, outros)}.`;
     if (garantido) return `${nome}, já está ganho: ninguém mais alcança.`;
     if (!total && !topo) return `${nome}, dá sim: ninguém pontuou ainda.`;
     if (falta < 0) return `${nome}, dá sim: está na frente por ${pontos(-falta)}.`;
@@ -571,6 +610,17 @@
     const faltam = `${falta === 1 ? 'falta' : 'faltam'} ${pontos(falta)} para alcançar ${outros}`;
     if (falta === resta) return `${nome}, no máximo empata: ${faltam}, e só pode fazer ${resta}.`;
     return falta < resta ? `${nome}, dá sim: ${faltam}, e ainda pode fazer ${resta}.` : `${nome}, não dá mais: ${faltam}, e só pode fazer ${resta}.`;
+  };
+
+  const chanceEmIngles = ({ total, topo, resta, garantido, falta }, outros) => {
+    if (garantido) return 'it\'s already won: nobody can catch up';
+    if (!total && !topo) return 'yes: nobody has scored yet';
+    if (falta < 0) return `yes: ahead by ${P.emPontos(-falta)}`;
+    if (!falta) return resta ? `yes: tied with ${outros}` : `a tie with ${outros} at best`;
+    if (!resta) return 'not any more: every box is filled';
+    const faltam = `${P.emPontos(falta)} behind ${outros}`;
+    if (falta === resta) return `a tie at best: ${faltam}, with only ${resta} left to score`;
+    return falta < resta ? `yes: ${faltam}, with up to ${resta} left to score` : `not any more: ${faltam}, with only ${resta} left to score`;
   };
 
   // O texto da resposta e as casas para piscar na cartela. O que é bom vai sem o nome da pessoa: "O três é bom."
@@ -583,13 +633,14 @@
     if (!casas) return { texto: P.oQueEBom(partida, j), abertas, usadas: [] };
     const daCartela = casas.map((id) => P.casa(partida, id)).filter(Boolean);
     if (!daCartela.length) {
-      return { texto: `${P.juntarNomes(casas.map(P.nomeDaCasa))} não existe nesta cartela.`, abertas: [], usadas: [] };
+      return { texto: naoExiste(casas), abertas: [], usadas: [] };
     }
     const boas = daCartela.filter((c) => abertas.includes(c));
     const usadas = daCartela.filter((c) => !abertas.includes(c));
     const lista = (cs) => P.juntarNomes(cs.map(P.comArtigo));
-    const texto = boas.length
-      ? `${lista(boas)} ${eBom(boas)}${usadas.length ? `, mas ${lista(usadas)} não` : ''}`
+    const texto = P.ingles
+      ? (boas.length ? `${lista(boas)} ${is(boas)} good${usadas.length ? `, but not ${lista(usadas)}` : ''}` : `no, ${lista(usadas)} ${is(usadas)} filled`)
+      : boas.length ? `${lista(boas)} ${eBom(boas)}${usadas.length ? `, mas ${lista(usadas)} não` : ''}`
       : `${lista(usadas)} ${eBom(usadas, 'não ')}`;
     return { texto: P.emFrase(texto), abertas: boas, usadas };
   };

@@ -1,58 +1,63 @@
 // Regras do General: as cartelas, os pontos possíveis em cada casa, a soma e a vez. Não toca no DOM, porque os testes carregam no Node.
 (() => {
   const P = (globalThis.Placar ??= {});
+  const t = P.t;
 
   // `fala` é o nome para a voz dizer, quando o da cartela não soa bem falado.
-  const numeros = ['Um', 'Dois', 'Três', 'Quatro', 'Cinco', 'Seis']
-    .map((nome, i) => ({ id: `n${i + 1}`, nome, fala: `o ${nome.toLowerCase()}`, tipo: 'numero', face: i + 1, ajuda: `Quantos dados deram ${i + 1}?` }));
+  const numeros = t(['Um', 'Dois', 'Três', 'Quatro', 'Cinco', 'Seis'], ['Ones', 'Twos', 'Threes', 'Fours', 'Fives', 'Sixes'])
+    .map((nome, i) => ({ id: `n${i + 1}`, nome, fala: t(`o ${nome.toLowerCase()}`, nome.toLowerCase()), tipo: 'numero', face: i + 1, ajuda: t(`Quantos dados deram ${i + 1}?`, `How many dice show ${i + 1}?`) }));
   const fixa = (id, nome, pontos, ajuda, fala) => ({ id, nome, fala, tipo: 'fixa', pontos, ajuda });
-  const soma = (id, nome, ajuda) => ({ id, nome, tipo: 'soma', ajuda });
+  const soma = (id, nome, ajuda, fala) => ({ id, nome, fala, tipo: 'soma', ajuda });
   const dupla = (...casa) => ({ ...fixa(...casa), dupla: true }); // só com dez dados: a jogada duas vezes, que vale o dobro
+
+  // As jogadas que se repetem nas cartelas. Em inglês, a casa usa o nome que os outros jogos de dados já ensinaram.
+  const FULA = [t('Fula', 'Full house'), t('Três dados iguais e mais dois iguais', 'Three of a kind plus a pair')];
+  const CINCO_SEGUIDOS = t('Cinco em sequência: 1 a 5, 2 a 6 ou 3 a 6 com o 1', 'Five in a row: 1 to 5, 2 to 6, or 3 to 6 with the 1');
+  const QUADRA = [t('Quadra', '4 of a kind'), t('Quatro dados iguais', 'Four dice alike')];
+  const QUATRO_IGUAIS = t('quadra', 'four of a kind'); // como a voz diz
+  const GENERAL = ['General', t('Cinco dados iguais', 'Five dice alike')];
+  const normais = [
+    fixa('fula', FULA[0], 20, FULA[1]),
+    fixa('sequencia', t('Sequência', 'Straight'), 30, CINCO_SEGUIDOS),
+    fixa('quadra', QUADRA[0], 40, QUADRA[1], t(undefined, QUATRO_IGUAIS)),
+    fixa('general', GENERAL[0], 50, GENERAL[1]),
+  ];
 
   // `boca` é o prêmio de mão: a jogada feita no primeiro lance. Com 0 a opção some. O nome antigo ficou porque está nas partidas salvas.
   P.CARTELAS = {
     classica: {
-      nome: 'Clássica',
-      resumo: '10 casas, com prêmio de mão',
+      nome: t('Clássica', 'Classic'),
+      resumo: t('10 casas, com prêmio de mão', '10 boxes, with a first-roll bonus'),
       boca: 5,
-      casas: [
-        ...numeros,
-        fixa('fula', 'Fula', 20, 'Três dados iguais e mais dois iguais'),
-        fixa('sequencia', 'Sequência', 30, 'Cinco em sequência: 1 a 5, 2 a 6 ou 3 a 6 com o 1'),
-        fixa('quadra', 'Quadra', 40, 'Quatro dados iguais'),
-        fixa('general', 'General', 50, 'Cinco dados iguais'),
-      ],
+      casas: [...numeros, ...normais],
     },
     completa: {
-      nome: 'Completa',
-      resumo: '13 casas, com trinca e livre',
+      nome: t('Completa', 'Full'),
+      resumo: t('13 casas, com trinca e livre', '13 boxes, with 3 of a kind and chance'),
       boca: 0,
       casas: [
         ...numeros,
-        soma('trinca', 'Trinca', 'Três iguais'),
-        soma('quadra', 'Quadra', 'Quatro iguais'),
-        fixa('fula', 'Fula', 25, 'Três dados iguais e mais dois iguais'),
-        fixa('menor', 'Seq. menor', 30, 'Quatro dados em sequência', 'sequência menor'),
-        fixa('maior', 'Seq. maior', 40, 'Cinco em sequência: 1 a 5, 2 a 6 ou 3 a 6 com o 1', 'sequência maior'),
-        fixa('general', 'General', 50, 'Cinco dados iguais'),
-        soma('livre', 'Livre', 'Qualquer jogada'),
+        soma('trinca', t('Trinca', '3 of a kind'), t('Três iguais', 'Three alike'), t(undefined, 'three of a kind')),
+        soma('quadra', QUADRA[0], t('Quatro iguais', 'Four alike'), t(undefined, QUATRO_IGUAIS)),
+        fixa('fula', FULA[0], 25, FULA[1]),
+        fixa('menor', t('Seq. menor', 'Sm. straight'), 30, t('Quatro dados em sequência', 'Four dice in a row'), t('sequência menor', 'small straight')),
+        fixa('maior', t('Seq. maior', 'Lg. straight'), 40, CINCO_SEGUIDOS, t('sequência maior', 'large straight')),
+        fixa('general', GENERAL[0], 50, GENERAL[1]),
+        soma('livre', t('Livre', 'Chance'), t('Qualquer jogada', 'Any roll')),
       ],
     },
     // Com dez dados as jogadas da Clássica saem quase sempre, e só os números decidiam. As duplas é que são difíceis.
     duplas: {
-      nome: 'Duplas',
+      nome: t('Duplas', 'Doubles'),
       dados: 10,
       boca: 5,
       casas: [
         ...numeros,
-        fixa('fula', 'Fula', 20, 'Três dados iguais e mais dois iguais'),
-        fixa('sequencia', 'Sequência', 30, 'Cinco em sequência: 1 a 5, 2 a 6 ou 3 a 6 com o 1'),
-        fixa('quadra', 'Quadra', 40, 'Quatro dados iguais'),
-        fixa('general', 'General', 50, 'Cinco dados iguais'),
-        dupla('fulaDupla', 'Fula dupla', 40, 'Duas fulas, com quatro números diferentes'),
-        dupla('sequenciaDupla', 'Seq. dupla', 60, 'Duas sequências de cinco dados, iguais ou não', 'sequência dupla'),
-        dupla('quadraDupla', 'Quadra dupla', 80, 'Duas quadras, de números diferentes'),
-        dupla('generalDuplo', 'General duplo', 100, 'Dois generais, com os dez dados'),
+        ...normais,
+        dupla('fulaDupla', t('Fula dupla', '2 full houses'), 40, t('Duas fulas, com quatro números diferentes', 'Two full houses, with four different numbers'), t(undefined, 'double full house')),
+        dupla('sequenciaDupla', t('Seq. dupla', '2 straights'), 60, t('Duas sequências de cinco dados, iguais ou não', 'Two straights of five dice, the same or not'), t('sequência dupla', 'double straight')),
+        dupla('quadraDupla', t('Quadra dupla', '2× 4 of a kind'), 80, t('Duas quadras, de números diferentes', 'Two fours of a kind, of different numbers'), t(undefined, 'double four of a kind')),
+        dupla('generalDuplo', t('General duplo', '2 generals'), 100, t('Dois generais, com os dez dados', 'Two generals, using all ten dice'), t(undefined, 'double general')),
       ],
     },
   };
@@ -68,7 +73,7 @@
   // A modalidade, escolhida ao começar. Com dez dados cada jogada é feita com cinco quaisquer deles, a dupla usa os dez, e as casas de
   // número contam os dez. Partida guardada antes disso não tem o campo, e é de cinco. As de dez dados de antes da cartela `duplas` usavam a
   // Clássica ou a Completa, com tudo valendo o dobro (`emDobro`), e continuam assim.
-  P.MODALIDADES = { 5: { extenso: 'cinco' }, 10: { extenso: 'dez' } };
+  P.MODALIDADES = { 5: { extenso: t('cinco', 'five') }, 10: { extenso: t('dez', 'ten') } };
   P.quantosDados = (partida) => partida.dados ?? 5;
   P.dadosPorExtenso = (partida) => P.MODALIDADES[P.quantosDados(partida)].extenso;
   P.emDobro = (cartela, dados) => (P.CARTELAS[cartela].dados ? 1 : dados / 5); // por quanto multiplicar os pontos da cartela
@@ -76,16 +81,16 @@
   P.casa = (partida, id) => P.casas(partida).find((c) => c.id === id);
   P.valor = (partida, casa) => partida.pontos[casa.id] ?? casa.pontos * P.emDobro(partida.cartela, P.quantosDados(partida));
   P.premio = (partida, casa) => (casa.tipo === 'fixa' ? partida.boca * (casa.dupla ? 2 : 1) : 0); // o de mão, que na dupla também dobra
-  P.ajuda = (partida, casa) => (casa.tipo === 'soma' ? `${casa.ajuda}: some os ${P.dadosPorExtenso(partida)} dados` : casa.ajuda);
+  P.ajuda = (partida, casa) => (casa.tipo === 'soma' ? `${casa.ajuda}: ${t(`some os ${P.dadosPorExtenso(partida)} dados`, `add up all ${P.dadosPorExtenso(partida)} dice`)}` : casa.ajuda);
 
   // O que dá para marcar na casa, fora o zero de quem risca.
   P.opcoes = (partida, casa) => {
     const dados = P.quantosDados(partida);
-    if (casa.tipo === 'numero') return Array.from({ length: dados }, (_, i) => ({ pontos: (i + 1) * casa.face, rotulo: i ? `${i + 1} dados` : '1 dado' }));
+    if (casa.tipo === 'numero') return Array.from({ length: dados }, (_, i) => ({ pontos: (i + 1) * casa.face, rotulo: i ? t(`${i + 1} dados`, `${i + 1} dice`) : t('1 dado', '1 die') }));
     if (casa.tipo === 'soma') return Array.from({ length: 5 * dados + 1 }, (_, i) => ({ pontos: i + dados, rotulo: '' }));
     const valor = P.valor(partida, casa);
-    const fez = [{ pontos: valor, rotulo: 'Fez' }];
-    if (partida.boca > 0) fez.push({ pontos: valor + P.premio(partida, casa), rotulo: 'De mão' });
+    const fez = [{ pontos: valor, rotulo: t('Fez', 'Made it') }];
+    if (partida.boca > 0) fez.push({ pontos: valor + P.premio(partida, casa), rotulo: t('De mão', 'First roll') });
     return fez;
   };
 
@@ -99,14 +104,17 @@
   };
   P.explicar = (partida, casa) => {
     const { face, tipo } = casa;
-    if (tipo === 'numero') return { texto: `Some só os dados que deram ${face}. Aqui, ${3 * face} pontos.`, dados: [face, face, face, (face % 6) + 1, ((face + 2) % 6) + 1], contam: 3 };
+    if (tipo === 'numero') return { texto: t(`Some só os dados que deram ${face}. Aqui, ${3 * face} pontos.`, `Add up only the dice showing ${face}. Here, ${3 * face} points.`), dados: [face, face, face, (face % 6) + 1, ((face + 2) % 6) + 1], contam: 3 };
     const [dados, contam] = DE_EXEMPLO[casa.id];
     if (tipo === 'soma') {
       const todos = [...dados, ...[1, 3, 6, 2, 5].slice(0, P.quantosDados(partida) - 5)];
-      return { texto: `${P.ajuda(partida, casa)}. Aqui, ${todos.reduce((s, n) => s + n)} pontos.`, dados: todos, contam: todos.length };
+      const aqui = todos.reduce((s, n) => s + n);
+      return { texto: `${P.ajuda(partida, casa)}. ${t(`Aqui, ${aqui} pontos.`, `Here, ${aqui} points.`)}`, dados: todos, contam: todos.length };
     }
     const valor = P.valor(partida, casa);
-    return { texto: `${casa.ajuda}. Vale ${valor} pontos${partida.boca > 0 ? `, ou ${valor + P.premio(partida, casa)} de mão, no primeiro lance` : ''}.`, dados, contam };
+    const deMao = valor + P.premio(partida, casa);
+    const vale = t(`Vale ${valor} pontos${partida.boca > 0 ? `, ou ${deMao} de mão, no primeiro lance` : ''}.`, `Worth ${valor} points${partida.boca > 0 ? `, or ${deMao} on the first roll` : ''}.`);
+    return { texto: `${casa.ajuda}. ${vale}`, dados, contam };
   };
 
   P.podeMarcar = (partida, casa, pontos) => pontos === 0 || P.opcoes(partida, casa).some((o) => o.pontos === pontos);
@@ -170,7 +178,9 @@
     };
   };
 
-  P.juntarNomes = (nomes) => (nomes.length < 2 ? nomes.join('') : `${nomes.slice(0, -1).join(', ')} e ${nomes.at(-1)}`);
+  P.juntarNomes = (nomes) => (nomes.length < 2 ? nomes.join('') : `${nomes.slice(0, -1).join(', ')} ${t('e', 'and')} ${nomes.at(-1)}`);
+  P.lugar = (n) => t(`${n}º`, `${n}${['st', 'nd', 'rd'][n - 1] ?? 'th'}`); // são no máximo quatro
+  P.emPontos = (n) => `${n} ${n === 1 ? t('ponto', 'point') : t('pontos', 'points')}`;
 
   // Como a voz diz um nome: do jeito que a pessoa ensinou ou, sem isso, como está escrito.
   P.falado = (partida, nome) => (Object.hasOwn(partida.falas, nome) ? partida.falas[nome] : nome);
@@ -181,19 +191,20 @@
   P.frase = (partida, falada = false) => {
     const { lideres, vantagem } = P.lideranca(partida);
     const nomes = P.juntarNomes(lideres.map((x) => (falada ? P.falado(partida, x.nome) : x.nome)));
-    const pontos = `${vantagem} ${vantagem === 1 ? 'ponto' : 'pontos'}`;
+    const pontos = P.emPontos(vantagem);
     const fim = P.acabou(partida);
-    if (!lideres.length) return fim ? 'Terminou tudo no zero' : 'Ninguém pontuou ainda';
-    if (lideres.length > 1) return fim ? `Terminou empatado: ${nomes}!` : `Empate na frente: ${nomes}`;
-    return fim ? `${nomes} venceu por ${pontos}!` : `${nomes} está ganhando por ${pontos}`;
+    if (!lideres.length) return fim ? t('Terminou tudo no zero', 'It all ended at zero') : t('Ninguém pontuou ainda', 'No points yet');
+    if (lideres.length > 1) return fim ? t(`Terminou empatado: ${nomes}!`, `It ended in a tie: ${nomes}!`) : t(`Empate na frente: ${nomes}`, `Tied for the lead: ${nomes}`);
+    return fim ? t(`${nomes} venceu por ${pontos}!`, `${nomes} won by ${pontos}!`) : t(`${nomes} está ganhando por ${pontos}`, `${nomes} is winning by ${pontos}`);
   };
 
   // O que a voz diz no fim: quem venceu e o total de cada um, do primeiro ao último. Começa com "Fim de jogo" porque alguns
   // aparelhos engolem o começo da fala, e o nome não pode ser o que se perde.
   P.falaFinal = (partida) => {
     const lista = P.classificacao(partida);
-    if (!lista[0].total) return `Fim de jogo! ${P.frase(partida, true)}.`;
-    return `Fim de jogo! ${P.frase(partida, true)} Placar final: ${lista.map((x) => `${P.falado(partida, x.nome)}, ${x.total} ${x.total === 1 ? 'ponto' : 'pontos'}`).join('; ')}.`;
+    const fim = t('Fim de jogo!', 'Game over!');
+    if (!lista[0].total) return `${fim} ${P.frase(partida, true)}.`;
+    return `${fim} ${P.frase(partida, true)} ${t('Placar final', 'Final score')}: ${lista.map((x) => `${P.falado(partida, x.nome)}, ${P.emPontos(x.total)}`).join('; ')}.`;
   };
 
   // Todas as casas abertas de um jogador, na ordem da cartela: do um ao seis e depois as jogadas.
@@ -201,7 +212,12 @@
 
   const FEMININAS = new Set(['fula', 'sequencia', 'quadra', 'trinca', 'menor', 'maior', 'fulaDupla', 'sequenciaDupla', 'quadraDupla']);
   P.feminina = (casa) => FEMININAS.has(casa.id);
-  P.comArtigo = (casa) => (casa.tipo === 'numero' ? casa.fala : `${P.feminina(casa) ? 'a' : 'o'} ${(casa.fala ?? casa.nome).toLowerCase()}`);
+  // O nome no meio de uma frase da voz: "o três", "a fula". Em inglês, só o general pede artigo.
+  const emMinuscula = (casa) => (casa.fala ?? casa.nome).toLowerCase();
+  P.comArtigo = P.ingles
+    ? (casa) => `${casa.id === 'general' ? 'the ' : ''}${emMinuscula(casa)}`
+    : (casa) => (casa.tipo === 'numero' ? casa.fala : `${P.feminina(casa) ? 'a' : 'o'} ${emMinuscula(casa)}`);
+  P.semArtigo = (casa) => (P.ingles ? emMinuscula(casa) : P.comArtigo(casa).slice(2));
 
   P.emFrase = (texto) => `${texto[0].toUpperCase()}${texto.slice(1)}.`;
 
@@ -212,10 +228,10 @@
     if (j < 0) return '';
     const abertas = P.abertas(partida, j);
     const feitas = P.casas(partida).filter((c) => !abertas.includes(c));
-    if (!abertas.length) return 'Já marcou tudo.';
-    if (!feitas.length) return 'Faltam todos.';
-    if (feitas.length <= MAX_MENOS) return `Tudo menos ${P.juntarNomes(feitas.map(P.comArtigo))}.`;
-    if (abertas.length === 1) return `Só ${P.comArtigo(abertas[0])}.`;
-    return P.emFrase(P.juntarNomes(abertas.map((c) => P.comArtigo(c).slice(2))));
+    if (!abertas.length) return t('Já marcou tudo.', 'All filled in.');
+    if (!feitas.length) return t('Faltam todos.', 'All of them.');
+    if (feitas.length <= MAX_MENOS) return `${t('Tudo menos', 'Everything but')} ${P.juntarNomes(feitas.map(P.comArtigo))}.`;
+    if (abertas.length === 1) return `${t('Só', 'Only')} ${P.comArtigo(abertas[0])}.`;
+    return P.emFrase(P.juntarNomes(abertas.map(P.semArtigo)));
   };
 })();

@@ -1,6 +1,7 @@
 // As telas: montar a mesa, a cartela com o placar ao vivo e a folha de marcar.
 (() => {
   const P = globalThis.Placar;
+  const t = P.t;
   const VERSAO = new URL(document.currentScript.src).searchParams.get('v');
   const tela = document.getElementById('tela');
   const folha = document.getElementById('folha');
@@ -68,6 +69,7 @@
     camera: 'M3 8.5h4.2L9 5.5h6l1.8 3H21V19H3zM12 10a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8',
     medalha: 'M12 2.8a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4M8 14l-1.6 7.2L12 18.4l5.6 2.8L16 14',
     mandar: 'M8 10.5H5V21h14V10.5h-3M12 15V3M7.8 7 12 2.8 16.2 7',
+    globo: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3.3 12h17.4M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18',
     nuvem: 'M7 18.5h10.4a4 4 0 0 0 .6-7.95A6.1 6.1 0 0 0 6.5 9.2 4.7 4.7 0 0 0 7 18.5z',
     lixo: 'M4.5 7h15M9 7V4h6v3M6.5 7l1 13.5h9l1-13.5',
     alca: 'M8.5 6v0M8.5 12v0M8.5 18v0M15.5 6v0M15.5 12v0M15.5 18v0',
@@ -85,8 +87,17 @@
   };
 
   const botaoTema = () => el('button', {
-    type: 'button', class: 'tema', role: 'switch', 'aria-label': 'Modo escuro', 'aria-checked': String(P.tema() === 'escuro'), onclick: P.trocarTema,
+    type: 'button', class: 'tema', role: 'switch', 'aria-label': t('Modo escuro', 'Dark mode'), 'aria-checked': String(P.tema() === 'escuro'), onclick: P.trocarTema,
   }, el('span', {}));
+
+  // Vem escrito na outra língua, para quem não lê esta. A tela inicial volta com o que já estava preenchido.
+  const botaoIdioma = (aoTrocar) => {
+    const [curto, nome, lingua] = t(['EN', 'English', 'en'], ['PT', 'Português', 'pt-BR']);
+    return el('button', { type: 'button', class: 'idioma', lang: lingua, 'aria-label': nome, onclick: () => {
+      aoTrocar();
+      if (!P.trocarIdioma()) abrirFolha(t('Não deu para trocar', 'Could not switch'), t('O navegador está bloqueando os dados do site.', 'The browser is blocking site data.'));
+    } }, icone('globo'), curto);
+  };
 
   const desenhoMicrofone = () => {
     const no = svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
@@ -103,7 +114,7 @@
     folha.replaceChildren(...[
       el('div', { class: 'folha-topo' },
         el('div', {}, el('h2', { id: 'folha-titulo' }, titulo), ajuda && el('p', {}, ajuda)),
-        el('button', { type: 'button', class: 'fechar', 'aria-label': 'Fechar', onclick: () => folha.close() }, '✕')),
+        el('button', { type: 'button', class: 'fechar', 'aria-label': t('Fechar', 'Close'), onclick: () => folha.close() }, '✕')),
       ...corpo,
     ].filter(Boolean));
     if (!folha.open) folha.showModal();
@@ -196,25 +207,26 @@
   };
   const aoOuvir = (sim) => partes?.microfone.toggleAttribute('data-ouvindo', sim);
   const aoPerguntar = (pedido) => (pedido.marca ? marcarFalado(pedido) : pedido.desfaz ? desfazerFalado() : responder(pedido));
+  const BAIXA = t('38 MB', '47 MB'); // o reconhecedor e o modelo da língua
   const aoFalhar = (erro) => {
     microfone = false;
     lembrarMicrofone();
     ajustarOuvido();
-    abrirFolha(erro === 'download' ? 'O microfone não ligou' : 'O microfone desligou', {
-      'not-allowed': 'O navegador não deixou usar o microfone. Libere nas permissões do site e ligue de novo.',
-      'service-not-allowed': 'Este navegador não deixa reconhecer a fala aqui. O botão "O que é bom?" continua funcionando.',
-      'audio-capture': 'Não achei o microfone, ou outro app está usando.',
-      network: 'Para ouvir as perguntas pelo navegador precisa de internet.',
-      download: 'Não consegui baixar o que falta para entender a fala. Confira a internet e o espaço no celular e tente de novo.',
-    }[erro] ?? 'O reconhecimento de fala não funcionou neste aparelho. O botão "O que é bom?" continua funcionando.');
+    abrirFolha(erro === 'download' ? t('O microfone não ligou', 'The microphone did not turn on') : t('O microfone desligou', 'The microphone turned off'), {
+      'not-allowed': t('O navegador não deixou usar o microfone. Libere nas permissões do site e ligue de novo.', 'The browser blocked the microphone. Allow it in the site permissions and turn it on again.'),
+      'service-not-allowed': t('Este navegador não deixa reconhecer a fala aqui. O botão "O que é bom?" continua funcionando.', 'This browser does not allow speech recognition here. The "What\'s good?" button still works.'),
+      'audio-capture': t('Não achei o microfone, ou outro app está usando.', 'Could not find the microphone, or another app is using it.'),
+      network: t('Para ouvir as perguntas pelo navegador precisa de internet.', 'The browser needs the internet to hear the questions.'),
+      download: t('Não consegui baixar o que falta para entender a fala. Confira a internet e o espaço no celular e tente de novo.', 'Could not download what is needed to understand speech. Check the internet and the free space on the phone and try again.'),
+    }[erro] ?? t('O reconhecimento de fala não funcionou neste aparelho. O botão "O que é bom?" continua funcionando.', 'Speech recognition did not work on this device. The "What\'s good?" button still works.'));
   };
   const ouvidos = {
     ...(P.temOuvidoLocal && { local: P.criarOuvidoLocal({ partida: () => partida, comGracas: () => ligado.gracas, comMarcas: () => ligado.marcas, entender, aoPerguntar, aoFalhar, aoOuvir, aoPronto: () => ajustarOuvido() }) }),
     ...(P.temOuvido && { navegador: P.criarOuvido({ entender, aoPerguntar, aoFalhar, aoOuvir }) }),
   };
   const OUVIDOS = {
-    local: ['Sem apito', 'O próprio celular entende, sem internet. Baixa 38 MB na primeira vez.'],
-    navegador: ['Do navegador', P.iphone ? 'Não baixa nada, mas neste aparelho falha mais, e o som pode ir para a internet.' : 'Não baixa nada, mas alguns celulares apitam, e o som pode ir para a internet.'],
+    local: [t('Sem apito', 'No beep'), t(`O próprio celular entende, sem internet. Baixa ${BAIXA} na primeira vez.`, `The phone itself understands, with no internet. Downloads ${BAIXA} the first time.`)],
+    navegador: [t('Do navegador', 'From the browser'), P.iphone ? t('Não baixa nada, mas neste aparelho falha mais, e o som pode ir para a internet.', 'Nothing to download, but it fails more on this device, and the sound may go to the internet.') : t('Não baixa nada, mas alguns celulares apitam, e o som pode ir para a internet.', 'Nothing to download, but some phones beep, and the sound may go to the internet.')],
   };
   let ouvido = null;
   try { ouvido = localStorage.getItem(CHAVE_OUVIDO); } catch { /* navegação privada */ }
@@ -234,14 +246,14 @@
     if (!esperaToque || !naCartela || P.acabou(partida)) return;
     esperaToque = false;
     voltouEm = Date.now();
-    ligarMicrofone(escolheu); // sem ter escolhido, ainda vai baixar os 38 MB: aí mostra a folha
+    ligarMicrofone(escolheu); // sem ter escolhido, ainda vai baixar o modelo: aí mostra a folha
   };
   document.addEventListener('touchend', () => { voltarMicrofone(); ajustarOuvido(); }); // no iPhone, é este toque que libera o som
   document.addEventListener('click', voltarMicrofone);
 
   // Para descobrir por que um celular não entende: abrindo o app com ?ouvi, o pé da tela mostra o que o microfone escuta.
   if (new URLSearchParams(location.search).has('ouvi')) {
-    const painel = document.body.appendChild(el('pre', { class: 'espia' }, 'Ligue o microfone'));
+    const painel = document.body.appendChild(el('pre', { class: 'espia' }, t('Ligue o microfone', 'Turn the microphone on')));
     new ResizeObserver(() => document.documentElement.style.setProperty('--espia', `${painel.offsetHeight}px`)).observe(painel); // para não tapar o rodapé
     const frases = [];
     const reabriu = {};
@@ -272,9 +284,10 @@
   };
 
   const folhaPreparando = () => {
-    abrirFolha('Preparando o microfone', 'Pode fechar e continuar o jogo: ele liga sozinho quando estiver pronto. Na primeira vez demora mais, porque baixa 38 MB.',
-      el('progress', { 'aria-label': 'Preparando o microfone' }),
-      el('div', { class: 'acoes' }, el('button', { type: 'button', class: 'simples', onclick: () => { ouvidos.local.soltar(); folha.close(); } }, 'Cancelar')));
+    const titulo = t('Preparando o microfone', 'Getting the microphone ready');
+    abrirFolha(titulo, t(`Pode fechar e continuar o jogo: ele liga sozinho quando estiver pronto. Na primeira vez demora mais, porque baixa ${BAIXA}.`, `You can close this and keep playing: it turns on by itself when ready. The first time takes longer, because it downloads ${BAIXA}.`),
+      el('progress', { 'aria-label': titulo }),
+      el('div', { class: 'acoes' }, el('button', { type: 'button', class: 'simples', onclick: () => { ouvidos.local.soltar(); folha.close(); } }, t('Cancelar', 'Cancel'))));
   };
 
   // Chame dentro do toque: sem ele o celular não deixa a voz sair depois, nem abrir o som. `quieto` prepara sem abrir a folha.
@@ -315,18 +328,18 @@
       ouvido = id;
       try { localStorage.setItem(CHAVE_OUVIDO, id); } catch { /* vale só até fechar */ }
     };
-    const ordens = ['16 no 4', 'Fula de mão'].map((x) => el('li', { hidden: !ligado.marcas }, x));
-    abrirFolha('Falar com o placar', 'É só falar com o microfone ligado. O placar não grava nada.',
-      el('ul', { class: 'exemplos' }, ordens, ['O que é bom?', `General é bom para ${outro}?`].map((x) => el('li', {}, x))),
-      chave('marcas', 'Marcar por voz', 'Diga "16 no 4" e o ponto entra na cartela', () => ordens.forEach((x) => { x.hidden = !ligado.marcas; })),
-      linkFrases('Ver todas as frases'),
+    const ordens = t(['16 no 4', 'Fula de mão'], ['16 on the 4', 'Full house on the first roll']).map((x) => el('li', { hidden: !ligado.marcas }, x));
+    abrirFolha(t('Falar com o placar', 'Talk to the scorecard'), t('É só falar com o microfone ligado. O placar não grava nada.', 'Just talk with the microphone on. The scorecard records nothing.'),
+      el('ul', { class: 'exemplos' }, ordens, t(['O que é bom?', `General é bom para ${outro}?`], ["What's good?", `Is the general good for ${outro}?`]).map((x) => el('li', {}, x))),
+      chave('marcas', t('Marcar por voz', 'Score by voice'), t('Diga "16 no 4" e o ponto entra na cartela', 'Say "16 on the 4" and the points go in'), () => ordens.forEach((x) => { x.hidden = !ligado.marcas; })),
+      linkFrases(t('Ver todas as frases', 'See all the phrases')),
       opcoes.length > 1
-        ? el('fieldset', {}, el('legend', {}, 'Qual microfone?'), el('div', { class: 'opcoes' }, opcoes.map((id) => el('label', { class: 'opcao' },
+        ? el('fieldset', {}, el('legend', {}, t('Qual microfone?', 'Which microphone?')), el('div', { class: 'opcoes' }, opcoes.map((id) => el('label', { class: 'opcao' },
           el('input', { type: 'radio', name: 'ouvido', value: id, checked: ouvido === id, onchange: () => escolher(id) }),
           el('span', {}, el('b', {}, OUVIDOS[id][0]), el('small', {}, OUVIDOS[id][1]))))))
         : el('p', { class: 'recado' }, OUVIDOS[ouvido][1]),
-      chave('gracas', 'Respostas engraçadas', 'Para quem pergunta "por que eu sou tão ruim?"'),
-      el('div', { class: 'acoes fixa' }, el('button', { type: 'button', class: 'principal', onclick: () => { folha.close(); ligarMicrofone(); } }, 'Ligar o microfone')));
+      chave('gracas', t('Respostas engraçadas', 'Funny answers'), t('Para quem pergunta "por que eu sou tão ruim?"', 'For those who ask "why am I so bad?"')),
+      el('div', { class: 'acoes fixa' }, el('button', { type: 'button', class: 'principal', onclick: () => { folha.close(); ligarMicrofone(); } }, t('Ligar o microfone', 'Turn on the microphone'))));
   };
 
   // ---------- Pôr na tela inicial ----------
@@ -338,15 +351,21 @@
   const instalar = () => {
     if (convite) { convite.prompt(); convite = null; return; } // cada convite só vale uma vez
     const passos = P.iphone
-      ? ['Toque em Compartilhar, o quadrado com a seta para cima. Se ele não aparecer, procure no menu do navegador.', 'Toque em "Adicionar à Tela de Início".', 'Toque em "Adicionar".']
-      : ['Abra o menu do navegador. No Chrome, são os três pontinhos.', 'Toque em "Adicionar à tela inicial" ou "Instalar".', 'Confirme.'];
-    abrirFolha('Adicionar à tela inicial', 'O placar abre como um app, sem a barra do navegador, e funciona sem internet.',
+      ? t(['Toque em Compartilhar, o quadrado com a seta para cima. Se ele não aparecer, procure no menu do navegador.', 'Toque em "Adicionar à Tela de Início".', 'Toque em "Adicionar".'],
+        ['Tap Share, the square with the arrow pointing up. If you can\'t see it, look in the browser menu.', 'Tap "Add to Home Screen".', 'Tap "Add".'])
+      : t(['Abra o menu do navegador. No Chrome, são os três pontinhos.', 'Toque em "Adicionar à tela inicial" ou "Instalar".', 'Confirme.'],
+        ['Open the browser menu. In Chrome, it is the three dots.', 'Tap "Add to Home screen" or "Install".', 'Confirm.']);
+    abrirFolha(NA_TELA_INICIAL, t('O placar abre como um app, sem a barra do navegador, e funciona sem internet.', 'The scorecard opens like an app, without the browser bar, and works offline.'),
       el('ol', { class: 'passos' }, passos.map((x) => el('li', {}, x))),
-      P.iphone && el('p', { class: 'recado' }, 'O app novo começa vazio. Se tiver uma partida em andamento, termine por aqui antes.'),
-      el('div', { class: 'acoes' }, el('button', { type: 'button', class: 'principal', onclick: () => folha.close() }, 'Entendi')));
+      P.iphone && el('p', { class: 'recado' }, t('O app novo começa vazio. Se tiver uma partida em andamento, termine por aqui antes.', 'The new app starts empty. If you have a game in progress, finish it here first.')),
+      el('div', { class: 'acoes' }, el('button', { type: 'button', class: 'principal', onclick: () => folha.close() }, t('Entendi', 'Got it'))));
   };
+  const NA_TELA_INICIAL = t('Adicionar à tela inicial', 'Add to home screen');
   const comoApp = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
-  const botaoInstalar = () => !comoApp() && el('button', { type: 'button', class: 'instalar', onclick: instalar }, icone('celular'), 'Adicionar à tela inicial');
+  const botaoInstalar = () => !comoApp() && el('button', { type: 'button', class: 'instalar', onclick: instalar }, icone('celular'), NA_TELA_INICIAL);
+
+  const DEIXAR = t('Deixar como está', 'Leave as is');
+  const emVitorias = (n) => `${n} ${n === 1 ? t('vitória', 'win') : t('vitórias', 'wins')}`;
 
   // ---------- Nova partida ----------
   const FOLGA = 6; // quanto o dedo anda, em pixels, até o toque virar arrasto
@@ -358,16 +377,20 @@
     ajustarOuvido();
     const base = partida;
     // Na primeira partida, o que já foi preenchido fica no histórico da aba, para não se perder se a página recarregar.
-    const rascunho = history.state;
-    const nomes = Array.from({ length: P.MAX_JOGADORES }, (_, i) => (base ? base.jogadores[i]?.nome : rascunho?.nomes[i]) ?? '');
-    const escolha = { quantos: base?.jogadores.length ?? rascunho?.quantos ?? 2, dados: base?.dados ?? rascunho?.dados ?? 5, cartela: P.cartelaPara(5, base?.cartela ?? rascunho?.cartela ?? 'classica') };
+    // Trocar de idioma também recarrega, e aí vale o preenchido mesmo com uma partida guardada.
+    const trocou = Boolean(history.state?.trocou);
+    const rascunho = trocou || !base ? history.state : null;
+    const nomes = Array.from({ length: P.MAX_JOGADORES }, (_, i) => (rascunho ? rascunho.nomes[i] : base?.jogadores[i]?.nome) ?? '');
+    const escolha = { quantos: rascunho?.quantos ?? base?.jogadores.length ?? 2, dados: rascunho?.dados ?? base?.dados ?? 5, cartela: P.cartelaPara(5, rascunho?.cartela ?? base?.cartela ?? 'classica') };
     const guardarRascunho = () => { preenchendo = true; history.replaceState({ nomes, ...escolha }, ''); };
-    preenchendo = false;
+    const lembrarTroca = () => history.replaceState({ nomes, ...escolha, trocou: true, preenchendo }, '');
+    preenchendo = trocou && Boolean(rascunho.preenchendo);
+    if (trocou) history.replaceState({ nomes, ...escolha }, ''); // vale uma vez só
     const emAndamento = Boolean(base) && !P.acabou(base) && base.jogadores.some((j) => P.marcadas(j));
 
     const campos = el('div', { class: 'nomes' });
     // Com dez dados a cartela é uma só, a das duplas, e não há o que escolher.
-    const comDez = el('p', { class: 'dica' }, 'Com dez dados, a cartela ganha as jogadas duplas, que valem o dobro.');
+    const comDez = el('p', { class: 'dica' }, t('Com dez dados, a cartela ganha as jogadas duplas, que valem o dobro.', 'With ten dice, the card gets the double hands, worth twice the points.'));
     const mostrarCartelas = () => { cartelas.hidden = escolha.dados !== 5; comDez.hidden = !cartelas.hidden; };
     // Arrastar pelo número: o nome segue o dedo, os outros abrem lugar, e número e cor já são os do lugar novo. Sem andar, é só
     // um toque no campo.
@@ -393,7 +416,7 @@
           no.classList.remove('j0', 'j1', 'j2', 'j3');
           no.classList.add(`j${lugar}`);
           no.querySelector('b').textContent = String(lugar + 1);
-          no.querySelector('input').placeholder = `Jogador ${lugar + 1}`;
+          no.querySelector('input').placeholder = P.semNome(lugar);
         });
       };
       const soltar = (x) => {
@@ -417,7 +440,7 @@
     };
     const desenharNomes = () => campos.replaceChildren(...nomes.slice(0, escolha.quantos).map((nome, i) => {
       const campo = el('input', {
-        type: 'text', maxlength: P.MAX_NOME, placeholder: `Jogador ${i + 1}`, 'aria-label': `Nome do jogador ${i + 1}`,
+        type: 'text', maxlength: P.MAX_NOME, placeholder: P.semNome(i), 'aria-label': t(`Nome do jogador ${i + 1}`, `Name of player ${i + 1}`),
         autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false', enterkeyhint: i + 1 < escolha.quantos ? 'next' : 'done',
         oninput: (e) => { nomes[i] = e.target.value; guardarRascunho(); },
         onkeydown: (e) => {
@@ -444,41 +467,41 @@
     const temVitorias = () => Boolean(base) && [...P.vitorias(base).values()].some(Boolean);
     const limpar = temVitorias() && el('button', { type: 'button', 'aria-haspopup': 'dialog', onclick: () => {
       const conta = [...P.vitorias(base)].filter(([, n]) => n).map(([nome, n]) => `${nome} ${n}`);
-      abrirFolha('Limpar as vitórias de todos?', `Hoje: ${P.juntarNomes(conta)}. Não dá para desfazer.`,
+      abrirFolha(t('Limpar as vitórias de todos?', 'Clear everyone\'s wins?'), t(`Hoje: ${P.juntarNomes(conta)}. Não dá para desfazer.`, `Now: ${P.juntarNomes(conta)}. This can't be undone.`),
         el('div', { class: 'acoes' },
           el('button', { type: 'button', class: 'principal', onclick: () => {
             P.limparVitorias(base);
             guardar();
             folha.close();
             limpar.hidden = true;
-            aviso.textContent = 'Vitórias limpas';
-          } }, 'Limpar'),
-          el('button', { type: 'button', class: 'simples', onclick: () => folha.close() }, 'Deixar como está')));
-    } }, icone('lixo'), 'Limpar as vitórias de todos');
+            aviso.textContent = t('Vitórias limpas', 'Wins cleared');
+          } }, t('Limpar', 'Clear')),
+          el('button', { type: 'button', class: 'simples', onclick: () => folha.close() }, DEIXAR)));
+    } }, icone('lixo'), t('Limpar as vitórias de todos', 'Clear everyone\'s wins'));
 
-    const cartelas = el('fieldset', {}, el('legend', {}, 'Cartela'),
+    const cartelas = el('fieldset', {}, el('legend', {}, t('Cartela', 'Scorecard')),
       el('div', { class: 'opcoes duas' }, Object.entries(P.CARTELAS).filter(([, c]) => !c.dados).map(([id, c]) => opcao('cartela', id, el('b', {}, c.nome), el('small', {}, c.resumo)))));
     desenharNomes();
     mostrarCartelas();
 
     tela.className = 'nova';
     tela.replaceChildren(
-      el('header', { class: 'marca' }, botaoTema(), el('div', { class: 'dados', 'aria-hidden': 'true' }, [6, 6, 6, 6, 6].map(dado)), el('h1', {}, 'Placar do ', el('span', { class: 'letreiro' }, 'General'))),
+      el('header', { class: 'marca' }, el('div', { class: 'ajustes' }, botaoIdioma(lembrarTroca), botaoTema()), el('div', { class: 'dados', 'aria-hidden': 'true' }, [6, 6, 6, 6, 6].map(dado)), el('h1', {}, t('Placar do ', 'Dice scorecard '), el('span', { class: 'letreiro' }, 'General'))),
       el('form', { onsubmit: comecar },
         el('div', { class: 'quantidades' },
-          el('fieldset', {}, el('legend', {}, 'Quantos jogam?'),
+          el('fieldset', {}, el('legend', {}, t('Quantos jogam?', 'How many players?')),
             el('div', { class: 'opcoes tres' }, [2, 3, 4].map((n) => opcao('quantos', n, el('b', {}, String(n)))))),
-          el('fieldset', {}, el('legend', {}, 'Quantos dados?'),
+          el('fieldset', {}, el('legend', {}, t('Quantos dados?', 'How many dice?')),
             el('div', { class: 'opcoes duas' }, Object.keys(P.MODALIDADES).map((n) => opcao('dados', Number(n), el('b', {}, n))))),
           comDez),
-        el('fieldset', {}, el('legend', {}, 'Quem joga, na ordem da mesa'), campos),
+        el('fieldset', {}, el('legend', {}, t('Quem joga, na ordem da mesa', 'Who is playing, in table order')), campos),
         cartelas,
         el('div', { class: 'acoes' },
-          el('button', { type: 'submit', class: 'principal' }, 'Começar'),
-          emAndamento && el('p', { class: 'cuidado' }, 'Começar apaga a partida em andamento.'),
-          base && el('button', { type: 'button', class: 'simples', onclick: telaCartela }, 'Voltar para a cartela'))),
-      el('nav', { class: 'mais', 'aria-label': 'Mais' }, botaoPartidas(icone('trofeu')), botaoRecordes(icone('medalha')), botaoConta(), linkFrases('O que dizer em voz alta', icone('fala')), botaoInstalar(), limpar),
-      el('p', { class: 'versao' }, `Versão ${VERSAO}`),
+          el('button', { type: 'submit', class: 'principal' }, t('Começar', 'Start')),
+          emAndamento && el('p', { class: 'cuidado' }, t('Começar apaga a partida em andamento.', 'Starting erases the game in progress.')),
+          base && el('button', { type: 'button', class: 'simples', onclick: telaCartela }, t('Voltar para a cartela', 'Back to the scorecard')))),
+      el('nav', { class: 'mais', 'aria-label': t('Mais', 'More') }, botaoPartidas(icone('trofeu')), botaoRecordes(icone('medalha')), botaoConta(), linkFrases(t('O que dizer em voz alta', 'What to say out loud'), icone('fala')), botaoInstalar(), limpar),
+      el('p', { class: 'versao' }, `${t('Versão', 'Version')} ${VERSAO}`),
     );
     scrollTo(0, 0);
   };
@@ -497,7 +520,7 @@
       const total = el('output', { class: 'total' }, '0');
       const coluna = el('th', { scope: 'col', class: `j${i}` }, el('div', { class: 'placa' }, coroa(),
         el('button', { type: 'button', class: 'nome', 'aria-haspopup': 'dialog', onclick: () => folhaNome(i) }, j.nome), total,
-        temVitoria && el('span', { class: 'extra' }, ...(j.vitorias ? [el('span', { 'aria-hidden': 'true' }, `★ ${j.vitorias}`), el('span', { class: 'so-leitor' }, `${j.vitorias} ${j.vitorias === 1 ? 'vitória' : 'vitórias'}`)] : []))));
+        temVitoria && el('span', { class: 'extra' }, ...(j.vitorias ? [el('span', { 'aria-hidden': 'true' }, `★ ${j.vitorias}`), el('span', { class: 'so-leitor' }, emVitorias(j.vitorias))] : []))));
       partes.totais[i] = total;
       partes.colunas[i] = coluna;
       return coluna;
@@ -515,17 +538,17 @@
 
     partes.vez = el('button', { type: 'button', class: 'vez', 'aria-haspopup': 'dialog', onclick: folhaVez });
     partes.rodada = el('td', { class: 'canto' });
-    partes.bom = el('button', { type: 'button', class: 'desfazer cheio bom', onclick: () => { if (!calou) dizerOQueEBom(); } }, 'O que é bom?');
-    partes.camera = el('button', { type: 'button', class: 'desfazer cheio ver-dados', 'aria-label': 'Ler os dados com a câmera', 'aria-haspopup': 'dialog', onclick: folhaDados }, icone('camera'));
-    partes.microfone = el('button', { type: 'button', class: 'microfone', 'aria-label': 'Marcar e perguntar em voz alta', 'aria-pressed': 'false', onclick: tocarMicrofone }, desenhoMicrofone());
-    partes.desfazer = el('button', { type: 'button', class: 'desfazer', onclick: desfazer }, 'Desfazer');
-    partes.resultado = el('button', { type: 'button', class: 'desfazer cheio', onclick: folhaResultado }, 'Resultado');
+    partes.bom = el('button', { type: 'button', class: 'desfazer cheio bom', onclick: () => { if (!calou) dizerOQueEBom(); } }, t('O que é bom?', "What's good?"));
+    partes.camera = el('button', { type: 'button', class: 'desfazer cheio ver-dados', 'aria-label': t('Ler os dados com a câmera', 'Read the dice with the camera'), 'aria-haspopup': 'dialog', onclick: folhaDados }, icone('camera'));
+    partes.microfone = el('button', { type: 'button', class: 'microfone', 'aria-label': t('Marcar e perguntar em voz alta', 'Score and ask out loud'), 'aria-pressed': 'false', onclick: tocarMicrofone }, desenhoMicrofone());
+    partes.desfazer = el('button', { type: 'button', class: 'desfazer', onclick: desfazer }, t('Desfazer', 'Undo'));
+    partes.resultado = el('button', { type: 'button', class: 'desfazer cheio', onclick: folhaResultado }, t('Resultado', 'Result'));
 
     tela.className = 'jogo';
     tela.replaceChildren(
-      el('header', { class: 'topo' }, partes.frase, partes.microfone, botaoTema(), el('button', { type: 'button', class: 'simples', 'aria-label': 'Nova partida', onclick: telaNova }, 'Nova')),
+      el('header', { class: 'topo' }, partes.frase, partes.microfone, botaoTema(), el('button', { type: 'button', class: 'simples', 'aria-label': t('Nova partida', 'New game'), onclick: telaNova }, t('Nova', 'New'))),
       el('div', { class: 'papel' }, el('table', { style: `--casas:${linhas.length}`, class: `de-${jogadores.length}` },
-        el('caption', { class: 'so-leitor' }, 'Cartela do General'),
+        el('caption', { class: 'so-leitor' }, t('Cartela do General', 'General scorecard')),
         el('thead', {}, el('tr', {}, partes.rodada, cabeca)),
         el('tbody', {}, linhas))),
       el('footer', { class: 'pe' }, partes.vez, partes.desfazer, partes.bom, partes.camera, partes.resultado),
@@ -566,7 +589,7 @@
         botao.replaceChildren(...(pontos === undefined ? [] : [el('span', {}, pontos === 0 ? '✕' : String(pontos))]));
         botao.className = pontos === undefined ? 'vazia' : pontos === 0 ? 'riscada' : 'marcada';
         botao.parentElement.classList.toggle('na-vez', i === vez);
-        botao.setAttribute('aria-label', `${j.nome}, ${c.nome}: ${pontos === undefined ? 'marcar' : pontos === 0 ? 'riscada' : `${pontos} pontos`}`);
+        botao.setAttribute('aria-label', `${j.nome}, ${c.nome}: ${pontos === undefined ? t('marcar', 'score') : pontos === 0 ? t('riscada', 'scratched') : P.emPontos(pontos)}`);
       }
     });
 
@@ -577,8 +600,8 @@
     }
     partes.vez.disabled = fim;
     partes.vez.className = fim ? 'vez' : `vez j${vez}`;
-    partes.vez.replaceChildren(...(fim ? [el('b', {}, 'Fim de jogo')] : ['Vez de', el('b', {}, partida.jogadores[vez].nome)]));
-    partes.rodada.replaceChildren('Rodada', el('b', {}, `${P.rodada(partida)} de ${P.casas(partida).length}`));
+    partes.vez.replaceChildren(...(fim ? [el('b', {}, t('Fim de jogo', 'Game over'))] : [t('Vez de', 'Your turn,'), el('b', {}, partida.jogadores[vez].nome)]));
+    partes.rodada.replaceChildren(t('Rodada', 'Round'), el('b', {}, `${P.rodada(partida)} ${t('de', 'of')} ${P.casas(partida).length}`));
     partes.bom.hidden = fim;
     partes.camera.hidden = fim;
     partes.desfazer.disabled = !partida.historico.length;
@@ -613,7 +636,7 @@
   const festaDoGeneral = (duplo) => {
     festa?.remove();
     const esta = festa = el('div', { class: 'general', 'aria-hidden': 'true' },
-      el('div', {}, Array(5).fill(6).concat(duplo ? Array(5).fill(5) : []).map(dado)), el('b', { class: 'letreiro' }, duplo ? ['General', el('br'), 'duplo!'] : 'General!'));
+      el('div', {}, Array(5).fill(6).concat(duplo ? Array(5).fill(5) : []).map(dado)), el('b', { class: 'letreiro' }, duplo ? t(['General', el('br'), 'duplo!'], ['Double', el('br'), 'general!']) : 'General!'));
     document.body.append(esta);
     setTimeout(() => esta.remove(), 2400);
     P.confete(duplo ? 2.5 : 1.2);
@@ -707,20 +730,20 @@
       casa.tipo === 'fixa' && exemplo(P.explicar(partida, casa)),
       el('div', { class: `pontos ${casa.tipo}` }, P.opcoes(partida, casa).map((o) => botao(o.pontos, o.rotulo))),
       el('div', { class: 'fim-folha' },
-        botao(0, 'Riscar', 'riscar'),
-        atual !== undefined && el('button', { type: 'button', class: 'simples', onclick: () => tocar(null) }, 'Apagar a marca')));
+        botao(0, t('Riscar', 'Scratch'), 'riscar'),
+        atual !== undefined && el('button', { type: 'button', class: 'simples', onclick: () => tocar(null) }, t('Apagar a marca', 'Erase the score'))));
   };
 
   // ---------- Ler os dados com a câmera ----------
   // Lê os dados de quem está na vez e mostra só o que dá para marcar com eles nas casas em aberto. Um toque marca.
   const folhaDados = () => {
     const j = P.vez(partida);
-    const visor = el('canvas', { role: 'img', 'aria-label': 'O que a câmera está vendo' });
+    const visor = el('canvas', { role: 'img', 'aria-label': t('O que a câmera está vendo', 'What the camera sees') });
     const moldura = el('div', { class: 'visor', hidden: true }, visor);
     const estado = el('p', { class: 'estado', role: 'status' });
     const resultado = el('div', {});
     const botao = el('button', { type: 'button', class: 'desfazer', hidden: true, onclick: () => (esta.aberta() ? esta.lerAgora() : ligar()) });
-    const foto = el('label', { class: 'desfazer foto', hidden: true }, el('span', {}, 'Tirar ou escolher uma foto'),
+    const foto = el('label', { class: 'desfazer foto', hidden: true }, el('span', {}, t('Tirar ou escolher uma foto', 'Take or choose a photo')),
       el('input', { type: 'file', accept: 'image/*', class: 'so-leitor', onchange: (e) => { const [arquivo] = e.target.files; e.target.value = ''; if (arquivo) esta.lerFoto(arquivo); } }));
     const dizer = (texto) => { if (estado.textContent !== texto) estado.textContent = texto; };
     const oferecer = (rotulo) => { botao.textContent = rotulo; botao.hidden = false; };
@@ -736,26 +759,27 @@
       // Com dez dados na mesa, os que não entram nas melhores opções ficam apagados.
       const usam = quantos > 5 ? melhores.filter((x) => x.pontos).map((x) => P.contamEm(x.casa, faces)) : [];
       const contam = faces.map((_, i) => !usam.length || usam.some((x) => x[i]));
-      const dados = el('div', { class: `lidos ${quantos > 5 ? 'muitos' : ''}` }, faces.map((f, i) => el('button', { type: 'button', class: !contam[i] && 'fora', 'aria-label': f ? `Dado ${i + 1}: ${f}. Trocar` : `Dado ${i + 1}: não vi. Escolher`, onclick: () => {
+      const dados = el('div', { class: `lidos ${quantos > 5 ? 'muitos' : ''}` }, faces.map((f, i) => el('button', { type: 'button', class: !contam[i] && 'fora', 'aria-label': f ? t(`Dado ${i + 1}: ${f}. Trocar`, `Die ${i + 1}: ${f}. Change`) : t(`Dado ${i + 1}: não vi. Escolher`, `Die ${i + 1}: not seen. Choose`), onclick: () => {
         faces[i] = (f % 6) + 1;
         mostrar();
         resultado.querySelectorAll('.lidos button')[i].focus();
       } }, f ? dado(f) : el('span', { class: 'falta' }, '?'))));
-      const jogada = ({ casa, pontos, mao }) => el('button', { type: 'button', class: 'ponto', onclick: () => marcarNoToque(j, casa, pontos, mao) }, el('span', {}, casa.nome, mao && el('small', {}, 'de mão')), el('b', {}, String(pontos)));
+      const jogada = ({ casa, pontos, mao }) => el('button', { type: 'button', class: 'ponto', onclick: () => marcarNoToque(j, casa, pontos, mao) }, el('span', {}, casa.nome, mao && el('small', {}, t('de mão', 'first roll'))), el('b', {}, String(pontos)));
       // Já vem realçada, mas quem marca é a pessoa. Se a que rende mais até o fim não é a de mais pontos agora, vêm as duas, lado a lado.
-      const titulo = (i) => (duas ? ['Rende mais até o fim', 'Mais pontos agora'][i] : 'Melhor opção');
-      const custo = (perde) => (perde === null ? 'No fim, deve render menos' : perde < 1.5 ? 'No fim, quase igual' : `No fim, uns ${Math.round(perde)} a menos`);
+      const titulo = (i) => (duas ? t(['Rende mais até o fim', 'Mais pontos agora'], ['Best in the long run', 'Most points now'])[i] : t('Melhor opção', 'Best option'));
+      const custo = (perde) => (perde === null ? t('No fim, deve render menos', 'Likely less in the end') : perde < 1.5 ? t('No fim, quase igual', 'About the same in the end') : t(`No fim, uns ${Math.round(perde)} a menos`, `About ${Math.round(perde)} less in the end`));
       const realce = ({ casa, pontos, perde }, i) => el('button', { type: 'button', class: `ponto melhor ${duas ? 'dupla' : ''}`, onclick: () => marcarNoToque(j, casa, pontos) },
-        el('span', {}, da.length + riscar.length > 1 && el('small', {}, titulo(i)), pontos ? casa.nome : `Riscar ${P.comArtigo(casa)}`),
+        el('span', {}, da.length + riscar.length > 1 && el('small', {}, titulo(i)), pontos ? casa.nome : `${t('Riscar', 'Scratch')} ${P.comArtigo(casa)}`),
         el('b', {}, pontos ? String(pontos) : '✕'), perde !== undefined && el('small', {}, custo(perde)));
       const realcada = (casa) => melhores.some((x) => x.casa === casa);
       const outras = riscar.filter((casa) => !realcada(casa));
       resultado.replaceChildren(...[dados,
-        el('p', { class: 'dica' }, !completo ? 'Toque nos que faltaram até ficarem certos.' : `${contam.includes(false) ? `Os apagados não entram ${duas ? 'nessas duas opções' : 'na melhor opção'}. ` : ''}Leu errado? Toque no dado até ficar certo.`),
-        completo && !da.length && el('p', { class: 'estado' }, 'Nada para marcar com esses dados.'),
+        el('p', { class: 'dica' }, !completo ? t('Toque nos que faltaram até ficarem certos.', 'Tap the missing ones until they are right.')
+          : `${contam.includes(false) ? t(`Os apagados não entram ${duas ? 'nessas duas opções' : 'na melhor opção'}. `, `The faded ones are not part of ${duas ? 'these two options' : 'the best option'}. `) : ''}${t('Leu errado? Toque no dado até ficar certo.', 'Wrong? Tap the die until it is right.')}`),
+        completo && !da.length && el('p', { class: 'estado' }, t('Nada para marcar com esses dados.', 'Nothing to score with these dice.')),
         completo && el('div', { class: 'jogadas' }, melhores.map(realce), da.filter((x) => !realcada(x.casa) || x.mao).map(jogada)),
-        outras.length > 0 && el('p', { class: 'dica' }, `Ou risque ${melhores[0].pontos ? 'uma' : 'outra'} casa:`),
-        outras.length > 0 && el('div', { class: 'riscaveis' }, outras.map((casa) => el('button', { type: 'button', class: 'tentar', 'aria-label': `Riscar ${casa.nome}`, onclick: () => marcarNoToque(j, casa, 0) }, casa.nome)))].filter(Boolean));
+        outras.length > 0 && el('p', { class: 'dica' }, t(`Ou risque ${melhores[0].pontos ? 'uma' : 'outra'} casa:`, `Or scratch ${melhores[0].pontos ? 'a' : 'another'} box:`)),
+        outras.length > 0 && el('div', { class: 'riscaveis' }, outras.map((casa) => el('button', { type: 'button', class: 'tentar', 'aria-label': `${t('Riscar', 'Scratch')} ${casa.nome}`, onclick: () => marcarNoToque(j, casa, 0) }, casa.nome)))].filter(Boolean));
     };
 
     const esta = P.criarCamera({
@@ -763,7 +787,7 @@
       aoAbrir: () => { moldura.hidden = false; moldura.classList.remove('lida'); },
       aoLer: (leitura) => {
         moldura.classList.add('lida');
-        oferecer('Ler de novo');
+        oferecer(t('Ler de novo', 'Read again'));
         faces = Array.from({ length: quantos }, (_, i) => leitura.dados[i]?.face ?? 0);
         if (quantos > 5) faces.sort((a, b) => (a || 7) - (b || 7)); // com tantos, em ordem é mais fácil contar
         mostrar();
@@ -778,16 +802,17 @@
       const abriu = await abrindo;
       if (camera !== esta) return; // fecharam a folha enquanto a câmera abria
       foto.hidden = abriu;
-      oferecer(abriu ? 'Ler agora' : 'Tentar de novo');
+      oferecer(abriu ? t('Ler agora', 'Read now') : t('Tentar de novo', 'Try again'));
     };
-    abrirFolhaDe(j, `${partida.jogadores[j].nome} · Ler os dados`, `Aponte para os ${P.dadosPorExtenso(partida)} dados. Pode ser um pouco de lado.`, moldura, el('div', { class: 'linha-estado' }, estado, botao), foto, resultado);
+    abrirFolhaDe(j, `${partida.jogadores[j].nome} · ${t('Ler os dados', 'Read the dice')}`, t(`Aponte para os ${P.dadosPorExtenso(partida)} dados. Pode ser um pouco de lado.`, `Point at the ${P.dadosPorExtenso(partida)} dice. A bit from the side is fine.`), moldura, el('div', { class: 'linha-estado' }, estado, botao), foto, resultado);
     camera = esta;
     // Trocar de aba ou apagar a tela desliga a câmera.
-    esta.pausar = () => { if (esta.aberta()) { esta.fechar(); dizer('A câmera fechou.'); oferecer('Abrir de novo'); } };
+    esta.pausar = () => { if (esta.aberta()) { esta.fechar(); dizer(t('A câmera fechou.', 'The camera closed.')); oferecer(t('Abrir de novo', 'Open again')); } };
     ligar();
   };
 
   // Muda o nome de quem joga e, para quando a voz do aparelho erra, o jeito de falar: ouvir, escrever como soa e guardar.
+  const COMO_FALA = t('Como a voz fala', 'How the voice says it');
   const folhaNome = (j) => {
     const antes = partida.jogadores[j].nome;
     const escrever = (max, valor, resto) => { const campo = el('input', { type: 'text', maxlength: max, autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'done', ...resto }); campo.value = valor; return campo; };
@@ -795,16 +820,16 @@
       if (!mexeuNaFala) fala.value = P.falado(partida, nome.value.trim() || antes);
       if (dicas) dicas.hidden = nome.value.trim() !== antes; // são para o nome antigo
     } });
-    const fala = escrever(P.MAX_FALA, P.falado(partida, antes), { 'aria-label': 'Como a voz fala', oninput: () => { mexeuNaFala = true; } });
+    const fala = escrever(P.MAX_FALA, P.falado(partida, antes), { 'aria-label': COMO_FALA, oninput: () => { mexeuNaFala = true; } });
     let mexeuNaFala = false; // sem isso, a fala acompanha o nome novo
-    const ouvirNome = () => dizer(`${fala.value.trim() || nome.value.trim() || antes}, é a sua vez.`);
+    const ouvirNome = () => dizer(`${fala.value.trim() || nome.value.trim() || antes}, ${t('é a sua vez', "it's your turn")}.`);
     const tentar = (texto) => el('button', { type: 'button', class: 'tentar', onclick: () => { fala.value = texto; mexeuNaFala = true; ouvirNome(); } }, texto);
     const sugestao = P.sugerirFala(antes);
-    const dicas = sugestao && el('div', { class: 'linha-fala' }, 'Tente:', tentar(sugestao), tentar(antes));
+    const dicas = sugestao && el('div', { class: 'linha-fala' }, t('Tente:', 'Try:'), tentar(sugestao), tentar(antes));
     escrevendo = true;
     const naVez = P.vez(partida) === j;
-    abrirFolhaDe(j, antes, naVez && 'Está na vez.',
-      !naVez && P.abertas(partida, j).length > 0 && el('button', { type: 'button', class: 'tentar passar', onclick: () => passarVez(j) }, `Passar a vez para ${antes}`),
+    abrirFolhaDe(j, antes, naVez && t('Está na vez.', 'Playing now.'),
+      !naVez && P.abertas(partida, j).length > 0 && el('button', { type: 'button', class: 'tentar passar', onclick: () => passarVez(j) }, t(`Passar a vez para ${antes}`, `Pass the turn to ${antes}`)),
       el('form', { class: 'fala', onsubmit: (e) => {
         e.preventDefault();
         P.renomear(partida, j, nome.value);
@@ -814,10 +839,10 @@
         folha.close();
         atualizar();
       } },
-      el('label', {}, el('b', {}, 'Nome'), nome),
-      el('div', { class: 'linha-fala' }, el('p', {}, el('b', {}, 'Como a voz fala'), el('small', {}, 'Saiu errado? Escreva do jeito que soa.')), fala, el('button', { type: 'button', class: 'desfazer', onclick: ouvirNome }, 'Ouvir')),
+      el('label', {}, el('b', {}, t('Nome', 'Name')), nome),
+      el('div', { class: 'linha-fala' }, el('p', {}, el('b', {}, COMO_FALA), el('small', {}, t('Saiu errado? Escreva do jeito que soa.', 'Sounds wrong? Write it the way it sounds.'))), fala, el('button', { type: 'button', class: 'desfazer', onclick: ouvirNome }, t('Ouvir', 'Listen'))),
       dicas,
-      el('button', { type: 'submit', class: 'principal' }, 'Guardar')));
+      el('button', { type: 'submit', class: 'principal' }, t('Guardar', 'Save'))));
   };
 
   const passarVez = (j) => {
@@ -825,26 +850,27 @@
     guardar();
     folha.close();
     atualizar();
-    avisar(`Vez de ${partida.jogadores[j].nome}`);
+    avisar(t(`Vez de ${partida.jogadores[j].nome}`, `${partida.jogadores[j].nome}'s turn`));
   };
 
-  const folhaVez = () => abrirFolha('De quem é a vez?', 'Depois segue a ordem da mesa.',
+  const folhaVez = () => abrirFolha(t('De quem é a vez?', 'Whose turn is it?'), t('Depois segue a ordem da mesa.', 'Then it follows the table order.'),
     el('div', { class: 'vezes' }, partida.jogadores.map((x, j) => el('button', {
       type: 'button', class: `tentar j${j}`, 'aria-pressed': String(j === P.vez(partida)), disabled: !P.abertas(partida, j).length,
       onclick: () => passarVez(j),
     }, x.nome))));
 
   // ---------- Partidas anteriores ----------
-  const dia = (ms, resto = {}) => new Date(ms).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', ...(new Date(ms).getFullYear() !== new Date().getFullYear() && { year: 'numeric' }), ...resto });
-  const quando = (ms) => `${dia(ms, { weekday: 'long' })}, ${new Date(ms).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
-  const conta = (n, um, varios) => `${n === 1 ? 'Uma' : n} ${n === 1 ? um : varios}`;
-  const folhaPartidas = () => abrirFolha('Partidas anteriores', `${conta(partidas.length, 'partida guardada', 'partidas guardadas')} ${nuvem.conta() ? 'na sua conta do Google' : 'neste aparelho'}.`,
+  const dia = (ms, resto = {}) => new Date(ms).toLocaleDateString(P.lingua, { day: 'numeric', month: 'long', ...(new Date(ms).getFullYear() !== new Date().getFullYear() && { year: 'numeric' }), ...resto });
+  const quando = (ms) => `${dia(ms, { weekday: 'long' })}, ${new Date(ms).toLocaleTimeString(P.lingua, { hour: '2-digit', minute: '2-digit' })}`;
+  const conta = (n, um, varios) => `${n === 1 ? t('Uma', 'One') : n} ${n === 1 ? um : varios}`;
+  const ANTERIORES = t('Partidas anteriores', 'Previous games');
+  const folhaPartidas = () => abrirFolha(ANTERIORES, `${conta(partidas.length, t('partida guardada', 'game saved'), t('partidas guardadas', 'games saved'))} ${nuvem.conta() ? t('na sua conta do Google', 'in your Google Account') : t('neste aparelho', 'on this device')}.`,
     el('ul', { class: 'partidas' }, [...partidas].reverse().map((p) => el('li', {},
       el('time', { datetime: new Date(p.quando).toISOString() }, `${quando(p.quando)} · ${P.nomeDoJogo(p)}`),
       el('b', {}, P.frase(p)),
       el('ol', {}, P.classificacao(p).map((x) => el('li', { class: `j${x.i}` }, `${x.nome} `, el('strong', {}, String(x.total)))))))),
-    el('div', { class: 'acoes' }, el('button', { type: 'button', class: 'simples', onclick: folhaLimparPartidas }, 'Limpar as partidas anteriores')));
-  const folhaLimparPartidas = () => abrirFolha('Limpar as partidas anteriores?', `A lista e os recordes da mesa ficam vazios${nuvem.conta() ? ', em todos os seus aparelhos' : ''}, e não dá para desfazer. As vitórias no topo da cartela continuam.`,
+    el('div', { class: 'acoes' }, el('button', { type: 'button', class: 'simples', onclick: folhaLimparPartidas }, t('Limpar as partidas anteriores', 'Clear the previous games'))));
+  const folhaLimparPartidas = () => abrirFolha(t('Limpar as partidas anteriores?', 'Clear the previous games?'), t(`A lista e os recordes da mesa ficam vazios${nuvem.conta() ? ', em todos os seus aparelhos' : ''}, e não dá para desfazer. As vitórias no topo da cartela continuam.`, `The list and the table records will be empty${nuvem.conta() ? ' on all your devices' : ''}, and this can't be undone. The wins at the top of the scorecard stay.`),
     el('div', { class: 'acoes' },
       el('button', { type: 'button', class: 'principal', onclick: () => {
         partidas = [];
@@ -854,40 +880,44 @@
         nuvem.mudou();
         folha.close();
         document.querySelectorAll('.ver-partidas').forEach((no) => no.remove());
-        aviso.textContent = 'Partidas anteriores limpas';
-      } }, 'Limpar'),
-      el('button', { type: 'button', class: 'simples', onclick: folhaPartidas }, 'Deixar como está')));
-  const botaoPartidas = (desenho = null) => partidas.length > 0 && el('button', { type: 'button', class: `ver-partidas ${desenho ? '' : 'simples'}`, 'aria-haspopup': 'dialog', onclick: folhaPartidas }, desenho, 'Partidas anteriores');
+        aviso.textContent = t('Partidas anteriores limpas', 'Previous games cleared');
+      } }, t('Limpar', 'Clear')),
+      el('button', { type: 'button', class: 'simples', onclick: folhaPartidas }, DEIXAR)));
+  const botaoPartidas = (desenho = null) => partidas.length > 0 && el('button', { type: 'button', class: `ver-partidas ${desenho ? '' : 'simples'}`, 'aria-haspopup': 'dialog', onclick: folhaPartidas }, desenho, ANTERIORES);
 
   // ---------- Recordes da mesa ----------
   // `mesa` é o jeito de jogar: cinco dados, com a cartela, ou dez. Sem escolha, o da última partida.
+  const RECORDES = t('Recordes da mesa', 'Table records');
   const folhaRecordes = (mesa) => {
     const mesas = P.mesas(partidas);
     const esta = mesas.find((m) => m.id === mesa) ?? mesas.find((m) => m.id === P.mesaDe(partidas.at(-1)));
     const { jogos, turma, maior, surra, aperto, embalado, azar } = P.recordes(esta.partidas);
     const venceu = turma[0].vitorias;
     const pessoa = (x) => el('b', { class: `pessoa j${x.lugar}` }, x.nome);
-    const recorde = (titulo, x, numero, resto) => x && el('li', {}, el('span', {}, titulo), el('strong', {}, String(numero), el('small', {}, numero === 1 ? ' ponto' : ' pontos')), el('p', {}, pessoa(x), ` ${resto}`));
-    const generais = (x) => (!x.generais ? 'nenhum general' : `${x.generais} ${x.generais === 1 ? 'general' : 'generais'}${x.duplos ? `, ${x.duplos} ${x.duplos === 1 ? 'duplo' : 'duplos'}` : ''}${x.deMao ? `, ${x.deMao} de mão` : ''}`);
-    const riscos = (x) => (!x.riscadas ? 'não riscou nada' : `risca ${x.porPartida.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} por partida${x.risca ? `, mais ${P.comArtigo(x.risca)}` : ''}`);
-    abrirFolha('Recordes da mesa', `${conta(jogos, 'partida', 'partidas')}${mesas.length > 1 ? '' : ` com ${esta.nome}`}.`,
+    const recorde = (titulo, x, numero, resto) => x && el('li', {}, el('span', {}, titulo), el('strong', {}, String(numero), el('small', {}, ` ${P.emPontos(numero).split(' ')[1]}`)), el('p', {}, pessoa(x), ` ${resto}`));
+    const generais = (x) => (!x.generais ? t('nenhum general', 'no generals') : `${x.generais} ${x.generais === 1 ? 'general' : t('generais', 'generals')}${x.duplos ? `, ${x.duplos} ${x.duplos === 1 ? t('duplo', 'double') : t('duplos', 'doubles')}` : ''}${x.deMao ? `, ${x.deMao} ${t('de mão', 'on the first roll')}` : ''}`);
+    const porPartida = (x) => x.porPartida.toLocaleString(P.lingua, { maximumFractionDigits: 1 });
+    const riscos = (x) => (!x.riscadas ? t('não riscou nada', 'scratched nothing') : t(`risca ${porPartida(x)} por partida${x.risca ? `, mais ${P.comArtigo(x.risca)}` : ''}`, `scratches ${porPartida(x)} per game${x.risca ? `, mostly ${P.comArtigo(x.risca)}` : ''}`));
+    abrirFolha(RECORDES, `${conta(jogos, t('partida', 'game'), t('partidas', 'games'))}${mesas.length > 1 ? '' : ` ${t('com', 'with')} ${esta.nome}`}.`,
       mesas.length > 1 && el('div', { class: 'mesas' }, mesas.map((m) => el('button', { type: 'button', class: 'tentar', 'aria-pressed': String(m === esta), onclick: () => { folhaRecordes(m.id); folha.querySelector('.mesas [aria-pressed=true]').focus(); } }, m.nome))),
       el('ol', { class: `turma de-${turma.length === 4 ? 2 : Math.min(3, turma.length)}` }, turma.map((x) => el('li', { class: `placa j${x.lugar} ${venceu && x.vitorias === venceu ? 'na-frente' : ''}` },
-        coroa(), el('b', {}, x.nome), el('strong', {}, String(x.vitorias)), el('span', {}, x.vitorias === 1 ? 'vitória' : 'vitórias'), x.jogos < jogos && el('small', {}, `em ${x.jogos}`)))),
-      embalado && el('p', { class: 'embalado' }, pessoa(embalado), ` ganhou as últimas ${embalado.seguidas}`),
+        coroa(), el('b', {}, x.nome), el('strong', {}, String(x.vitorias)), el('span', {}, emVitorias(x.vitorias).split(' ')[1]), x.jogos < jogos && el('small', {}, `${t('em', 'of')} ${x.jogos}`)))),
+      embalado && el('p', { class: 'embalado' }, pessoa(embalado), ` ${t('ganhou as últimas', 'won the last')} ${embalado.seguidas}`),
       maior && el('ul', { class: 'marcos' },
-        recorde('Maior pontuação', maior, maior.total, `em ${dia(maior.quando)}`),
-        recorde('Maior surra', surra, surra?.vantagem, `em cima de ${surra?.sobre}, em ${dia(surra?.quando)}`),
-        recorde('Vitória mais apertada', aperto, aperto?.vantagem, `na frente de ${aperto?.sobre}, em ${dia(aperto?.quando)}`)),
-      el('h3', {}, 'Generais e riscos'),
-      el('ul', { class: 'costumes' }, turma.map((x) => el('li', {}, pessoa(x), el('p', {}, `${generais(x)} · ${riscos(x)}`), x === azar && el('em', {}, 'Azar da mesa')))));
+        recorde(t('Maior pontuação', 'Highest score'), maior, maior.total, `${t('em', 'on')} ${dia(maior.quando)}`),
+        recorde(t('Maior surra', 'Biggest blowout'), surra, surra?.vantagem, t(`em cima de ${surra?.sobre}, em ${dia(surra?.quando)}`, `over ${surra?.sobre}, on ${dia(surra?.quando)}`)),
+        recorde(t('Vitória mais apertada', 'Closest win'), aperto, aperto?.vantagem, t(`na frente de ${aperto?.sobre}, em ${dia(aperto?.quando)}`, `ahead of ${aperto?.sobre}, on ${dia(aperto?.quando)}`))),
+      el('h3', {}, t('Generais e riscos', 'Generals and scratches')),
+      el('ul', { class: 'costumes' }, turma.map((x) => el('li', {}, pessoa(x), el('p', {}, `${generais(x)} · ${riscos(x)}`), x === azar && el('em', {}, t('Azar da mesa', 'Unluckiest at the table'))))));
   };
-  const botaoRecordes = (desenho = null) => partidas.length > 0 && el('button', { type: 'button', class: `ver-partidas ${desenho ? '' : 'simples'}`, 'aria-haspopup': 'dialog', onclick: () => folhaRecordes() }, desenho, 'Recordes da mesa');
+  const botaoRecordes = (desenho = null) => partidas.length > 0 && el('button', { type: 'button', class: `ver-partidas ${desenho ? '' : 'simples'}`, 'aria-haspopup': 'dialog', onclick: () => folhaRecordes() }, desenho, RECORDES);
 
   // ---------- Conta do Google ----------
+  const ENTRAR = t('Entrar com o Google', 'Sign in with Google');
+  const NO_GOOGLE = t('Placar no Google', 'Scorecard on Google');
   const RECADOS = {
-    indo: 'Juntando os placares…', ok: 'Tudo em dia.', erro: 'Sem conexão com o Google. Tento de novo daqui a pouco.',
-    vencido: 'O login venceu. Toque em Reconectar para voltar a juntar os placares.', negado: 'O Google recusou o acesso ao Drive. Saia da conta e entre de novo.',
+    indo: t('Juntando os placares…', 'Syncing the scorecards…'), ok: t('Tudo em dia.', 'All up to date.'), erro: t('Sem conexão com o Google. Tento de novo daqui a pouco.', 'No connection to Google. Trying again in a moment.'),
+    vencido: t('O login venceu. Toque em Reconectar para voltar a juntar os placares.', 'The sign-in expired. Tap Reconnect to sync the scorecards again.'), negado: t('O Google recusou o acesso ao Drive. Saia da conta e entre de novo.', 'Google refused access to Drive. Sign out and sign in again.'),
   };
   let recadoConta = null; // só existe com a folha da conta aberta
   const desenharConta = () => {
@@ -897,21 +927,21 @@
       el('p', { class: 'recado' }, el('b', {}, dono.nome), dono.email && el('small', {}, dono.email)),
       el('p', { class: 'recado', role: 'status' }, RECADOS[nuvem.estado()] ?? ''),
       el('div', { class: 'acoes' },
-        el('button', { type: 'button', class: 'principal', onclick: () => (venceu ? nuvem.entrar(ondeEstou()) : nuvem.sincronizar()) }, venceu ? 'Reconectar' : 'Juntar agora'),
-        el('button', { type: 'button', class: 'simples', onclick: async () => { await nuvem.sair(); folha.close(); avisar('Você saiu. O placar continua neste aparelho.'); } }, 'Sair da conta')),
+        el('button', { type: 'button', class: 'principal', onclick: () => (venceu ? nuvem.entrar(ondeEstou()) : nuvem.sincronizar()) }, venceu ? t('Reconectar', 'Reconnect') : t('Juntar agora', 'Sync now')),
+        el('button', { type: 'button', class: 'simples', onclick: async () => { await nuvem.sair(); folha.close(); avisar(t('Você saiu. O placar continua neste aparelho.', 'You signed out. The scorecard stays on this device.')); } }, t('Sair da conta', 'Sign out'))),
     ] : [
-      el('p', { class: 'recado' }, 'Entre com a mesma conta no celular e no iPad. As partidas, os recordes, as vitórias e os nomes ficam iguais nos dois.'),
-      el('p', { class: 'recado' }, 'Fica em uma pasta escondida do seu Google Drive. O placar não vê seus outros arquivos.'),
-      el('div', { class: 'acoes' }, el('button', { type: 'button', class: 'principal', onclick: () => nuvem.entrar(ondeEstou()) }, 'Entrar com o Google')),
+      el('p', { class: 'recado' }, t('Entre com a mesma conta no celular e no iPad. As partidas, os recordes, as vitórias e os nomes ficam iguais nos dois.', 'Sign in with the same account on the phone and the iPad. Games, records, wins and names stay the same on both.')),
+      el('p', { class: 'recado' }, t('Fica em uma pasta escondida do seu Google Drive. O placar não vê seus outros arquivos.', 'It is kept in a hidden folder in your Google Drive. The scorecard can\'t see your other files.')),
+      el('div', { class: 'acoes' }, el('button', { type: 'button', class: 'principal', onclick: () => nuvem.entrar(ondeEstou()) }, ENTRAR)),
     ]));
   };
   const folhaConta = () => {
     const corpo = el('div', {});
-    abrirFolha('Placar no Google', null, corpo);
+    abrirFolha(NO_GOOGLE, null, corpo);
     recadoConta = corpo;
     desenharConta();
   };
-  const textoConta = () => (!nuvem.conta() ? 'Entrar com o Google' : nuvem.estado() === 'vencido' ? 'Placar no Google: reconectar' : 'Placar no Google');
+  const textoConta = () => (!nuvem.conta() ? ENTRAR : nuvem.estado() === 'vencido' ? `${NO_GOOGLE}: ${t('reconectar', 'reconnect')}` : NO_GOOGLE);
   const botaoConta = () => P.temGoogle && el('button', { type: 'button', 'aria-haspopup': 'dialog', onclick: folhaConta }, icone('nuvem'), el('span', { class: 'da-conta' }, textoConta()));
   const mudouConta = () => {
     document.querySelector('.da-conta')?.replaceChildren(textoConta());
@@ -944,32 +974,32 @@
     // A imagem fica pronta antes do toque, porque o celular só abre a lista de apps logo depois dele. Espera o pódio subir.
     let cartaz = null;
     const preparar = () => (cartaz ??= P.fazerCartaz(partida, {
-      rodape: `${P.quantosDados(partida)} dados · ${dia(partidas.find((x) => x.id === partida.id)?.quando ?? Date.now(), { year: 'numeric' })}`,
-      recorde: novo && 'Novo recorde da mesa!',
+      rodape: `${P.quantosDados(partida)} ${t('dados', 'dice')} · ${dia(partidas.find((x) => x.id === partida.id)?.quando ?? Date.now(), { year: 'numeric' })}`,
+      recorde: novo && t('Novo recorde da mesa!', 'New table record!'),
     }));
     const mandar = el('button', { type: 'button', class: 'tentar mandar', onclick: async () => {
       let fim = 'falhou';
       try { fim = await P.mandarCartaz(await preparar()); } catch { cartaz = null; }
-      if (fim === 'guardou') rotulo.textContent = 'Imagem guardada no aparelho';
-      if (fim === 'falhou') rotulo.textContent = 'Não deu. Tente de novo';
-    } }, icone('mandar'), el('span', {}, 'Mandar o resultado'));
+      if (fim === 'guardou') rotulo.textContent = t('Imagem guardada no aparelho', 'Image saved on the device');
+      if (fim === 'falhou') rotulo.textContent = t('Não deu. Tente de novo', 'It didn\'t work. Try again');
+    } }, icone('mandar'), el('span', {}, t('Mandar o resultado', 'Share the result')));
     const rotulo = mandar.lastChild;
     setTimeout(() => { if (mandar.isConnected) preparar().catch(() => { cartaz = null; }); }, 1200);
     abrirFolha(P.frase(partida), null,
-      novo && el('p', { class: 'novo-recorde' }, el('b', { class: 'letreiro' }, 'Novo recorde!'), novo.caiu ? `${novo.total} pontos. O recorde era ${novo.caiu.total}, de ${novo.caiu.nome}.` : `${novo.total} pontos.`),
+      novo && el('p', { class: 'novo-recorde' }, el('b', { class: 'letreiro' }, t('Novo recorde!', 'New record!')), `${P.emPontos(novo.total)}.${novo.caiu ? t(` O recorde era ${novo.caiu.total}, de ${novo.caiu.nome}.`, ` The record was ${novo.caiu.total}, by ${novo.caiu.nome}.`) : ''}`),
       // Na lista, do primeiro ao último. Na tela, com três ou quatro, o primeiro fica no meio, como em todo pódio.
       el('ol', { class: 'podio' }, P.classificacao(partida).map((x, k, lista) => el('li', { class: `j${x.i} lugar-${x.lugar} ${x.lugar === 1 && x.total ? 'na-frente' : ''}`, style: `order:${lista.length > 2 && k < 2 ? 1 - k : k}` },
-        coroa(), el('b', {}, x.nome), el('div', { class: 'degrau' }, el('strong', {}, String(x.total)), el('span', {}, `${x.lugar}º`))))),
+        coroa(), el('b', {}, x.nome), el('div', { class: 'degrau' }, el('strong', {}, String(x.total)), el('span', {}, P.lugar(x.lugar)))))),
       el('div', { class: 'acoes' },
         el('button', { type: 'button', class: 'principal', onclick: () => {
           folha.close();
           partida = P.revanche(partida);
           guardar();
           telaCartela();
-        } }, 'Jogar de novo'),
+        } }, t('Jogar de novo', 'Play again')),
         mandar,
         el('div', { class: 'atalhos' },
-          el('button', { type: 'button', class: 'simples', onclick: () => folha.close() }, 'Ver a cartela'),
+          el('button', { type: 'button', class: 'simples', onclick: () => folha.close() }, t('Ver a cartela', 'See the scorecard')),
           botaoRecordes(), botaoPartidas())));
   };
 
@@ -1002,8 +1032,8 @@
   setInterval(ajustarOuvido, 2000); // se algum aviso do navegador se perder, o microfone volta mesmo assim
 
   const voltouPara = nuvem.voltar();
-  if (partida && voltouPara !== 'nova') telaCartela(); else telaNova();
-  if (esperaToque && naCartela && !P.acabou(partida)) avisar('Toque na tela para o microfone voltar');
+  if (partida && voltouPara !== 'nova' && !history.state?.trocou) telaCartela(); else telaNova();
+  if (esperaToque && naCartela && !P.acabou(partida)) avisar(t('Toque na tela para o microfone voltar', 'Tap the screen to turn the microphone back on'));
 
   nuvem.iniciar(ondeEstou);
 

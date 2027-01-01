@@ -1,4 +1,5 @@
 // As perguntas de brincadeira ("por que eu sou tão ruim?") e as respostas engraçadas. Não toca no DOM, porque os testes carregam no Node.
+// As do inglês ficam no `gracas-en.js`, que troca estas.
 (() => {
   const P = (globalThis.Placar ??= {});
 
@@ -288,17 +289,20 @@
       ],
     },
   };
-  for (const g of Object.values(GRACAS)) g.regras = g.jeitos.map((r) => new RegExp(r));
-  P.GRACAS = GRACAS;
+  P.usarGracas = (gracas) => {
+    for (const g of Object.values(gracas)) g.regras = g.jeitos.map((r) => new RegExp(r));
+    P.GRACAS = gracas;
+  };
+  P.usarGracas(GRACAS);
   P.QUALQUER = 'qualquer';
 
   // O tema da brincadeira, ou null. O "qualquer" vem por último, porque a ordem do objeto é a ordem da busca.
-  P.acharGraca = (fala) => Object.keys(GRACAS).find((id) => GRACAS[id].regras.some((r) => r.test(fala))) ?? null;
+  P.acharGraca = (fala) => Object.keys(P.GRACAS).find((id) => P.GRACAS[id].regras.some((r) => r.test(fala))) ?? null;
 
   // Sorteia uma resposta, sem repetir a última do mesmo tema.
   const ultimas = new Map();
   P.dizerGraca = (id, nome, sorteio = Math.random) => {
-    const livres = GRACAS[id].respostas.filter((r) => r !== ultimas.get(id));
+    const livres = P.GRACAS[id].respostas.filter((r) => r !== ultimas.get(id));
     const resposta = livres[Math.floor(sorteio() * livres.length)];
     ultimas.set(id, resposta);
     return resposta.replaceAll('{nome}', () => nome);

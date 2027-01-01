@@ -1,4 +1,5 @@
 // As palavras que o ouvido sem apito espera ouvir e os nomes dos jogadores no meio delas. Não toca no DOM, porque os testes carregam no Node.
+// O que é só do português fica em `P.escuta`, e o `vocabulario-en.js` troca pelo inglês.
 (() => {
   const P = (globalThis.Placar ??= {});
   const MARCA = 2125658996; // começo da tabela de palavras, no arquivo do modelo
@@ -89,7 +90,7 @@
 
   // As palavras do modelo que soam como esta. Sem nenhuma, junta duas: "Elisangélica" vira "elis angélica".
   const formasDaPalavra = (palavra, conhecidas) => {
-    if (/^\d+$/.test(palavra)) return [[...palavra].map((n) => POR_EXTENSO[n]).join(' ')];
+    if (/^\d+$/.test(palavra)) return [[...palavra].map((n) => P.escuta.algarismos[n]).join(' ')];
     const chave = som(palavra);
     const iguais = conhecidas.get(chave);
     if (iguais) return [...iguais].sort((a, b) => (b === palavra) - (a === palavra)).slice(0, MAX_FORMAS);
@@ -131,47 +132,69 @@
       if (!formas.length || (conhecidas && !jeitos.some(conhece))) duvidosos.push(nome);
     }
     nomes.sort((a, b) => b.forma.length - a.forma.length);
-    const gracas = !comGracas ? [] : [
-      ...Object.values(P.GRACAS).flatMap((g) => g.frases),
-      ...nomes.flatMap(({ forma }) => ['o', 'a'].flatMap((x) => [`por que ${x} ${forma} é tão ruim`, `por que ${x} ${forma} tem tanta sorte`, `${x} ${forma} tá roubando`])),
-    ];
+    const formas = nomes.map((x) => x.forma);
+    const gracas = !comGracas ? [] : [...Object.values(P.GRACAS).flatMap((g) => g.frases), ...P.escuta.gracas(formas)].map((f) => f.toLowerCase().replace(/[,?!]/g, ''));
     const temDuplas = P.casas(partida).some((c) => c.dupla);
-    const casas = temDuplas ? [...CASAS, ...DUPLAS] : CASAS;
-    const frases = [...new Set([
-      ...PERGUNTAS,
-      ...gracas,
-      ...nomes.flatMap(({ forma }) => ['pro', 'pra', 'para o', 'para a'].flatMap((x) => [`${x} ${forma}`, `o que falta ${x} ${forma}`, `o que é bom ${x} ${forma}`, `é bom ${x} ${forma}`, `dá ${x} ${forma} ganhar`])),
-      ...nomes.flatMap(({ forma }) => ['o', 'a'].flatMap((x) => [`${x} ${forma} ainda pode ganhar`, `${x} ${forma} ainda tem chance`])),
-      ...casas.flatMap((c) => [`o ${c} é bom`, `a ${c} é boa`, `${c} é bom`, `${c} ainda dá`, `posso marcar o ${c}`, `falta o ${c}`, `é bom o ${c}`, `o ${c} tá livre`, `a ${c} já foi`]),
-      ...casas.filter(daFula).flatMap((c) => [`é bom a ${c}`, `é boa a ${c}`]),
-      ...(comMarcas ? [...DESFAZ, ...ordens(partida), ...UM_NO_UM, ...(temDuplas ? DUAS : [])] : []),
-      ...CONVERSA, '[unk]',
-    ]), ...(comMarcas ? reforco(partida) : [])];
-    return { frases, nomes, duvidosos, quase: new Map(gracas.map((g) => [semCurtas(g), g])) };
+    const frases = [...new Set([...P.escuta.perguntas(formas, temDuplas), ...gracas, ...(comMarcas ? P.escuta.ordens(partida, temDuplas, formas) : []), ...P.escuta.CONVERSA, '[unk]']),
+      ...(comMarcas ? P.escuta.reforco(partida) : [])];
+    return { frases, nomes, duvidosos, quase: new Map(gracas.map((g) => [P.escuta.semCurtas(g), g])) };
   };
 
   // A brincadeira esperada que ele ouviu quase inteira. Com conversa antes, só vale a que não pode ser parte dela: "perdi
   // porque eu sou ruim" é explicação.
   const completar = (ouvido, quase) => {
-    const palavras = semCurtas(ouvido).split(' ');
+    const palavras = P.escuta.semCurtas(ouvido).split(' ');
     for (let i = 0; i === 0 || i <= palavras.length - 3; i++) {
       const frase = quase.get(palavras.slice(i).join(' '));
-      if (frase && (i === 0 || /^(?:você|quem|qual|como|quando|me) /.test(frase))) return frase;
+      if (frase && (i === 0 || P.escuta.SO_BRINCADEIRA.test(frase))) return frase;
     }
-    // "falta três" continua de fora: a mesa fala isso contando ponto.
-    return ouvido.replace(/ para a mim$/, ' para mim').replace(/^(o que|que|por que)( ainda)?(?: dá)?(?: é)? bom$/, (tudo, _, ainda = '') => (tudo === 'que bom' ? tudo : `o que${ainda} é bom`))
-      .replace(/^ainda é bom$/, 'o que ainda é bom').replace(/^é bom (?=(?:um|dois|três|quatro|cinco|seis)$)/, 'é bom o ').replace(/^por que (?=(?:ainda )?(?:falta|sobrou)$)/, 'o que ');
+    return P.escuta.completar(ouvido);
   };
+  // "falta três" continua de fora: a mesa fala isso contando ponto.
+  const completarPergunta = (ouvido) => ouvido.replace(/ para a mim$/, ' para mim').replace(/^(o que|que|por que)( ainda)?(?: dá)?(?: é)? bom$/, (tudo, _, ainda = '') => (tudo === 'que bom' ? tudo : `o que${ainda} é bom`))
+    .replace(/^ainda é bom$/, 'o que ainda é bom').replace(/^é bom (?=(?:um|dois|três|quatro|cinco|seis)$)/, 'é bom o ').replace(/^por que (?=(?:ainda )?(?:falta|sobrou)$)/, 'o que ');
 
   // O celular corta o começo da fala: "o que é bom" chega "é bom" ou só "bom", e "é bom o cinco", "bom o cinco". Devolve a pergunta
   // inteira, ou null. Não é `certa` a que também é conversa da mesa, como "bom!" e "boa fula!": essa só vale se a pessoa insistir.
   const CASA_CORTADA = new RegExp(`^(?:[oa] )?(bom|boa) ((?:[oa] )*)(${[...CASAS, ...DUPLAS].sort((a, b) => b.length - a.length).join('|')})$`);
-  P.meiaPergunta = (ouvido) => {
+  const meiaPergunta = (ouvido) => {
     const [, elogio, artigo, casa] = ouvido.match(CASA_CORTADA) ?? [];
     if (casa) return { texto: `é bom o ${casa}`, casa, certa: elogio === 'bom' && artigo !== '' };
     const [, bom, resto = ''] = ouvido.match(/^(?:por que )?(é bom|bom|falta)((?: agora| ainda)?(?: (?:pro|pra|para) .+)?)$/) ?? [];
     return bom ? { texto: `o que ${bom === 'bom' ? 'é bom' : bom}${resto}`, certa: bom === 'é bom' } : null;
   };
+
+  // O lugar de um nome que se perdeu: a expressão que acha, com a palavra de antes dele no primeiro grupo, ou null.
+  const ondeFaltaNome = (texto, certos) => {
+    const alguem = new RegExp(` (?:pro|pra|para)(?: [oa])? (?:${certos}) `);
+    const outraCoisa = / (?:pra|para) (?:mim|ela|ele|nós|nos|gente|a gente|eu|que|fazer|marcar|usar|botar|colocar|riscar|desfazer|ganhar|vencer|virar|alcançar|recuperar|tirar|roubar|acabar|terminar) /;
+    const perdido = / (pro|(?:pra|para)(?: [oa](?= ))?)(?:(?: \S+){0,3} $| \S+(?= ))/;
+    return !alguem.test(texto) && !outraCoisa.test(texto) && perdido.test(texto) ? perdido : null;
+  };
+
+  P.escuta = {
+    algarismos: POR_EXTENSO,
+    CONVERSA,
+    SO_BRINCADEIRA: /^(?:você|quem|qual|como|quando|me) /,
+    gracas: (nomes) => nomes.flatMap((nome) => ['o', 'a'].flatMap((x) => [`por que ${x} ${nome} é tão ruim`, `por que ${x} ${nome} tem tanta sorte`, `${x} ${nome} tá roubando`])),
+    perguntas: (nomes, temDuplas) => {
+      const casas = temDuplas ? [...CASAS, ...DUPLAS] : CASAS;
+      return [
+        ...PERGUNTAS,
+        ...nomes.flatMap((nome) => ['pro', 'pra', 'para o', 'para a'].flatMap((x) => [`${x} ${nome}`, `o que falta ${x} ${nome}`, `o que é bom ${x} ${nome}`, `é bom ${x} ${nome}`, `dá ${x} ${nome} ganhar`])),
+        ...nomes.flatMap((nome) => ['o', 'a'].flatMap((x) => [`${x} ${nome} ainda pode ganhar`, `${x} ${nome} ainda tem chance`])),
+        ...casas.flatMap((c) => [`o ${c} é bom`, `a ${c} é boa`, `${c} é bom`, `${c} ainda dá`, `posso marcar o ${c}`, `falta o ${c}`, `é bom o ${c}`, `o ${c} tá livre`, `a ${c} já foi`]),
+        ...casas.filter(daFula).flatMap((c) => [`é bom a ${c}`, `é boa a ${c}`]),
+      ];
+    },
+    ordens: (partida, temDuplas) => [...DESFAZ, ...ordens(partida), ...UM_NO_UM, ...(temDuplas ? DUAS : [])],
+    reforco,
+    semCurtas,
+    completar: completarPergunta,
+    meiaPergunta,
+    ondeFaltaNome,
+  };
+  P.meiaPergunta = (ouvido) => P.escuta.meiaPergunta(ouvido);
 
   // Troca o que ele ouviu pelo nome de verdade. Um nome que o modelo não conhece some ou vira outra palavra: "pro", "pra tinha".
   // Se só um da mesa é assim, é dele que se fala. Senão devolve null: melhor não responder do que responder sobre a pessoa errada.
@@ -179,10 +202,8 @@
     let texto = ` ${completar(ouvido, quase)} `;
     for (const { forma, nome } of nomes) texto = texto.replaceAll(` ${forma} `, ` ${nome} `);
     const certos = [...new Set(nomes.map((x) => x.nome))].map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') || '[]';
-    const alguem = new RegExp(` (?:pro|pra|para)(?: [oa])? (?:${certos}) `);
-    const outraCoisa = / (?:pra|para) (?:mim|ela|ele|nós|nos|gente|a gente|eu|que|fazer|marcar|usar|botar|colocar|riscar|desfazer|ganhar|vencer|virar|alcançar|recuperar|tirar|roubar|acabar|terminar) /;
-    const perdido = / (pro|(?:pra|para)(?: [oa](?= ))?)(?:(?: \S+){0,3} $| \S+(?= ))/;
-    if (!alguem.test(texto) && !outraCoisa.test(texto) && perdido.test(texto)) {
+    const perdido = P.escuta.ondeFaltaNome(texto, certos);
+    if (perdido) {
       if (duvidosos.length !== 1) return null;
       texto = texto.replace(perdido, (_, antes) => ` ${antes} ${duvidosos[0]} `);
     }
