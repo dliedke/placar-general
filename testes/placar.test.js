@@ -490,6 +490,9 @@ test('marca pelos pontos e pela casa', () => {
   marcou(p, ['24 no 6', 'vinte e quatro no seis'], 0, 'n6', 24);
   marcou(p, ['marca 1 no 1', 'marque um no um', 'bote 1 no 1', 'marque um num', 'Mark 1 no 1', 'que um num', 'que um no um'], 0, 'n1', 1);
   marcou(p, ['Mark a fula', 'marque a fula', 'bote a fula'], 0, 'fula', 20);
+  // O celular perde o começo da palavra: "marque sequência" chegou "ar que sequência" quatro vezes seguidas.
+  marcou(p, ['ar que fula', 'Ar que a fula', 'mar que fula', 'arque a fula', 'mar quer fula', 'arca a fula', 'ar cá fula', 'ark fula', 'parque a fula', 'Marte fula', 'ar fula', 'mar a fula', 'ota a fula', 'ote a fula', 'oloca a fula'], 0, 'fula', 20);
+  marcou(p, ['ar que um no um', 'arque um no um', 'ar que um num'], 0, 'n1', 1);
   marcou(p, ['marque general', 'Mark General', 'marque o general', 'bote general', 'marque geral'], 0, 'general', 50);
   marcou(p, ['3 no 3', 'três no três'], 0, 'n3', 3);
   marcou(p, ['20 na fula', 'vinte na fula', 'vinte no full'], 0, 'fula', 20);
@@ -775,6 +778,7 @@ test('conversa sobre os pontos não marca nada', () => {
       'falta um ponto', 'ganhei por três', 'são três horas', 'coloca os dados no copo', 'bota a mesa', 'marca a hora', 'marca um dez', 'corta o bolo', 'passa o três',
       'zera o jogo', 'o disco', 'três discos', 'um risco', 'que risco', 'passa os dados', 'uns dois', 'deixa pra lá', 'vai no quatro', 'vou no três', 'general de seis',
       'dois general',
+      'ar que', 'que sequência', 'que fula', 'ah que sequência', 'vamos no parque', 'vamos pro bar', 'abre o bar que eu quero', 'liga o ar', 'liga o ar que tá quente', 'ar que calor', 'fecha a arca', 'o mar que eu vi', 'que arte', 'vai jogar que é tua vez',
     ]) assert.ok(!P.entender(p, t)?.marca, t);
     entendeu(p, ['posso riscar o general', 'posso marcar o general', 'dá pra marcar general'], 0, ['general']);
     entendeu(p, ['dá pro Beto marcar o general', 'dá pro Beto fazer general'], 1, ['general']);

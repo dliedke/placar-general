@@ -167,8 +167,8 @@
   const TROCAS = [
     ['pula|fura|bula|mula|fulo|fulano|fuga|gula', 'fula'], ['quadros?|quadrado', 'quadra'], ['geral|gerais', 'general'], ['(?:con)?frequencia|consequencia', 'sequencia'],
     ['brinca|tranca', 'trinca'], ['livro', 'livre'], ['hum|uno', 'um'], ['quartos?', 'quatro'], ['num$', 'no um'], ['nu', 'no'], ['sem(?= (?:pontos )?n[oa] )', 'cem'], [`(?:nao (?:deu|fiz|fez|saiu|tirei|veio) )?nada(?= n[oa] )`, 'zero'], ['da(?= (?:um )?(?:pau|zero|0) )', 'bota'], ['quatro(?= d?[ean] ?(?:mao|boca)\\b)', 'quadra'],
-    // "Marque" chega como "Mark", ou só o fim dele: "que um no um".
-    ['mark|marc|marx|marques', 'marque'], [`(?<=^)que(?= (?:${[...PONTOS_FALADOS.keys()].join('|')}|\\d+) n[oa] (?:${JOGADA}|${NUMERO})$)`, 'marque'],
+    // "Marque" chega como "Mark", sem o "m" ("ar que sequência"), ou só o fim dele: "que um no um". "Bota" e "coloca" também perdem o começo.
+    ['mark|marc|marx|marques|[bmp]?ar+ (?:que?r?|qui|k[ei]?)|[bp]?arqu[ei]s?|marqui|ar[ck]|m?arte', 'marque'], [`[bp]?arca|[bm]?ar+ ca|m?ar+(?= (?:[ao] )?(?:${JOGADA}))`, 'marca'], ['ota', 'bota'], ['ote', 'bote'], ['oloca', 'coloca'], [`(?<=^)que(?= (?:${[...PONTOS_FALADOS.keys()].join('|')}|\\d+) n[oa] (?:${JOGADA}|${NUMERO})$)`, 'marque'],
     [`(?:a )?pagar?${SO_A_CASA('[oa]')}`, 'apaga'], [`(?:${COMO_PAU})${SO_A_CASA('n[oa]|[oa]')}`, 'pau'], [`(?<!\\b(?:o|um|que) )(?:${COMO_RISCA})${SO_A_CASA('[oa]')}`, 'risca'],
   ].map(([r, certo]) => [new RegExp(`\\b(?:${r})(?![a-z])`, 'g'), certo]);
 
