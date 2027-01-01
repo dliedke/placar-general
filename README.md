@@ -12,7 +12,7 @@ Feito para o celular e o iPad, em pé ou deitado, direto no navegador. Para usar
 
 ## Como usar
 
-1. Escolha se são 2, 3 ou 4 jogadores e se o jogo é com 5 ou com [10 dados](#com-dez-dados), escreva os nomes na ordem da mesa e toque em **Começar**. Para mudar a ordem, use a seta ao lado de cada nome. O primeiro começa jogando, e as vitórias vão junto com o nome.
+1. Escolha se são 2, 3 ou 4 jogadores e se o jogo é com 5 ou com [10 dados](#com-dez-dados), escreva os nomes na ordem da mesa e toque em **Começar**. Para mudar a ordem, arraste pelo número ou use a seta ao lado de cada nome. O primeiro começa jogando, e as vitórias vão junto com o nome.
 2. Depois de jogar os dados, toque na casa da cartela e no ponto que saiu. Só aparecem os valores possíveis.
 3. Não saiu nada? Toque em uma casa e em **Riscar**.
 
@@ -86,7 +86,7 @@ A lista completa está na [página de frases](https://dliedke.github.io/placar-g
 | Pergunta | Outros jeitos | Resposta |
 | --- | --- | --- |
 | O que é bom? | o que falta, quais são bons, o que sobrou, falta o quê, o que dá pra fazer, o que ainda vale | "Faltam todos.", "Tudo menos o dois." ou "Um, três, quatro…" |
-| O três é bom? | general ainda dá, é bom a quadra, posso marcar o quatro, tem general, a fula já foi | "Ana, o três é bom." ou "Ana, o general não é bom." |
+| O três é bom? | general ainda dá, é bom a quadra, posso marcar o quatro, tem general, a fula já foi | "O três é bom." ou "O general não é bom." |
 | Quem tá ganhando? | quem está na frente, como tá o jogo, qual é o placar | "Ana está ganhando por 3 pontos." |
 | De quem é a vez? | quem é agora, quem joga, quem tá na vez, é a vez de quem | "Ana, é a sua vez." |
 | Ainda dá para ganhar? | dá para virar, eu ainda tenho chance, quanto falta para ganhar, o Beto ainda pode ganhar | "Ana, dá sim: faltam 20 pontos para alcançar Beto, e ainda pode fazer 85." ou "Ana, não dá mais: faltam 60 pontos para alcançar Beto, e só pode fazer 55." |

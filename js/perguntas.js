@@ -527,7 +527,7 @@
     return `${nao}são ${todasFemininas ? 'boas' : 'bons'}`;
   };
 
-  // Se o microfone pegar o fim da própria voz, "Ana, o três é bom" parece outra pergunta. É eco quando só fala de casas que
+  // Se o microfone pegar o fim da própria voz, "o três é bom" parece outra pergunta. É eco quando só fala de casas que
   // a resposta acabou de citar. A pessoa não conta, porque o nome solto na resposta não diz de quem se pergunta.
   // Na marca é a mesma casa com os mesmos pontos, ou só o fim deles: "dezesseis" pode chegar como "seis", e "4 no um", como "o num".
   // O microfone só pega o fim da voz. Quem diz a frase inteira, ou o nome de outra pessoa, é a próxima pessoa, que fez igual.
@@ -573,13 +573,12 @@
     return falta < resta ? `${nome}, dá sim: ${faltam}, e ainda pode fazer ${resta}.` : `${nome}, não dá mais: ${faltam}, e só pode fazer ${resta}.`;
   };
 
-  // O texto da resposta, com o nome primeiro, menos na lista, e as casas para piscar na cartela.
+  // O texto da resposta e as casas para piscar na cartela. O que é bom vai sem o nome da pessoa: "O três é bom."
   P.responder = (partida, { j, casas, graca, lider, vez, chance }) => {
     if (chance) return { texto: P.dizerChance(partida, j, true), abertas: [], usadas: [] };
     if (vez) return { texto: dizerVez(partida, j, vez), abertas: [], usadas: [] };
     if (lider) return { texto: `${P.frase(partida, true)}.`, abertas: [], usadas: [] };
-    const nome = P.falado(partida, partida.jogadores[j].nome);
-    if (graca) return { texto: P.dizerGraca(graca, nome), abertas: [], usadas: [] };
+    if (graca) return { texto: P.dizerGraca(graca, P.falado(partida, partida.jogadores[j].nome)), abertas: [], usadas: [] };
     const abertas = P.abertas(partida, j);
     if (!casas) return { texto: P.oQueEBom(partida, j), abertas, usadas: [] };
     const daCartela = casas.map((id) => P.casa(partida, id)).filter(Boolean);
@@ -590,8 +589,8 @@
     const usadas = daCartela.filter((c) => !abertas.includes(c));
     const lista = (cs) => P.juntarNomes(cs.map(P.comArtigo));
     const texto = boas.length
-      ? `${nome}, ${lista(boas)} ${eBom(boas)}${usadas.length ? `, mas ${lista(usadas)} não` : ''}.`
-      : `${nome}, ${lista(usadas)} ${eBom(usadas, 'não ')}.`;
-    return { texto, abertas: boas, usadas };
+      ? `${lista(boas)} ${eBom(boas)}${usadas.length ? `, mas ${lista(usadas)} não` : ''}`
+      : `${lista(usadas)} ${eBom(usadas, 'não ')}`;
+    return { texto: P.emFrase(texto), abertas: boas, usadas };
   };
 })();

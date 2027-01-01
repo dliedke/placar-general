@@ -293,7 +293,7 @@ test('no fim a voz diz quem venceu e o total de cada um, do primeiro ao último'
 test('a voz fala o nome do jeito ensinado, e a tela continua com o nome escrito', () => {
   const p = nova(['Elisangélica', 'Beto']);
   P.ensinarFala(p, 'Elisangélica', '  Elisan  gélica ');
-  assert.equal(P.responder(p, P.entender(p, 'o três é bom')).texto, 'Elisan gélica, o três é bom.');
+  assert.equal(P.responder(p, P.entender(p, 'quem é agora')).texto, 'Elisan gélica, é a sua vez.');
   encher(p, 0, 50); encher(p, 1, 0);
   assert.equal(P.frase(p), 'Elisangélica venceu por 50 pontos!');
   assert.equal(P.falaFinal(p), 'Fim de jogo! Elisan gélica venceu por 50 pontos! Placar final: Elisan gélica, 50 pontos; Beto, 0 pontos.');
@@ -407,26 +407,24 @@ test('o ouvido deixa passar a conversa da mesa', () => {
   ]) assert.equal(P.entender(p, t), null, t);
 });
 
-test('a resposta diz se a casa é boa ou não, com o nome da pessoa', () => {
+test('a resposta diz se a casa é boa ou não, sem o nome da pessoa', () => {
   const p = nova();
   const diz = (t) => P.responder(p, P.entender(p, t)).texto;
   P.marcar(p, 0, 'general', 0);
   P.marcar(p, 1, 'n3', 9);
   P.marcar(p, 0, 'quadra', 40);
   P.marcar(p, 1, 'n1', 2);
-  assert.equal(diz('3 é bom?'), 'Ana, o três é bom.');
-  assert.equal(diz('general é bom?'), 'Ana, o general não é bom.');
-  assert.equal(diz('a quadra é boa?'), 'Ana, a quadra não é boa.');
-  assert.equal(diz('o três é bom pro Beto?'), 'Beto, o três não é bom.');
-  assert.equal(diz('o um e o três são bons?'), 'Ana, o um e o três são bons.');
-  assert.equal(diz('o três ou general é bom?'), 'Ana, o três é bom, mas o general não.');
-  assert.equal(diz('a quadra e a fula são boas?'), 'Ana, a fula é boa, mas a quadra não.');
-  assert.equal(diz('general e quadra são bons?'), 'Ana, o general e a quadra não são bons.');
+  assert.equal(diz('3 é bom?'), 'O três é bom.');
+  assert.equal(diz('general é bom?'), 'O general não é bom.');
+  assert.equal(diz('a quadra é boa?'), 'A quadra não é boa.');
+  assert.equal(diz('o três é bom pro Beto?'), 'O três não é bom.');
+  assert.equal(diz('o um e o três são bons?'), 'O um e o três são bons.');
+  assert.equal(diz('o três ou general é bom?'), 'O três é bom, mas o general não.');
+  assert.equal(diz('a quadra e a fula são boas?'), 'A fula é boa, mas a quadra não.');
+  assert.equal(diz('general e quadra são bons?'), 'O general e a quadra não são bons.');
   assert.equal(diz('trinca é boa?'), 'Trinca não existe nesta cartela.');
   assert.equal(diz('o que falta?'), 'Tudo menos a quadra e o general.');
   assert.equal(diz('o que falta pro Beto?'), 'Tudo menos o um e o três.');
-  P.ensinarFala(p, 'Ana', 'Âna');
-  assert.equal(diz('general é bom?'), 'Âna, o general não é bom.');
   const r = P.responder(p, P.entender(p, 'o três ou general é bom'));
   assert.deepEqual([r.abertas.map((c) => c.id), r.usadas.map((c) => c.id)], [['n3'], ['general']]);
 });
@@ -448,7 +446,7 @@ test('se o microfone pegar a própria voz, a resposta não vira outra pergunta',
         for (const j of [0, 1]) {
           const { texto } = P.responder(p, { j, casas });
           const palavras = texto.split(' ');
-          for (const fim of casas ? [texto] : palavras.map((_, i) => palavras.slice(i).join(' '))) { // a lista não tem o nome na frente para proteger
+          for (const fim of palavras.map((_, i) => palavras.slice(i).join(' '))) { // não há nome na frente para proteger
             const ouvido = P.entender(p, fim);
             assert.ok(!ouvido || P.ehEco(ouvido, { j, casas }), `${texto} -> ${fim}`);
           }
@@ -547,8 +545,8 @@ test('com dez dados, marca e pergunta pelas duplas em voz alta', () => {
   // Apaga e responde pela casa certa.
   P.marcar(p, 0, 'fulaDupla', 40);
   assert.deepEqual(P.entender(p, 'apaga a fula dupla'), { j: 0, casas: null, marca: { id: 'fulaDupla', pontos: null }, dito: 'apaguei a fula dupla' });
-  assert.equal(P.responder(p, P.entender(p, 'a fula dupla é boa pra Ana')).texto, 'Ana, a fula dupla não é boa.');
-  assert.equal(P.responder(p, P.entender(p, 'a fula é boa pra Ana')).texto, 'Ana, a fula é boa.');
+  assert.equal(P.responder(p, P.entender(p, 'a fula dupla é boa pra Ana')).texto, 'A fula dupla não é boa.');
+  assert.equal(P.responder(p, P.entender(p, 'a fula é boa pra Ana')).texto, 'A fula é boa.');
   // Com cinco dados não há duplas, e "duas quadras" continua sendo conversa.
   const cinco = nova();
   assert.equal(P.dizerMarca(cinco, 0, P.entender(cinco, 'marca a sequência dupla').marca), 'Sequência dupla não existe nesta cartela.');

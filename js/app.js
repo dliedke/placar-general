@@ -72,6 +72,7 @@
     lixo: 'M4.5 7h15M9 7V4h6v3M6.5 7l1 13.5h9l1-13.5',
     sobe: 'M12 20V4.5M5.5 11 12 4.5l6.5 6.5',
     desce: 'M12 4v15.5M5.5 13l6.5 6.5 6.5-6.5',
+    alca: 'M8.5 6v0M8.5 12v0M8.5 18v0M15.5 6v0M15.5 12v0M15.5 18v0',
   };
   const icone = (nome) => {
     const no = svg('svg', { class: 'icone', viewBox: '0 0 24 24', 'aria-hidden': 'true' });
@@ -350,6 +351,7 @@
   const botaoInstalar = () => !comoApp() && el('button', { type: 'button', class: 'instalar', onclick: instalar }, icone('celular'), 'Adicionar à tela inicial');
 
   // ---------- Nova partida ----------
+  const FOLGA = 6; // quanto o dedo anda, em pixels, até o toque virar arrasto
   let preenchendo = false; // mexeu na tela inicial e ainda não começou
   const telaNova = () => {
     naCartela = false;
@@ -369,6 +371,60 @@
     // Com dez dados a cartela é uma só, a das duplas, e não há o que escolher.
     const comDez = el('p', { class: 'dica' }, 'Com dez dados, a cartela ganha as jogadas duplas, que valem o dobro.');
     const mostrarCartelas = () => { cartelas.hidden = escolha.dados !== 5; comDez.hidden = !cartelas.hidden; };
+    // Passa o nome para outro lugar, e os do meio andam um. `nomes` é sempre a mesma lista, porque os campos mexem nela.
+    const passar = (de, para) => {
+      nomes.splice(para, 0, ...nomes.splice(de, 1));
+      guardarRascunho();
+      desenharNomes();
+      return [...campos.children];
+    };
+    // Arrastar pelo número: o nome segue o dedo, os outros abrem lugar, e número e cor já são os do lugar novo. Sem andar, é só
+    // um toque no campo.
+    const arrastar = (e, de) => {
+      if (!e.isPrimary || e.button) return;
+      const alca = e.currentTarget;
+      const linhas = [...campos.children];
+      const passo = linhas[1].offsetTop - linhas[0].offsetTop;
+      const nomeDe = (k) => linhas[k].querySelector('label');
+      let para = de;
+      let y = 0;
+      let andou = false;
+      const andar = (x) => {
+        if (x.pointerId !== e.pointerId) return;
+        y = Math.max(-de * passo, Math.min((linhas.length - 1 - de) * passo, x.pageY - e.pageY));
+        if (!andou && Math.abs(y) < FOLGA) return;
+        andou = true;
+        campos.classList.add('arrastando');
+        nomeDe(de).classList.add('na-mao');
+        para = de + Math.round(y / passo);
+        linhas.forEach((_, k) => {
+          const lugar = k === de ? para : k + (k > de && k <= para ? -1 : k < de && k >= para ? 1 : 0);
+          const no = nomeDe(k);
+          no.style.translate = `0 ${k === de ? y : (lugar - k) * passo}px`;
+          no.classList.remove('j0', 'j1', 'j2', 'j3');
+          no.classList.add(`j${lugar}`);
+          no.querySelector('b').textContent = String(lugar + 1);
+          no.querySelector('input').placeholder = `Jogador ${lugar + 1}`;
+        });
+      };
+      const soltar = (x) => {
+        if (x.pointerId !== e.pointerId) return;
+        ['pointermove', 'pointerup', 'pointercancel'].forEach((t) => alca.removeEventListener(t, t === 'pointermove' ? andar : soltar));
+        if (!andou) return;
+        campos.classList.remove('arrastando');
+        // O celular tomou o dedo para outra coisa: volta tudo para o lugar.
+        if (x.type === 'pointercancel') para = de;
+        if (para === de) desenharNomes();
+        else passar(de, para);
+        const no = campos.children[para].querySelector('label');
+        no.style.setProperty('--de', `${y - (para - de) * passo}px`);
+        animar(no, 'solta');
+      };
+      alca.setPointerCapture(e.pointerId);
+      alca.addEventListener('pointermove', andar);
+      alca.addEventListener('pointerup', soltar);
+      alca.addEventListener('pointercancel', soltar);
+    };
     const desenharNomes = () => campos.replaceChildren(...nomes.slice(0, escolha.quantos).map((nome, i) => {
       const campo = el('input', {
         type: 'text', maxlength: P.MAX_NOME, placeholder: `Jogador ${i + 1}`, 'aria-label': `Nome do jogador ${i + 1}`,
@@ -383,12 +439,9 @@
       campo.value = nome;
       // O primeiro só pode descer, e os outros sobem: com uma seta em cada linha dá para chegar a qualquer ordem.
       const outro = i ? i - 1 : 1;
-      return el('div', { class: `linha j${i}` }, el('label', {}, el('span', { 'aria-hidden': 'true' }, String(i + 1)), campo),
+      return el('div', { class: `linha j${i}` }, el('label', {}, el('span', { 'aria-hidden': 'true', onpointerdown: (e) => arrastar(e, i) }, icone('alca'), el('b', {}, String(i + 1))), campo),
         el('button', { type: 'button', class: 'mover', 'aria-label': `Passar o jogador ${i + 1} para ${i ? 'cima' : 'baixo'}`, onclick: () => {
-          [nomes[i], nomes[outro]] = [nomes[outro], nomes[i]];
-          guardarRascunho();
-          desenharNomes();
-          const linhas = [...campos.children];
+          const linhas = passar(i, outro);
           const [de, para] = [linhas[i], linhas[outro]];
           animar(de, outro < i ? 'desceu' : 'subiu');
           animar(para, outro < i ? 'subiu' : 'desceu');
@@ -763,7 +816,7 @@
     } });
     const fala = escrever(P.MAX_FALA, P.falado(partida, antes), { 'aria-label': 'Como a voz fala', oninput: () => { mexeuNaFala = true; } });
     let mexeuNaFala = false; // sem isso, a fala acompanha o nome novo
-    const ouvirNome = () => dizer(`${fala.value.trim() || nome.value.trim() || antes}, ainda é bom.`, DEVAGAR);
+    const ouvirNome = () => dizer(`${fala.value.trim() || nome.value.trim() || antes}, é a sua vez.`);
     const tentar = (texto) => el('button', { type: 'button', class: 'tentar', onclick: () => { fala.value = texto; mexeuNaFala = true; ouvirNome(); } }, texto);
     const sugestao = P.sugerirFala(antes);
     const dicas = sugestao && el('div', { class: 'linha-fala' }, 'Tente:', tentar(sugestao), tentar(antes));
@@ -900,7 +953,7 @@
     return true;
   };
   const jogando = () => naCartela && !P.acabou(partida);
-  const parado = () => !folha.open && !balao && !preenchendo && !P.falando() && !document.activeElement?.matches('input');
+  const parado = () => !folha.open && !balao && !preenchendo && !P.falando() && !document.activeElement?.matches('input') && !document.querySelector('.arrastando');
   const ondeEstou = () => (naCartela ? 'cartela' : 'nova');
   const nuvem = P.criarNuvem({ ler: () => ({ partidas, tiradas, partida }), aplicar: receberNuvem, livre: parado, jogando, aoMudar: mudouConta, avisar: (texto) => avisar(texto) });
 

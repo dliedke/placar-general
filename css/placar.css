@@ -154,7 +154,10 @@ legend { font-weight: 700; padding: 0; margin-bottom: 10px; }
 .mover { flex: none; display: grid; place-items: center; width: 50px; padding: 0; border: 0; border-radius: var(--raio); background: var(--tecla); }
 .nomes label { flex: 1; min-width: 0; display: flex; border: 2px solid var(--cor); border-radius: var(--raio); background: var(--cor); overflow: hidden; }
 .nomes label:focus-within { outline: 3px solid var(--cor); outline-offset: 2px; }
-.nomes span { flex: none; display: grid; place-items: center; width: 42px; color: #fff; font-size: 1.3rem; font-weight: 800; }
+.nomes span { flex: none; display: flex; align-items: center; justify-content: center; width: 52px; color: #fff; font-size: 1.3rem; font-weight: 800; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.nomes span .icone { width: 20px; margin-left: -4px; stroke: currentColor; stroke-width: 3; }
+.nomes .na-mao { position: relative; z-index: 1; box-shadow: 0 8px 20px #0006; }
+.nomes .na-mao span { cursor: grabbing; }
 .nomes input[type=text] { min-width: 0; border: 0; border-radius: 0 11px 11px 0; outline: 0; }
 input[type=text] {
   width: 100%; min-height: 50px; padding: 0 14px; border: 2px solid var(--linha); border-radius: var(--raio);
@@ -451,6 +454,8 @@ progress { display: block; width: 100%; height: 12px; margin-bottom: 10px; accen
   .folha[open] { animation: subir .22s cubic-bezier(.2, .8, .3, 1); }
   .subiu input, .desceu input { animation: deslizar .22s ease-out; }
   .desceu input { --de: -100%; }
+  .arrastando label:not(.na-mao) { transition: translate .16s ease-out; }
+  .solta { position: relative; z-index: 1; animation: deslizar .16s ease-out; }
   .nova-marca { animation: carimbo .3s cubic-bezier(.2, 1.5, .4, 1); }
   .boa::before { animation: pulsar .5s ease-in-out 3; }
   .microfone[aria-busy=true] svg { animation: esperar 1.2s ease-in-out infinite; }
@@ -519,7 +524,8 @@ progress { display: block; width: 100%; height: 12px; margin-bottom: 10px; accen
   .frases .marca h1 { font-size: 4.2rem; }
   .cartao { padding: 28px 26px 14px; }
   input[type=text] { min-height: 62px; }
-  .nomes span { width: 58px; }
+  .nomes span { width: 70px; }
+  .nomes span .icone { width: 26px; }
   .principal { min-height: 72px; }
 
   /* A folha vira uma janela no meio da tela. */

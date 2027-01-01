@@ -203,6 +203,8 @@
   P.feminina = (casa) => FEMININAS.has(casa.id);
   P.comArtigo = (casa) => (casa.tipo === 'numero' ? casa.fala : `${P.feminina(casa) ? 'a' : 'o'} ${(casa.fala ?? casa.nome).toLowerCase()}`);
 
+  P.emFrase = (texto) => `${texto[0].toUpperCase()}${texto.slice(1)}.`;
+
   // O que a voz diz quando pedem a lista: direto as casas, "Um, três, quatro e fula", sem o nome da pessoa nem "ainda é bom". Vale
   // quem está na vez, se ninguém disser outra. Com poucas casas preenchidas é mais curto dizer o que já foi: "tudo menos o dois".
   const MAX_MENOS = 3;
@@ -214,7 +216,6 @@
     if (!feitas.length) return 'Faltam todos.';
     if (feitas.length <= MAX_MENOS) return `Tudo menos ${P.juntarNomes(feitas.map(P.comArtigo))}.`;
     if (abertas.length === 1) return `Só ${P.comArtigo(abertas[0])}.`;
-    const lista = P.juntarNomes(abertas.map((c) => P.comArtigo(c).slice(2)));
-    return `${lista[0].toUpperCase()}${lista.slice(1)}.`;
+    return P.emFrase(P.juntarNomes(abertas.map((c) => P.comArtigo(c).slice(2))));
   };
 })();
