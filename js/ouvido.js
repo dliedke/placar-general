@@ -11,9 +11,14 @@
   const SILENCIO_DUVIDA = 2000; // "risca o" ainda pode virar "risca o três"
   const ECO = 2000;
   const MAX_CURTAS = 5;
+  const MAX_QUEDAS = 10; // se já funcionou, a falha costuma passar, como a internet que caiu: insiste mais, e cada vez mais devagar
+  const MAX_PAUSA = 15000;
   const SEM_FECHAR = 5000; // no iPhone, quanto esperar o microfone fechar sozinho
   const SEM_AVISO = 2000; // mandou fechar, e o navegador não avisa que fechou
-  const RENOVAR = 20000; // no iPhone ele pode ficar aberto sem ouvir nada: de tempos em tempos, abre outro
+  // O microfone pode ficar aberto sem ouvir mais nada, e sem avisar. No iPhone, abre outro de tempos em tempos. Nos outros, o
+  // navegador fecha sozinho depois de um silêncio, então tanto tempo sem aviso nenhum é microfone pendurado.
+  const RENOVAR = 20000;
+  const SEM_ABRIR = 10000; // mandou abrir, e não abriu
 
   P.temOuvido = Boolean(Reconhecimento);
 
@@ -27,6 +32,7 @@
     let respondido = null; // o último pedido, para não responder ao eco da própria voz
     let voltou = 0;
     let sobra = null; // o fim do que ouviu antes de fechar, se não entendeu
+    let jaAbriu = false;
     let jaOuviu = false;
     let abrindo = 0;
 
@@ -50,25 +56,31 @@
       let pedido = null;
       let silencio = 0;
       let fechando = false;
-      let ignorar = 0;
+      let eco = []; // o que já ouviu e era a própria voz
       let ultimo = null;
       let renovar = 0;
       let acabou = false;
       const cortar = (como = 'abort') => { fechando = true; r[como](); setTimeout(terminar, SEM_AVISO); };
-      const marcarTempo = () => { clearTimeout(renovar); if (P.iphone) renovar = setTimeout(() => { P.espiar?.({ reabriu: 'rotina' }); cortar('stop'); }, RENOVAR); };
+      const marcarTempo = (porque = P.iphone ? 'rotina' : 'pendurado', quanto = RENOVAR) => {
+        clearTimeout(renovar);
+        if (!acabou && !fechando) renovar = setTimeout(() => { P.espiar?.({ reabriu: porque }); cortar(P.iphone ? 'stop' : 'abort'); }, quanto);
+      };
       Object.assign(r, { lang: 'pt-BR', continuous: continuo, interimResults: true, maxAlternatives: 5 });
       // Espera um instante sem mudança antes de responder, porque a frase chega aos pedaços: "general é bom" ainda pode
       // virar "general é bom pro Beto". Não dá para confiar no `isFinal`: no Android ele vem ligado em cada pedaço.
       r.onresult = (e) => {
         if (!quer || fechando || acabou) return;
         marcarTempo();
-        const trechos = [...e.results].slice(ignorar).map((t) => [...t].map((a) => a.transcript));
+        // O que era eco não conta outra vez. Alguns Androids continuam a mesma frase, e aí vale o que veio depois dele.
+        const trechos = [...e.results].map((t, i) => [...t].map((a) => (!eco[i] ? a.transcript : a.transcript.startsWith(eco[i]) ? a.transcript.slice(eco[i].length) : '')))
+          .filter((t, i) => !eco[i] || t[0]?.trim());
+        if (!trechos.length) return;
         const novo = entender(sobra && inicio - sobra.quando < EMENDA ? [sobra.trecho, ...trechos] : trechos);
         ultimo = trechos.at(-1);
         jaOuviu = true;
         P.espiar?.({ texto: trechos.map((t) => t[0]).join(' '), outras: ultimo?.slice(1), pedido: novo });
         if (novo && Date.now() - voltou < ECO && P.ehEco(novo, respondido)) {
-          ignorar = e.results.length;
+          eco = [...e.results].map((t) => t[0].transcript);
           pedido = null;
           clearTimeout(silencio);
           return;
@@ -79,7 +91,8 @@
         const quanto = !continuo ? SEM_FECHAR : pedido?.marca?.duvida ? SILENCIO_DUVIDA : pedido?.marca || pedido?.desfaz ? SILENCIO_MARCA : SILENCIO;
         if (pedido) silencio = setTimeout(cortar, quanto);
       };
-      r.onstart = () => { if (!acabou) aoOuvir?.(true); };
+      r.onstart = () => { if (acabou) return; jaAbriu = true; marcarTempo(); aoOuvir?.(true); };
+      if (!P.iphone) r.onaudiostart = r.onsoundstart = r.onsoundend = r.onspeechstart = r.onspeechend = () => marcarTempo(); // sinal de vida
       r.onerror = (e) => { erro = e.error; };
       // O navegador para de ouvir sozinho depois de um silêncio. A resposta também espera o microfone fechar,
       // porque com ele aberto alguns celulares abaixam ou engolem a voz.
@@ -91,21 +104,24 @@
         clearTimeout(renovar);
         aoOuvir?.(false);
         if (P.iphone) P.espiar?.({ nota: `fechou${erro && `: ${erro}`}` });
+        else if (erro && !['no-speech', 'aborted'].includes(erro)) P.espiar?.({ reabriu: erro });
         sobra = ultimo && !pedido ? { trecho: ultimo, quando: Date.now() } : null;
         if (!quer) return;
         if (pedido) { curtas = 0; respondido = pedido; aoPerguntar(pedido); }
-        else if (SEM_JEITO.includes(erro) && !(erro === 'audio-capture' && jaOuviu)) return falhar(erro);
+        else if (SEM_JEITO.includes(erro) && !jaOuviu) return falhar(erro);
         else {
-          // Fechou logo e sem ouvir nada. O iPhone também diz que não há microfone por um instante, na volta de outro app.
-          curtas = !ultimo && (erro === 'audio-capture' || Date.now() - inicio < 1000) ? curtas + 1 : 0;
-          if (curtas >= MAX_CURTAS) return falhar(erro);
+          // Fechou logo e sem ouvir nada, ou com um erro que costuma passar: a internet que caiu, ou o iPhone dizendo que não há
+          // microfone, na volta de outro app.
+          curtas = !ultimo && (SEM_JEITO.includes(erro) || Date.now() - inicio < 1000) ? curtas + 1 : 0;
+          if (curtas >= (jaOuviu ? MAX_QUEDAS : MAX_CURTAS)) return falhar(erro);
         }
         clearTimeout(espera);
-        espera = setTimeout(comecar, erro === 'audio-capture' ? PAUSA * 2 ** curtas : pedido || curtas ? PAUSA : PAUSA_CURTA);
+        espera = setTimeout(comecar, curtas ? Math.min(MAX_PAUSA, PAUSA * 2 ** (curtas - !SEM_JEITO.includes(erro))) : pedido ? PAUSA : PAUSA_CURTA);
       };
       r.onend = terminar;
       ativo = { cortar };
-      marcarTempo();
+      // Na primeira vez a pessoa ainda pode estar lendo o pedido de permissão.
+      if (P.iphone) marcarTempo(); else if (jaAbriu) marcarTempo('não abriu', SEM_ABRIR);
       try { r.start(); } catch { acabou = true; clearTimeout(renovar); ativo = null; falhar(''); }
     };
 

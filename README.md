@@ -117,6 +117,8 @@ O app lembra se você deixou o microfone ligado. Ao abrir de novo, toque uma vez
 
 Na primeira vez, o sem apito demora para ficar pronto. Dá para fechar a janela e continuar jogando: ele liga sozinho. Só aparece o que o aparelho aceita.
 
+Se o celular derruba o microfone no meio do jogo, o app percebe e abre outro sozinho, em menos de meio minuto. Se a internet cai, o do navegador tenta de novo por mais de um minuto antes de desligar.
+
 **No iPhone e no iPad**, use o **Sem apito**, que já vem escolhido. Desde o iOS 27, um defeito do sistema deixa o microfone mudo depois que o celular fala, ou no meio do jogo, sem avisar. O app contorna: fecha o microfone para falar, abre de novo em seguida, confere a cada segundo se ele está ouvindo e o renova de tempos em tempos. Se o Safari pedir permissão toda vez, abra o menu da página, ao lado do endereço, entre nos ajustes do site e deixe o microfone em **Permitir**.
 
 ## Pontos

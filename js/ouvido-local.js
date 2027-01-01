@@ -13,9 +13,13 @@
   const EMENDA = 3000; // "dezesseis", uma pausa, "no quatro": o Vosk separa em duas frases
   const INSISTE = 6000; // "bom", e em seguida "bom" de novo, é quem pergunta "o que é bom" e o celular corta
   const PARADO = 3000; // tanto tempo sem chegar som, com o microfone aberto, é o aparelho que parou de mandar
-  const MUDO = 1500; // no iPhone, tanto tempo só com zeros não é silêncio, é microfone morto
+  // Tanto tempo só com zeros não é silêncio, é microfone morto. No Android pode ser também um aparelho que zera o som da sala
+  // quieta, e por isso lá espera mais, e o dobro a cada vez que não adiantou.
+  const MUDO = P.iphone ? 1500 : 8000;
   const TRAVADO = 6000; // o Vosk recebeu som e não respondeu
-  const RENOVAR = 20000; // no iPhone, abre outro microfone de tempos em tempos, mesmo sem sinal de defeito
+  const RENOVAR = P.iphone ? 20000 : 120000; // abre outro microfone de tempos em tempos, mesmo sem sinal de defeito
+  const MAX_ERROS = 3; // o Vosk quebrado responde com erro a cada pedaço de som, e não volta sozinho
+  const MAX_RECARGAS = 3;
   const SEM_RESPOSTA = 5000; // o pedido do microfone ficou pendurado
   const MAX_PAUSA = 8000;
   const SILENCIO = 2; // segundos de silêncio depois da fala, para ele perceber que a frase acabou
@@ -99,6 +103,7 @@
     let proxima = 0; // antes disso não tenta abrir de novo
     let tentativas = 0;
     let jaAbriu = false;
+    let recargas = 0; // quantas vezes carregou o Vosk de novo, desde a última resposta boa
     let respondido = null; // o último pedido, para não responder ao eco da própria voz
 
     const falhar = (erro) => { quer = false; fechar(); aoFalhar(erro); };
@@ -130,9 +135,14 @@
       const vocabulario = P.vocabulario(jogo, conhecidas, comGracas(), comMarcas());
       const ouvinte = new modelo.KaldiRecognizer(taxa, JSON.stringify(vocabulario.frases));
       const [faixa] = som.getAudioTracks();
-      const este = { som, faixa, fonte, no, ouvinte, nomes: nomesDe(jogo), naFila: 0, calmo: true };
+      const este = { som, faixa, fonte, no, ouvinte, nomes: nomesDe(jogo), naFila: 0, erros: 0, calmo: true };
       este.desde = este.chegou = este.soou = este.respondeu = performance.now();
-      const respondeu = () => { este.naFila--; este.respondeu = performance.now(); };
+      const respondeu = (erro = false) => {
+        este.naFila--;
+        este.respondeu = performance.now();
+        este.erros = erro ? este.erros + 1 : 0;
+        if (!erro) recargas = 0;
+      };
       const porteiro = P.criarPorteiro(taxa);
       let lento = false; // com atraso na fila: só passa o que o porteiro deixar
       let atrasado = false;
@@ -174,7 +184,7 @@
         if (meia || pedido.marca?.duvida) espera = setTimeout(responder, DUVIDA);
         else responder();
       });
-      ouvinte.on('error', respondeu);
+      ouvinte.on('error', () => respondeu(true));
       no.onaudioprocess = (e) => {
         const dados = e.inputBuffer.getChannelData(0);
         este.chegou = performance.now();
@@ -223,30 +233,44 @@
       } finally { if (vez === abrindo) abrindo = 0; }
     };
 
-    // O iPhone emudece, para ou derruba o microfone, muitas vezes sem avisar: por causa da voz do aparelho, de uma ligação, da
-    // Siri, ou porque achou que ninguém usava o som. Ele não volta sozinho, e o jeito é abrir outro. Por isso, a cada segundo
-    // o app confere se o som está chegando de verdade, e lá abre outro também de tempos em tempos, em um momento calmo.
+    // Joga fora o Vosk que travou ou quebrou e carrega outro, que já está guardado no celular. Ele não atende mais pedidos, nem o
+    // de terminar, e por isso é desligado à força, senão fica ocupando a memória. O microfone pode estar com outro app: insiste.
+    const recarregar = () => {
+      modelo.worker?.terminate();
+      modelo = null;
+      const tentar = (vez) => ouvir.preparar().then(aoPronto, (erro) => {
+        if (erro === 'cancelado') return;
+        if (vez < MAX_RECARGAS) setTimeout(tentar, PARADO, vez + 1); else falhar(erro);
+      });
+      tentar(1);
+    };
+
+    // O celular emudece, para ou derruba o microfone, muitas vezes sem avisar: por causa da voz do aparelho, de uma ligação, do
+    // assistente, ou porque achou que ninguém usava o som. Ele não volta sozinho, e o jeito é abrir outro. Por isso, a cada
+    // segundo o app confere se o som está chegando de verdade, e abre outro também de tempos em tempos, em um momento calmo.
+    // O iPhone faz isso muito mais, mas o Android também faz.
     const conferir = () => {
       if (!quer || P.falando()) return;
       const agora = performance.now();
       if (!aberto) { if (agora >= proxima) abrir(); return; }
-      const { faixa, desde, chegou, soou, respondeu, naFila, calmo } = aberto;
+      const { faixa, desde, chegou, soou, respondeu, naFila, erros, calmo } = aberto;
+      const mudo = P.iphone ? MUDO : MUDO * 2 ** Math.min(tentativas, 3);
       const problema = agora - chegou > PARADO ? 'o som parou'
         : naFila && agora - respondeu > TRAVADO ? 'travou'
-        : faixa.muted || faixa.readyState !== 'live' || (P.iphone && chegou - soou > MUDO) ? 'ficou mudo' : null;
+        : erros >= MAX_ERROS ? 'quebrou'
+        : faixa.muted || faixa.readyState !== 'live' ? 'ficou mudo'
+        : chegou - soou > mudo ? 'só zeros' : null;
       if (!problema) {
         if (soou - desde > 1000) tentativas = 0;
-        if (P.iphone && agora - desde > (calmo ? RENOVAR : 2 * RENOVAR)) { P.espiar?.({ reabriu: 'rotina' }); fechar(); abrir(); }
+        if (agora - desde > (calmo ? RENOVAR : 2 * RENOVAR)) { P.espiar?.({ reabriu: 'rotina' }); fechar(); abrir(); }
         return;
       }
       if (agora - desde < Math.min(MAX_PAUSA, 1000 * 2 ** tentativas)) return; // se continuar assim, espera mais entre uma e outra
       tentativas++;
       P.espiar?.({ reabriu: problema });
       fechar();
-      if (problema === 'travou') {
-        modelo.terminate();
-        modelo = null;
-        ouvir.preparar().then(aoPronto, (erro) => { if (erro !== 'cancelado') falhar(erro); });
+      if (problema === 'travou' || problema === 'quebrou') {
+        if (problema === 'quebrou' && ++recargas > MAX_RECARGAS) falhar(''); else recarregar();
         return;
       }
       if (problema === 'o som parou' || tentativas > 2) trocarContexto(); // só outro microfone não bastou
