@@ -124,6 +124,7 @@ The full list is on the [phrases page](https://dliedke.github.io/placar-general/
 | Whose turn is it? | who's up, who goes now, who plays now, is it my turn | "Ana, it's your turn." |
 | Can I still win? | can I catch up, do I still have a chance, how many points do I need to win, can Beto still win | "Ana, yes: 20 points behind Beto, with up to 85 left to score." or "Ana, not any more: 60 points behind Beto, with only 55 left to score." |
 | Who's next? | who plays next, who plays after Beto | "Ana now, then Beto." |
+| Scorecard, make a comment | make another comment, give us a comment, comment on the game, scorecard, say something | a comment on the last play or the game, or a tip |
 | What's left for Beto? | is the general good for Beto, what can Beto do | the same answer, about Beto |
 
 Without a name, the answer is about whoever's turn it is. "Boat" also works for full house, and "quads" for four of a kind.
@@ -137,6 +138,8 @@ They come turned on. To turn them off, tap the microphone and use the **Funny an
 ### Chatty scorecard
 
 For a scorecard that talks more, turn on the **Chatty scorecard** switch, on the home screen or in the microphone window. It comes turned off.
+
+To ask for one right away, say "Scorecard, make a comment". That works with the switch off too.
 
 Now and then, by chance, it comments on the play ("scratched full house. A minute of silence for that box."), says who took the lead and when the last round starts, gives a tip to whoever plays next ("A tip for Ana: don't waste the sixes on a single die."), cheers up whoever is far behind ("I believe in Beto. Now we just need to convince the dice.") and nudges whoever takes too long. After the camera, it may share a hunch about the dice. The comment on a score also shows at the top, and a tap on the screen silences the voice.
 

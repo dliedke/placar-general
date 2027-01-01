@@ -969,6 +969,27 @@ test('diz de quem é a vez e quem joga depois', () => {
   assert.equal(P.entender(f, 'quem é agora'), null);
 });
 
+test('pedir um comentário', () => {
+  const p = nova();
+  for (const f of ['Placar, faça um comentário', 'placar e faça um comentário', 'placar faz um comentário aí', 'faz um comentário', 'faça um comentário', 'faz comentário', 'faz outro comentário', 'mais um comentário', 'um comentário', 'dá um comentário',
+    'quero um comentário', 'pode fazer um comentário', 'manda um comentário aí, placar', 'placar, você pode fazer um comentário', 'fala um comentário sobre o jogo', 'faz um comentário dessa jogada', 'comenta aí', 'comenta alguma coisa',
+    'comenta o jogo', 'comenta essa jogada', 'comenta isso', 'placar, comenta', 'placar, comenta aí', 'ei placar, fala alguma coisa', 'placar, diz alguma coisa', 'fala alguma coisa, placar', 'placa faça um comentário', 'faz um comentário pra gente']) {
+    assert.ok(P.entender(p, f)?.comenta, f);
+  }
+  for (const [f, comenta] of [['placar, faça um comentário', 'tudo'], ['comenta aí', 'tudo'], ['comenta essa jogada', 'jogada'], ['comenta isso', 'jogada'], ['faz um comentário dessa jogada', 'jogada'], ['comenta o jogo', 'jogo'],
+    ['comenta essa partida', 'jogo'], ['faz um comentário sobre o jogo', 'jogo']]) assert.deepEqual(P.entender(p, f), { j: 0, casas: null, comenta }, f);
+  // Com as brincadeiras e as marcas desligadas também vale, porque foi a pessoa que pediu.
+  assert.ok(P.entender(p, 'placar, faça um comentário', false, false).comenta);
+  for (const f of ['sem comentários', 'ele fez um comentário', 'não faz comentário', 'não comenta nada', 'que comentário foi esse', 'comentaram isso ontem', 'fala alguma coisa', 'fala alguma coisa Beto', 'fala aí', 'placar', 'comenta', 'comentário',
+    'fala o placar', 'faz um', 'faz um general', 'o placar tá errado', 'quem comenta o jogo']) assert.ok(!P.entender(p, f)?.comenta, f);
+  // E não toma o lugar das outras perguntas.
+  assert.ok(P.entender(p, 'qual é o placar').lider);
+  assert.equal(P.entender(p, 'me dá uma dica').graca, 'dica');
+  assert.equal(P.entender(p, 'marca um no um').marca.id, 'n1');
+  // Partida em dois pelo microfone.
+  assert.ok(P.escutar(p, [['placar'], ['faça um comentário']]).comenta);
+});
+
 test('conversa sobre a vez não vira pergunta', () => {
   const p = nova(['Magda', 'Dani', 'Beto']);
   for (const t of ['quem é', 'quem joga bem', 'quem vai', 'quem jogou', 'quem jogou agora', 'quem é que fez', 'quem foi o último', 'é a vez do Beto', 'a vez é do Beto', 'agora é a vez da Dani', 'é a minha vez', 'agora sou eu', 'agora é você',
@@ -1112,7 +1133,7 @@ test('o microfone sem apito entende as brincadeiras que espera ouvir', () => {
 test('tudo o que está na página de frases é entendido, nos dois microfones', () => {
   const p = nova();
   const palavras = new Set(P.vocabulario(p, CONHECIDAS).frases.flatMap((f) => f.split(' ')));
-  const [marcar, duplas, lista, casa, pessoa, vez, lider, chance] = P.EXEMPLOS.map((g) => g.frases);
+  const [marcar, duplas, lista, casa, pessoa, vez, lider, chance, comenta] = P.EXEMPLOS.map((g) => g.frases);
   const dez = nova(['Ana', 'Beto'], DUPLAS);
   const comDez = P.vocabulario(dez, CONHECIDAS);
   for (const t of duplas) {
@@ -1125,11 +1146,12 @@ test('tudo o que está na página de frases é entendido, nos dois microfones', 
     for (const t of frases) {
       assert.ok(certo(P.entender(p, t)), t);
       assert.ok(certo(ouvir(['Ana', 'Beto'], t.toLowerCase())), t);
-      for (const x of t.toLowerCase().split(' ')) assert.ok(palavras.has(x), `${x}, em "${t}"`);
+      for (const x of t.toLowerCase().replaceAll(',', '').split(' ')) assert.ok(palavras.has(x), `${x}, em "${t}"`);
     }
   };
   conferir(marcar, (r) => (r?.marca && !r.marca.aviso) || r?.desfaz);
   conferir(chance, (r) => r?.chance);
+  conferir(comenta, (r) => r?.comenta && !r.casas);
   conferir(lista, (r) => r?.j === 0 && !r.casas && !r.graca && !r.lider);
   conferir(vez, (r) => r?.vez);
   conferir(lider, (r) => r?.lider);

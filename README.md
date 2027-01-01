@@ -124,6 +124,7 @@ A lista completa está na [página de frases](https://dliedke.github.io/placar-g
 | De quem é a vez? | quem é agora, quem joga, quem tá na vez, é a vez de quem | "Ana, é a sua vez." |
 | Ainda dá para ganhar? | dá para virar, eu ainda tenho chance, quanto falta para ganhar, o Beto ainda pode ganhar | "Ana, dá sim: faltam 20 pontos para alcançar Beto, e ainda pode fazer 85." ou "Ana, não dá mais: faltam 60 pontos para alcançar Beto, e só pode fazer 55." |
 | Quem é o próximo? | quem joga depois, quem vem depois, quem joga depois do Beto | "Ana agora, depois Beto." |
+| Placar, faça um comentário | faz outro comentário, comenta aí, comenta o jogo, placar, fala alguma coisa | um comentário sobre a última jogada ou o jogo, ou uma dica |
 | O que falta pro Beto? | general é bom pro Beto, o que o Beto pode fazer | a mesma resposta, sobre o Beto |
 
 Sem dizer o nome de alguém, a resposta é sobre quem está na vez. Seguida, full e "quatro iguais" também valem para Sequência, Fula e Quadra.
@@ -137,6 +138,8 @@ Elas vêm ligadas. Para desligar, toque no microfone e use a chave **Respostas e
 ### Placar falante
 
 Para um placar que fala mais, ligue a chave **Placar falante**, na tela inicial ou na janela do microfone. Ela vem desligada.
+
+Para pedir na hora, diga "Placar, faça um comentário". Isso vale também com a chave desligada.
 
 De vez em quando, no sorteio, ele comenta a jogada ("risquei a fula. Um minuto de silêncio por essa casa."), avisa quem passou na frente e a última rodada, dá uma dica a quem vai jogar ("Dica para Ana: não gaste o seis com um dado só."), anima quem está muito atrás ("Eu acredito em Beto. Só falta convencer os dados.") e cutuca quem demora. Depois da câmera, pode dar um palpite sobre os dados. O comentário de uma marca também aparece escrito no topo, e um toque na tela cala a voz.
 

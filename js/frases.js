@@ -7,10 +7,10 @@
   const escrever = (frase, ordem) => `${frase[0].toUpperCase()}${frase.slice(1)}${SEM_PERGUNTA.test(frase) || ordem ? '' : '?'}`;
 
   const mostrar = (id, grupos) => {
-    for (const { titulo, ajuda, frases, ordem } of grupos) {
+    for (const { titulo, ajuda, frases, ordem, pedido } of grupos) {
       const lista = no('ul');
       lista.className = 'exemplos';
-      lista.append(...frases.map((f) => no('li', escrever(f, ordem))));
+      lista.append(...frases.map((f) => no('li', escrever(f, ordem || pedido))));
       document.getElementById(id).append(no('h3', titulo), ...(ajuda ? [no('p', ajuda)] : []), lista);
     }
   };

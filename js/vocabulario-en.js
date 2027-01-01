@@ -8,7 +8,8 @@
     'what do i need', 'what do i still need', 'what do i have left', 'which ones are good', 'which ones are open', 'which ones are left', 'what are my options', 'what can i do', 'what can i mark', 'what can i still mark', 'what can i still do', 'what am i missing',
     'who\'s winning', 'who is winning', 'who\'s ahead', 'who\'s in the lead', 'who\'s leading', 'what\'s the score', 'how\'s the game going',
     'whose turn is it', 'whose turn is it now', 'who\'s up', 'who plays now', 'who\'s playing', 'who goes now', 'is it my turn', 'who\'s next', 'who is next', 'who plays next', 'who goes next', 'who\'s up next',
-    'can i still win', 'can i win', 'can i catch up', 'can i still catch up', 'do i still have a chance', 'is it still possible to win', 'how many points do i need to win'];
+    'can i still win', 'can i win', 'can i catch up', 'can i still catch up', 'do i still have a chance', 'is it still possible to win', 'how many points do i need to win',
+    'make a comment', 'scorecard make a comment', 'make another comment', 'give us a comment', 'comment on that', 'comment on the game', 'scorecard say something', 'say something scorecard'];
   const NUMEROS = [['ones', 'one'], ['twos', 'two'], ['threes', 'three'], ['fours', 'four'], ['fives', 'five'], ['sixes', 'six']];
   const JOGADAS = ['general', 'four of a kind', 'full house', 'straight', 'three of a kind', 'small straight', 'large straight', 'chance'];
   const DUPLAS = ['double full house', 'double straight', 'double four of a kind', 'double general'];

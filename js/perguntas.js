@@ -42,6 +42,21 @@
     '\\bqual(?: e)?(?: o)? placar\\b',
   ].map((r) => new RegExp(r));
 
+  // ---------- Pedir um comentário ----------
+  // "Placar, faça um comentário". É a frase inteira: "ele fez um comentário", "sem comentários" e "não comenta nada" são conversa. "Fala
+  // alguma coisa" só vale chamando o placar, porque a mesa também diz isso. "Fala o placar" não é pedido de comentário.
+  const CHAMANDO = '(?:(?:ei|oi|ola|e|ai|entao|agora|vai|olha|gente|por favor|o|placard?|placa|voce|pode|quero|queria|da (?:pra|para)|me) )*';
+  const SOBRE = '(?:(?:sobre|d?[oae]|n[oa]) )?(?:o |a |esse |essa |esta |este )?(?:jogo|partida|mesa|jogada|rodada)';
+  const ENFIM = `(?:ai|agora|placard?|placa|entao|vai|por favor|mais|de novo|bem|legal|engracad[oa]|${MIM}|pr[ao]s? (?:mesa|galera|turma)|(?:sobre )?(?:isso|essa|dessa)|${SOBRE})`;
+  const COMENTA = [
+    `^${CHAMANDO}(?:faz|faca|fazer|fassa|da|de|dar|manda|mande|mandar|solta|solte|diz|diga|dizer|fala|fale|falar|tem|ouvir|quero|queria)(?: (?:ai|me|nos|um|uns|outro|mais|algum|alguns|novo|${MIM}))* comentarios?(?: ${ENFIM})*$`,
+    `^${CHAMANDO}(?:um|outro|mais um|algum|placard?|placa) comentarios?(?: ${ENFIM})*$`,
+    `^${CHAMANDO}(?:comenta|comente|comentar)(?: (?:alguma coisa|algo|qualquer coisa|um pouco|${ENFIM}))+$`,
+    `^${CHAMANDO}(?:placard?|placa) ${CHAMANDO}(?:comenta|comente|comentar)$`,
+    `^${CHAMANDO}placard? ${CHAMANDO}(?:fala|fale|falar|diz|diga|dizer)(?: (?:alguma coisa|algo|qualquer coisa|um pouco|${ENFIM}))*$`,
+    `^${CHAMANDO}(?:fala|fale|falar|diz|diga|dizer)(?: ai)? (?:alguma coisa|algo|qualquer coisa)(?: ai)? placard?$`,
+  ].map((r) => new RegExp(r));
+
   // ---------- Se ainda dá para ganhar ----------
   // É a frase inteira: "dá para ganhar tempo", "ele pode ganhar" e "não dá mais para ganhar" são conversa. "Será que eu ganho" fica para a brincadeira.
   const ALGUEM = '(?:eu|ela|ele|voce|a gente|nos)';
@@ -465,6 +480,7 @@
     ehDesfaz: (fala) => DESFAZ.test(fala),
     ehLista: (fala) => LISTA.some((r) => r.test(fala)),
     ehLider: (fala) => LIDER.some((r) => r.test(fala)),
+    acharComenta: (fala) => (!COMENTA.some((r) => r.test(fala)) ? null : /\b(?:jogada|isso|essa|dessa)\b(?! (?:partida|mesa|rodada))/.test(fala) ? 'jogada' : /\b(?:jogo|partida|mesa|rodada)\b/.test(fala) ? 'jogo' : 'tudo'),
     // `solta` é a frase sem o nome de quem foi chamado, e `citado`, a palavra que veio antes do nome.
     ehChance: (fala, solta, citado) => CHANCE.some((r) => r.test(solta)) || (/^(?:pr|para)/.test(citado) && SO_GANHAR.test(fala)),
     // As casas de quem pergunta por elas, ou null. `tambem` é o "e o três?", sem dizer de quem. O acento separa essa de "é o três", que é
@@ -478,13 +494,15 @@
   };
 
   // Entende uma frase. Devolve de quem se pergunta (`j`) e as casas, ou `casas` null quando é a lista toda. Quem está ganhando
-  // vem com `lider`, e se ainda dá para ganhar, com `chance`. Quem manda desfazer, com `desfaz`. De quem é a vez, com `vez`: 'agora', 'depois' ou 'depoisDele', que é depois da pessoa citada. A ordem de
+  // vem com `lider`, e se ainda dá para ganhar, com `chance`. Quem pede um comentário, com `comenta`, que é 'jogada', 'jogo' ou 'tudo'. Quem manda desfazer, com `desfaz`. De quem é a vez, com `vez`: 'agora', 'depois' ou 'depoisDele', que é depois da pessoa citada. A ordem de
   // marcar vem com `marca`, com `dito`, que é o que a voz repete, e com `comNome` se disseram de quem é. Pergunta de brincadeira
   // vem com o tema em `graca`, e "e o três?", sem dizer de quem, com `tambem`. `comGracas` false deixa todas passarem. `comMarcas` false faz o mesmo com as ordens. Sem pergunta, null.
   P.entender = (partida, texto, comGracas = true, comMarcas = true) => {
     const G = P.gramatica;
     const { j, resto, citado } = G.acharPessoa(partida, G.juntarDuplas(partida, G.limpar(texto).slice(-200)));
     if (j < 0) return null;
+    const comenta = G.acharComenta(resto);
+    if (comenta) return { j, casas: null, comenta }; // antes das ordens, por causa do "um"
     const { vez, sobra } = G.acharVez(resto, citado);
     const podeMarcar = comMarcas && vez !== 'depoisDele'; // aí o nome é o da pergunta, não o de quem marca
     const solto = podeMarcar ? G.nomeSolto(partida, sobra) : null;
@@ -552,6 +570,8 @@
     { titulo: 'Quem está ganhando', frases: ['quem tá ganhando', 'quem está ganhando', 'quem tá na frente', 'quem está vencendo', 'como tá o jogo', 'qual é o placar'] },
     { titulo: 'Se ainda dá para ganhar', ajuda: 'Faz a conta do que falta e do que a pessoa ainda pode fazer.',
       frases: ['ainda dá para ganhar', 'dá para virar', 'eu ainda posso ganhar', 'eu ainda tenho chance', 'quanto falta para ganhar', 'o Beto ainda pode ganhar'] },
+    { titulo: 'Pedir um comentário', ajuda: 'Ele comenta a última jogada, o jogo ou dá uma dica. Vale também com o placar falante desligado.', pedido: true,
+      frases: ['placar, faça um comentário', 'faz um comentário', 'faz outro comentário', 'comenta aí', 'comenta o jogo', 'comenta essa jogada', 'placar, comenta', 'placar, fala alguma coisa'] },
   ];
 
   // ---------- Resposta ----------
@@ -574,7 +594,7 @@
       return novo.id === antigo.id && (novo.pontos === antigo.pontos || (novo.pontos > 0 && antigo.pontos > 0 && P.porExtenso(antigo.pontos).endsWith(P.porExtenso(novo.pontos))));
     }
     // A lista não diz quais casas citou, mas acaba em "e o dois" quando diz o que já foi.
-    const eLista = respondido && !respondido.casas && !['marca', 'graca', 'lider', 'vez', 'chance', 'desfaz'].some((x) => respondido[x]);
+    const eLista = respondido && !respondido.casas && !['marca', 'graca', 'lider', 'vez', 'chance', 'desfaz', 'comenta'].some((x) => respondido[x]);
     if (pedido.tambem && eLista) return true;
     return Boolean(pedido.casas && respondido?.casas) && pedido.casas.every((id) => respondido.casas.includes(id));
   };

@@ -215,6 +215,19 @@ test('as brincadeiras em inglês', () => {
   conferir(['why', 'because I am so bad', 'I lost because I\'m bad', 'why not', 'who wants to play later', 'how do you know', 'what do you want'], (f) => P.entender(p, f), null);
 });
 
+test('pedir um comentário', () => {
+  const p = nova();
+  conferir(['Scorecard, make a comment', 'make a comment', 'scorecard make a comment please', 'hey scorecard, can you make a comment', 'make another comment', 'give us a comment', 'give me a comment on that', 'any comments scorecard',
+    'another comment', 'comment on that', 'comment on the game', 'comment on the last play', 'scorecard, comment', 'scorecard, say something', 'say something, scorecard', 'scorecard, talk to us', 'make a common', 'make a comet',
+    'give us a command', 'let\'s hear a comment', 'how about a comment'], (f) => Boolean(P.entender(p, f)?.comenta), true);
+  for (const [f, comenta] of [['scorecard, make a comment', 'tudo'], ['comment on that', 'jogada'], ['comment on the last play', 'jogada'], ['comment on the game', 'jogo'], ['comment on this game', 'jogo']]) assert.deepEqual(P.entender(p, f), { j: 0, casas: null, comenta }, f);
+  conferir(['no comment', 'no comments', 'he made a comment', 'that was a nice comment', 'don\'t make a comment', 'say something', 'come on', 'make a full house', 'command', 'common', 'she comments on everything', 'scorecard', 'comment'],
+    (f) => P.entender(p, f)?.comenta, undefined);
+  assert.ok(P.entender(p, 'say something funny').graca);
+  assert.ok(P.entender(p, 'what\'s the score').lider);
+  assert.ok(P.entender(p, 'scorecard, make a comment', false, false).comenta);
+});
+
 test('as frases da página são entendidas', () => {
   for (const g of P.EXEMPLOS) {
     const p = nova(['Ana', 'Beto'], g.duplas ? DUPLAS : {});
@@ -245,7 +258,7 @@ test('o microfone sem apito espera ouvir toda marca e toda frase da página', ()
     const p = nova(['Ana', 'Beto'], g.duplas ? DUPLAS : {});
     const v = P.vocabulario(p, null);
     const palavras = new Set(v.frases.flatMap((f) => f.split(' ')));
-    for (const f of g.frases) for (const x of f.toLowerCase().split(' ')) assert.ok(palavras.has(x), `${f}: ${x}`);
+    for (const f of g.frases) for (const x of f.toLowerCase().replaceAll(',', '').split(' ')) assert.ok(palavras.has(x), `${f}: ${x}`);
   }
   // Toda frase da lista vem em minúscula e sem pontuação, que é como o modelo escreve.
   for (const f of P.vocabulario(nova(), null).frases) assert.match(f, /^(?:[a-z' ]+|\[unk\])$/);

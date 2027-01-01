@@ -82,6 +82,19 @@
   ]);
 
   // ---------- Quem está ganhando ----------
+  // "Scorecard, make a comment". É a frase inteira. O Chrome troca "comment" por palavra parecida, e isso só vale depois de "make a" ou de "give us a".
+  const CHAMANDO = '(?:(?:hey|hi|hello|ok|okay|so|and|now|please|well|come on|the|scorecard|score card|can you|could you|will you|would you|you) )*';
+  const SOBRE = '(?:on|about) (?:that|this|it|the (?:game|play|match|table|last play|last one|round)|that (?:one|play)|this (?:one|play|game))';
+  const ENFIM = `(?: (?:please|now|again|then|too|scorecard|score card|for (?:me|us)|to (?:me|us)|${SOBRE}))*$`;
+  const COMENTA = regras([
+    `^${CHAMANDO}(?:make|give|drop|say|add|share|let us (?:hear|have)|i want|we want|i would like|how about|do you have|have you got|any)(?: (?:me|us|a|an|another|one|more|any|some|your|quick|funny|new|nice))* comments?${ENFIM}`,
+    `^${CHAMANDO}(?:make|give)(?: (?:me|us))? (?:a|an|another|one more) (?:common|commons|comet|commend|command|coming|come and|come in)${ENFIM}`,
+    `^${CHAMANDO}(?:a|another|one more|(?:scorecard|score card)(?: a)?) comments?${ENFIM}`,
+    `^${CHAMANDO}(?:comment|common|commend)(?: (?:something|a bit))?(?: ${SOBRE})${ENFIM}`,
+    `^${CHAMANDO}(?:scorecard|score card) ${CHAMANDO}(?:comment|(?:say|tell (?:me|us)) (?:something|anything)|speak(?: up)?|talk(?: to (?:me|us))?)${ENFIM}`,
+    `^${CHAMANDO}(?:say|tell (?:me|us)) (?:something|anything) (?:scorecard|score card)$`,
+  ]);
+
   const LIDER = regras([
     `\\bwho(?: (?:is|has|have|got))?${ENCHE} (?:winning|leading|ahead|in (?:the )?(?:lead|front)|in first(?: place)?|on top|the leader|lead|most points|highest score|best score)\\b`,
     `\\bwhat(?: (?:is|are))? the (?:current |latest )?(?:scores?|standings|scoreboard|totals?)${FIM}`,
@@ -375,6 +388,7 @@
     ehDesfaz: (fala) => DESFAZ.test(fala),
     ehLista: (fala, solta) => LISTA.some((r) => r.test(fala) || r.test(solta)), // "what's good, Beto?"
     ehLider: (fala) => LIDER.some((r) => r.test(fala)),
+    acharComenta: (fala) => (!COMENTA.some((r) => r.test(fala)) ? null : /\b(?:on|about) (?:that|this|it|the (?:play|last play|last one))\b(?! game)/.test(fala) ? 'jogada' : /\b(?:game|match|table|round)\b/.test(fala) ? 'jogo' : 'tudo'),
     ehChance: (fala, solta) => CHANCE.some((r) => r.test(solta)),
     casasCitadas: (fala) => {
       const frase = semContas(semEnganos(fala));
@@ -403,5 +417,7 @@
     { titulo: 'Who is winning', frases: ['who\'s winning', 'who is winning', 'who\'s ahead', 'who\'s in the lead', 'what\'s the score', 'how\'s the game going'] },
     { titulo: 'If you can still win', ajuda: 'Works out the gap and what the person can still score.',
       frases: ['can I still win', 'can I catch up', 'do I still have a chance', 'is it still possible to win', 'how many points do I need to win', 'can Beto still win'] },
+    { titulo: 'Asking for a comment', ajuda: 'It comments on the last play or the game, or gives a tip. It works with the chatty scorecard off too.', pedido: true,
+      frases: ['scorecard, make a comment', 'make a comment', 'make another comment', 'give us a comment', 'comment on that', 'comment on the game', 'scorecard, say something'] },
   ];
 })();

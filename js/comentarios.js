@@ -87,11 +87,27 @@
       ['A tip for {vez}: a hand that comes ready on the first roll is worth more. Look twice before you roll again.']),
     // Depois da câmera, sobre os dados que saíram.
     marcaria: t(
-      ['Se fosse comigo, {casa} era o caminho.', 'Estou de olho: {casa} me agrada.'],
-      ['If it were me, {casa} would be the way.', 'I have my eye on this: {casa} would please me.']),
+      ['Estou de olho: {casa} me agrada.', 'Esses dados estão pedindo {casa}.', 'Olha só: {casa} caiu do céu.'],
+      ['I have my eye on this: {casa} would please me.', 'Those dice are begging for {casa}.', 'Look at that: {casa} fell from the sky.']),
     riscaria: t(
-      ['Está feio. Se fosse comigo, {casa} ia para o sacrifício.'],
-      ['It looks ugly. If it were me, {casa} would be the sacrifice.']),
+      ['Está feio. Acho que {casa} não escapa.', 'Os dados não ajudaram. Lá se vai {casa}.'],
+      ['It looks ugly. I\'m afraid {casa} won\'t survive.', 'The dice didn\'t help. Nobody will miss {casa} today.']),
+    // Só quando alguém pede um comentário, junto com os outros que valem na hora.
+    comeco: t(
+      ['Ainda nem começou, e já querem a minha opinião? Que honra.', 'Por enquanto, todo mundo está jogando bem. Ninguém jogou ainda.', 'Meu palpite: alguém vai reclamar dos dados.'],
+      ['It hasn\'t even started, and you already want my opinion? What an honor.', 'So far, everybody is playing well. Nobody has rolled yet.', 'My prediction: somebody will blame the dice.']),
+    medio: t(
+      ['Nem bom, nem ruim. Jogada de quem não quer confusão.', 'Ficou na média. E a média também vence partidas.', 'Jogada honesta. Os dados até bocejaram.'],
+      ['Not good, not bad. A play for people who avoid trouble.', 'Right on average. And average wins games too.', 'An honest play. The dice even yawned.']),
+    ponta: t(
+      ['{lider} está na frente por {vantagem}. Por enquanto.', '{lider} nem disfarça o sorriso. São {vantagem} de folga.'],
+      ['{lider} is ahead by {vantagem}. For the moment.', '{lider} can\'t even hide that smile. That\'s a lead of {vantagem}.']),
+    colado: t(
+      ['Jogo colado! Só {vantagem} de diferença. Estou roendo as unhas, e nem tenho unhas.', 'Está tão apertado que eu refiz a conta duas vezes.'],
+      ['So close! Just {vantagem} between them. I\'m biting my nails, and I don\'t even have nails.', 'It\'s so tight that I did the math twice.']),
+    mesa: t(
+      ['Estou adorando. Só falta a pipoca.', 'Os dados estão se divertindo mais do que vocês.', 'Já vi mesas mais quietas. Em biblioteca.', 'Vocês jogam, eu somo, e os dados levam a culpa. Que time!', 'Está um jogo bonito. De longe, principalmente.', 'Eu falaria mais, mas estou concentrado na soma.'],
+      ['I\'m loving this. All we need is popcorn.', 'The dice are having more fun than you.', 'I\'ve seen quieter tables. In a library.', 'You roll, I add, and the dice take the blame. What a team!', 'It\'s a beautiful game. From a distance, mostly.', 'I\'d talk more, but I\'m busy adding.']),
     // No fim, depois de dizer quem ganhou.
     aperto: t(
       ['Foi por um fio! Vou precisar de um chá.', 'Que final! Até eu suei.'],
@@ -136,6 +152,46 @@
     };
   };
 
+  // O que a marca de `casa` tem de especial, por ela mesma.
+  const daMarca = (partida, casa, pontos) => {
+    const dados = P.quantosDados(partida);
+    const numero = casa.tipo === 'numero' ? pontos / casa.face : null;
+    const general = /^general/.test(casa.id);
+    return {
+      duplo: casa.id === 'generalDuplo' && pontos > 0,
+      general: general && pontos > 0,
+      riscoGeneral: casa.id === 'general' && !pontos,
+      mao: casa.tipo === 'fixa' && pontos > P.valor(partida, casa),
+      risco: !pontos,
+      jogada: casa.tipo === 'fixa' && pontos > 0,
+      alto: numero >= 0.7 * dados,
+      baixo: pontos > 0 && numero !== null && numero <= 0.2 * dados && casa.face > 2,
+    };
+  };
+
+  // O que dá para comentar agora, para quem pede: a última marca, como está o jogo, as dicas e a mesa.
+  const assuntos = (partida) => {
+    const lance = partida.historico.at(-1);
+    const pontos = lance && partida.jogadores[lance.j].marcas[lance.id];
+    if (!partida.jogadores.some(P.marcadas)) return { jogada: [], jogo: [], resto: [['comeco']] };
+    const vez = P.vez(partida);
+    const marca = pontos === undefined ? {} : daMarca(partida, P.casa(partida, lance.id), pontos);
+    const jogada = ['duplo', 'general', 'riscoGeneral', 'mao', 'risco', 'jogada', 'alto', 'baixo'].find((x) => marca[x]) ?? (pontos && 'medio'); // só o mais importante
+    const { lideres, vantagem } = P.lideranca(partida);
+    const { longe, alcanca } = atraso(partida, vez);
+    const jogo = {
+      ultimaRodada: P.rodada(partida) === P.casas(partida).length,
+      empatou: lideres.length > 1,
+      colado: lideres.length === 1 && vantagem <= P.quantosDados(partida),
+      ponta: lideres.length === 1 && vantagem > P.quantosDados(partida),
+      motiva: longe && alcanca,
+      honra: longe && !alcanca,
+      ultimaCasa: P.abertas(partida, vez).length === 1,
+    };
+    const dicas = P.dicasPara(partida);
+    return { eu: lance?.j, jogada: jogada ? [jogada] : [], jogo: Object.keys(jogo).filter((x) => jogo[x]), resto: [DICAS.filter((x) => dicas[x]), ['mesa']] };
+  };
+
   // Devolve sempre { texto, fala }: o que vai na tela e o que a voz diz, com o jeito de falar de cada nome. Ou null, quando fica quieto.
   // `sorte` é o sorteio, que os testes trocam.
   P.criarComentarista = (sorte = Math.random) => {
@@ -157,6 +213,7 @@
         if (x === 'eu') return nome(eu, falada);
         if (x === 'vez') return nome(vez, falada);
         if (x === 'lider') return nome(lideres[0]?.i, falada);
+        if (x === 'vantagem') return P.emPontos(vantagem);
         if (x === 'resta') return P.emPontos(P.chance(partida, vez).resta);
         if (x === 'pontos') return P.emPontos(lideres[0].total - P.total(partida.jogadores[vez]) || vantagem);
         return P.comArtigo(x === 'barata' ? P.menosFalta(partida, P.abertas(partida, vez)) : casa);
@@ -169,6 +226,15 @@
       ligou: () => { const texto = escolher(FRASES.ligou); return { texto, fala: texto }; },
       inicio: (partida) => montar(partida, 'inicio'),
       espera: (partida) => montar(partida, 'espera'),
+      // Alguém pediu: "placar, faça um comentário". Sempre tem resposta, de preferência uma que não saiu há pouco. `sobre` é 'jogada', 'jogo'
+      // ou 'tudo'.
+      pedido: (partida, sobre = 'tudo') => {
+        const { eu, jogada, jogo, resto } = assuntos(partida);
+        const grupos = { jogada, jogo }[sobre]?.length ? [{ jogada, jogo }[sobre]] : [jogada, jogo, ...resto];
+        const frescos = grupos.map((g) => g.filter((x) => FRASES[x].some((f) => !usadas.includes(f)))).filter((g) => g.length);
+        const um = (lista) => lista[Math.floor(sorte() * lista.length)];
+        return montar(partida, um(um(frescos.length ? frescos : grupos.filter((g) => g.length))), { eu });
+      },
       // Depois de a câmera ler os dados. `melhor` é a primeira das melhores opções.
       camera: (partida, melhor) => (sorte() < 0.6 ? montar(partida, melhor.pontos ? 'marcaria' : 'riscaria', { casa: melhor.casa }) : null),
       fim: (partida) => {
@@ -181,30 +247,29 @@
         const agora = P.comoEsta(partida);
         const vez = P.vez(partida);
         if (vez < 0) return null;
-        const numero = casa.tipo === 'numero' ? pontos / casa.face : null;
         const dados = P.quantosDados(partida);
-        const general = /^general/.test(casa.id);
+        const foi = daMarca(partida, casa, pontos);
         const naFrente = P.marcadas(partida.jogadores[j]) > 1 && agora.lideres.includes(j) && !antes.lideres.includes(j);
         const dicas = P.dicasPara(partida);
         const dica = DICAS.filter((x) => dicas[x]);
         const [dele, doProximo] = [atraso(partida, j), atraso(partida, vez)];
         const temas = [
-          ['duplo', casa.id === 'generalDuplo' && pontos, 1],
-          ['general', general && pontos, 1],
+          ['duplo', foi.duplo, 1],
+          ['general', foi.general, 1],
           ['ultimaRodada', agora.rodada > antes.rodada && agora.rodada === P.casas(partida).length, 1],
           ['passou', naFrente && agora.lideres.length === 1, 0.7],
-          ['riscoGeneral', casa.id === 'general' && !pontos, 0.7],
+          ['riscoGeneral', foi.riscoGeneral, 0.7],
           ['reagiu', dele.falta > 0 && dele.falta < 6 * dados && dele.falta + pontos >= 6 * dados && pontos >= 3 * dados && agora.lideres.length === 1, 0.6],
-          ['mao', casa.tipo === 'fixa' && pontos > P.valor(partida, casa), 0.7],
+          ['mao', foi.mao, 0.7],
           ['ultimaCasa', P.abertas(partida, vez).length === 1, 0.5],
           ['empatou', naFrente && agora.lideres.length > 1, 0.5],
-          ['levanta', !pontos && dele.longe && dele.alcanca, 0.5],
+          ['levanta', foi.risco && dele.longe && dele.alcanca, 0.5],
           ['motiva', doProximo.longe && doProximo.alcanca, 0.4],
           ['honra', doProximo.longe && !doProximo.alcanca, 0.4],
-          ['risco', !pontos, 0.4],
-          ['jogada', casa.tipo === 'fixa' && pontos, 0.3],
-          ['alto', numero >= 0.7 * dados, 0.4],
-          ['baixo', pontos && numero <= 0.2 * dados && casa.face > 2, 0.3],
+          ['risco', foi.risco, 0.4],
+          ['jogada', foi.jogada, 0.3],
+          ['alto', foi.alto, 0.4],
+          ['baixo', foi.baixo, 0.3],
           [dica[Math.floor(sorte() * dica.length)], dica.length, 0.3],
         ];
         const pausa = quieto;

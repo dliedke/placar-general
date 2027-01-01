@@ -708,6 +708,7 @@
   // A lista sai devagar, para dar tempo de acompanhar na cartela. Se uma casa é boa ou não sai no ritmo normal, que é curto, e também a brincadeira, a vez e quem está ganhando.
   // E mexe nas casas da resposta, para quem está sem som.
   const responder = (pedido) => {
+    if (pedido.comenta) { comentar(comentarista.pedido(partida, pedido.comenta)); return; }
     if (pedido.chance) avisar(P.dizerChance(partida, pedido.j)); // são muitos números para guardar de ouvido
     const { texto, abertas, usadas } = P.responder(partida, pedido);
     abertas.forEach((c) => animar(partes.casas.get(`${pedido.j}:${c.id}`), 'boa'));

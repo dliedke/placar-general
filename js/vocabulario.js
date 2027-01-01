@@ -14,7 +14,9 @@
     'de quem é a vez', 'quem é a vez', 'quem é agora', 'quem é que é agora', 'agora é quem', 'quem joga', 'quem joga agora', 'quem vai agora', 'quem vai jogar', 'quem tá na vez', 'quem está na vez', 'quem tá jogando', 'é a vez de quem',
     'dá para ganhar', 'ainda dá para ganhar', 'dá para virar', 'ainda dá para virar', 'tem como ganhar', 'ainda tem como ganhar', 'tem como virar', 'eu ainda posso ganhar', 'eu ainda tenho chance', 'ainda tem chance', 'quanto falta para ganhar', 'quanto falta para virar',
     'quem é o próximo', 'quem é depois', 'quem joga depois', 'quem vem depois',
-    'o que tá bom', 'o que que é bom', 'que que é bom', 'o que é bom agora', 'o que é bom para mim', 'o que é bom pra mim', 'o que falta para mim', 'o que falta pra mim'];
+    'o que tá bom', 'o que que é bom', 'que que é bom', 'o que é bom agora', 'o que é bom para mim', 'o que é bom pra mim', 'o que falta para mim', 'o que falta pra mim',
+    'faz um comentário', 'faça um comentário', 'placar faz um comentário', 'placar faça um comentário', 'faz outro comentário', 'faça outro comentário', 'mais um comentário', 'comenta aí', 'comenta o jogo', 'comenta essa jogada',
+    'placar comenta', 'placar comenta aí', 'placar fala alguma coisa', 'fala alguma coisa placar'];
   const CASAS = ['um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'general', 'quadra', 'fula', 'sequência', 'seguida', 'trinca', 'livre',
     'sequência menor', 'sequência maior', 'quatro iguais'];
   // Só quando a cartela tem duplas. Sem "duas fulas" na lista, "marca duas fulas" chegava "marca fula", que vale a metade.

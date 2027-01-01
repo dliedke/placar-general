@@ -32,7 +32,7 @@ test('nenhum comentário, nem o fim dele, parece ordem ou pergunta', () => {
     const p = nova(mesa);
     for (const frases of Object.values(P.FALANTE)) for (const frase of frases) {
       for (const casa of /\{(?:barata|casa)\}/.test(frase) ? P.casas(p) : [P.casas(p)[0]]) for (const nome of ['Ana', 'Beto']) {
-        const texto = frase.replace(/\{(\w+)\}/g, (_, x) => (x === 'pontos' || x === 'resta' ? P.emPontos(12) : x === 'casa' || x === 'barata' ? P.comArtigo(casa) : nome));
+        const texto = frase.replace(/\{(\w+)\}/g, (_, x) => (['pontos', 'resta', 'vantagem'].includes(x) ? P.emPontos(12) : x === 'casa' || x === 'barata' ? P.comArtigo(casa) : nome));
         const palavras = texto.split(' ');
         palavras.forEach((_, i) => { const fim = palavras.slice(i).join(' '); assert.equal(P.entender(p, fim), null, `${texto} → ${fim}`); });
         // Quando vem colado na confirmação também não.
@@ -100,6 +100,56 @@ test('anima quem está muito atrás, e só fala em virar quando é possível', (
   for (const { id } of P.casas(quase).slice(0, -3)) for (const j of [0, 1, 2]) P.marcar(quase, j, id, j ? 0 : P.opcoes(quase, P.casa(quase, id)).at(-1).pontos);
   P.marcar(quase, 0, 'sequencia', 35);
   doTema(marcar(fala(), quase, 1, 'sequencia', 0), 'honra');
+});
+
+test('quem pede um comentário sempre tem resposta, e ela vale para o momento', () => {
+  let semente = 11;
+  const sorte = () => (semente = (semente * 16807) % 2147483647) / 2147483647;
+  const temaDe = (texto) => Object.keys(P.FALANTE).find((tema) => { try { doTema({ texto }, tema); return true; } catch { return false; } });
+  for (const mesa of MESAS) for (let n = 0; n < 12; n++) {
+    const p = nova(mesa, ['Ana', 'Beto', 'Caio'].slice(0, 2 + (n % 2)));
+    const fala = P.criarComentarista(sorte);
+    assert.equal(temaDe(fala.pedido(p).texto), 'comeco');
+    while (!P.acabou(p)) {
+      const j = P.vez(p);
+      const abertas = P.abertas(p, j);
+      const casa = abertas[Math.floor(sorte() * abertas.length)];
+      const opcoes = [0, ...P.opcoes(p, casa).map((o) => o.pontos)];
+      P.marcar(p, j, casa.id, opcoes[Math.floor(sorte() * opcoes.length)]);
+      if (P.acabou(p)) break;
+      for (let vezes = 0; vezes < 3; vezes++) {
+        const dito = fala.pedido(p);
+        assert.ok(dito.fala && !/[{}]|undefined|null|NaN/.test(dito.texto + dito.fala), dito.texto);
+        const tema = temaDe(dito.texto);
+        const { lideres, vantagem } = P.lideranca(p);
+        if (tema === 'colado' || tema === 'ponta') assert.ok(lideres.length === 1 && (vantagem <= P.quantosDados(p)) === (tema === 'colado'));
+        if (tema === 'empatou') assert.ok(lideres.length > 1);
+      }
+    }
+  }
+  // Quem pede sobre a jogada ouve sobre ela, e sobre o jogo, sobre ele.
+  for (const [id, pontos, tema] of [['n4', 16, 'alto'], ['n4', 12, 'medio'], ['n4', 4, 'baixo'], ['n4', 0, 'risco'], ['general', 50, 'general'], ['fula', 25, 'mao']]) {
+    const q = nova();
+    P.marcar(q, 0, id, pontos);
+    for (let n = 0; n < 6; n++) assert.equal(temaDe(P.criarComentarista(sorte).pedido(q, 'jogada').texto), tema);
+  }
+  const q = nova();
+  P.marcar(q, 0, 'n4', 12);
+  for (let n = 0; n < 6; n++) assert.equal(temaDe(P.criarComentarista(sorte).pedido(q, 'jogo').texto), 'ponta');
+  // Marca apagada não tem o que comentar, e o pedido continua respondendo.
+  const p = nova();
+  P.marcar(p, 0, 'n4', 12);
+  P.marcar(p, 1, 'n4', 8);
+  P.marcar(p, 1, 'n4', null);
+  for (let n = 0; n < 10; n++) assert.ok(P.criarComentarista(sorte).pedido(p).fala);
+});
+
+test('não repete a frase de quem pede muitas vezes seguidas', () => {
+  const fala = P.criarComentarista(() => 0.5);
+  const p = nova();
+  P.marcar(p, 0, 'n4', 12);
+  const ditas = Array.from({ length: 8 }, () => fala.pedido(p).texto);
+  assert.equal(new Set(ditas).size, ditas.length);
 });
 
 test('é um sorteio: sem sorte só fala do que é raro, e depois de falar descansa', () => {
